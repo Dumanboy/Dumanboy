@@ -112,6 +112,13 @@ async function adminApi(req,env,path){
  }
  return json({error:'Not found'},404);
 }
+async function derivePaymentLicenseKey(env,orderId,deviceId,txHash){
+ const secret=env.PAYMENT_LICENSE_SECRET;
+ if(typeof secret!=='string'||secret.length<32)throw Error('Payment license signing secret is not configured');
+ const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+ const signature=new Uint8Array(await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(orderId+'|'+deviceId+'|'+txHash)));
+ return 'BX1_'+btoa(String.fromCharCode(...signature)).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'');
+}
 async function paymentApi(req,env,path){
  if(!env.DB)return json({error:'Payment database is unavailable'},503);
  if(req.method!=='POST')return json({error:'POST required'},405);
@@ -135,9 +142,16 @@ async function paymentApi(req,env,path){
   const orderId=String(data.orderId||'').trim();
   const txHash=String(data.txHash||'').trim().toLowerCase();
   if(!/^[a-f0-9]{64}$/.test(txHash))return json({error:'Transaction hash must be 64 hexadecimal characters'},400);
-  const order=await env.DB.prepare("SELECT id,device_id,amount_atomic,status,created_at,expires_at FROM payment_orders WHERE id=? LIMIT 1").bind(orderId).first();
+  const order=await env.DB.prepare("SELECT id,device_id,amount_atomic,status,created_at,expires_at,tx_hash,license_id FROM payment_orders WHERE id=? LIMIT 1").bind(orderId).first();
   if(!order||order.device_id!==deviceId)return json({error:'Payment order not found for this device'},404);
-  if(order.status==='paid')return json({error:'This payment order has already been used. Contact @teltel if activation was interrupted.'},409);
+  if(order.status==='paid'){
+   if(String(order.tx_hash||'').toLowerCase()!==txHash)return json({error:'This payment order has already been used with a different transaction'},409);
+   const existing=await env.DB.prepare("SELECT id,key_hash,expires_at FROM licenses WHERE id=? AND bound_device_id=? AND status='active' LIMIT 1").bind(order.license_id,deviceId).first();
+   if(!existing)return json({error:'The paid license is no longer active. Contact @teltel.'},409);
+   let recovered;try{recovered=await derivePaymentLicenseKey(env,orderId,deviceId,txHash)}catch(e){return json({error:String(e?.message||e)},503)}
+   if(await sha256Hex(recovered)!==existing.key_hash)return json({error:'Could not recover the one-time activation code. Contact @teltel.'},503);
+   return json({verified:true,confirmed:true,network:'TRON',token:'USDT',amount:'100',txHash,licenseKey:recovered,licenseId:existing.id,plan:'monthly',expiresAt:existing.expires_at,deviceBound:true,recovered:true});
+  }
   if(order.status!=='pending'||Number(order.expires_at)<now)return json({error:'Payment order expired. Create a new order before sending payment.'},410);
   let receipt;
   try{
@@ -161,7 +175,7 @@ async function paymentApi(req,env,path){
   if(amount!==BigInt(PAYMENT_AMOUNT_ATOMIC))return json({error:'Payment amount must be exactly 100 USDT'},422);
   const blockTimestamp=Number(receipt.blockTimeStamp||0);
   if(!Number.isFinite(blockTimestamp)||blockTimestamp<Number(order.created_at)*1000||blockTimestamp>Number(order.expires_at)*1000)return json({error:'Transfer timestamp is outside this payment order window'},422);
-  const licenseKey=randomLicense(),licenseId=crypto.randomUUID(),keyHash=await sha256Hex(licenseKey);
+  let licenseKey;try{licenseKey=await derivePaymentLicenseKey(env,orderId,deviceId,txHash)}catch(e){return json({error:String(e?.message||e)},503)}const licenseId=crypto.randomUUID(),keyHash=await sha256Hex(licenseKey);
   const issuedAt=now,expiresAt=now+30*86400;
   try{
    const results=await env.DB.batch([
@@ -170,7 +184,7 @@ async function paymentApi(req,env,path){
    ]);
    if(Number(results?.[0]?.meta?.changes||0)!==1||Number(results?.[1]?.meta?.changes||0)!==1)return json({error:'Payment was already claimed or the order changed. Contact @teltel with the transaction hash.'},409);
   }catch(e){return json({error:'This transaction hash may already have been used or the payment could not be recorded.',detail:String(e?.message||e).slice(0,120)},409)}
-  return json({verified:true,confirmed:true,network:'TRON',token:'USDT',amount:'100+',txHash,licenseKey,licenseId,plan:'monthly',expiresAt,deviceBound:true},201);
+  return json({verified:true,confirmed:true,network:'TRON',token:'USDT',amount:'100',txHash,licenseKey,licenseId,plan:'monthly',expiresAt,deviceBound:true},201);
  }
  return json({error:'Not found'},404);
 }
