@@ -82,7 +82,7 @@ async function adminApi(req,env,path){
   const days=data.days===undefined?30:Number(data.days);
   if(!Number.isInteger(days)||days<0||days>3650)return json({error:'days must be an integer from 0 to 3650; 0 means no expiry'},400);
   const plan=String(data.plan||'monthly').trim().slice(0,40)||'monthly';
-  if(plan==='monthly'&&days!==30)return json({error:'Monthly BULLX access is fixed at 100 USD for 30 days'},400);
+  if(plan==='monthly'&&days!==30)return json({error:'Monthly BULLX access is fixed at 100 USDT for 30 days'},400);
   const label=String(data.label||'').trim().slice(0,100);
   const now=Math.floor(Date.now()/1000),expires=days===0?null:now+days*86400;
   const licenseKey=randomLicense(),id=crypto.randomUUID(),hash=await sha256Hex(licenseKey);
@@ -168,10 +168,10 @@ async function paymentApi(req,env,path){
   const transferTopic='ddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
   const transfer=(Array.isArray(receipt.log)?receipt.log:[]).find(log=>{
    const topics=Array.isArray(log.topics)?log.topics:[];
-   return String(log.address||'').toLowerCase()===usdtContractHex&&String(topics[0]||'').toLowerCase()===transferTopic&&String(topics[2]||'').toLowerCase().slice(-40)===walletHex;
+   return String(log.address||'').toLowerCase().replace(/^41/,'')===usdtContractHex&&String(topics[0]||'').toLowerCase()===transferTopic&&String(topics[2]||'').toLowerCase().slice(-40)===walletHex;
   });
   if(!transfer)return json({error:'This transaction has no USDT TRC20 transfer to the configured BULLX wallet'},422);
-  let amount;try{amount=BigInt('0x'+String(transfer.data||'0'))}catch{return json({error:'Invalid USDT transfer event amount'},422)}
+  let amount;try{amount=BigInt('0x'+String(transfer.data||'0').replace(/^0x/i,''))}catch{return json({error:'Invalid USDT transfer event amount'},422)}
   if(amount!==BigInt(PAYMENT_AMOUNT_ATOMIC))return json({error:'Payment amount must be exactly 100 USDT'},422);
   const blockTimestamp=Number(receipt.blockTimeStamp||0);
   if(!Number.isFinite(blockTimestamp)||blockTimestamp<Number(order.created_at)*1000||blockTimestamp>Number(order.expires_at)*1000)return json({error:'Transfer timestamp is outside this payment order window'},422);
