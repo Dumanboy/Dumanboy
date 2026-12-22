@@ -6,9 +6,9 @@ The public Android app never contains a shared API secret. Every buyer receives 
 
 - `AI`: Workers AI binding.
 - `DB`: D1 database `bullx-license-store`.
-- `BULLX_ADMIN_SECRET`: Worker secret used only by the operator's admin endpoints. Never put it in source control, APKs, browser code, or a customer message.
+- `BULLX_ADMIN_SECRET`: operator-only bearer credential. Only its SHA-256 hash is stored in the private D1 `admin_access` table; the plaintext value is never a Worker binding or public file.
 
-The production D1 database is EU-jurisdiction. Schema: `migrations/0001_license_schema.sql`.
+The production D1 database is EU-jurisdiction. Schema: `migrations/0001_license_schema.sql`. It includes an `admin_access` table containing the administrator bearer hash.
 
 ## Issue a customer activation code
 
