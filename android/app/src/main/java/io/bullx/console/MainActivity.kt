@@ -650,6 +650,9 @@ private fun BullxApp() {
                                 Text(AppLanguage.t("BULLX چیست؟"), color = TextMain, fontWeight = FontWeight.Bold)
                                 Text(AppLanguage.t("BULLX یک کنسول چندزنجیره‌ای برای مشاهده سلامت شبکه‌ها، بررسی ظرفیت بازارهای وام، خواندن قیمت‌ها و Quoteهای DEX، واردکردن گزارش‌ها و استفاده از دستیار AI است."), color = TextMuted, fontSize = 12.sp, lineHeight = 18.sp)
                                 Divider(color = Color(0xFF293C4F))
+                                Divider(color = Color(0xFF293C4F))
+                                Text(AppLanguage.t("توان عملی و سنجش عملکرد"), color = TextMain, fontWeight = FontWeight.Bold)
+                                Text(AppLanguage.t("قدرت BULLX بر پایه داده‌های قابل‌بررسی است: وضعیت پاسخ RPC شبکه‌های پیکربندی‌شده، Quote از استخرهای V3، ظرفیت فعلی Aave V3، بررسی بازارهای چند پروتکل و تحلیل گزارش JSON. برای سنجش عملکرد، تازه‌سازی را اجرا و وضعیت پاسخ، شماره بلاک و خطاهای نمایش‌داده‌شده را بررسی کن. این داده‌ها سلامت مسیر دریافت اطلاعات را نشان می‌دهند؛ نه تضمین نقدینگی، امنیت قرارداد، اجرای معامله یا سود. سرعت و تازگی داده به RPC، DEX و وضعیت شبکه وابسته است."), color = TextMuted, fontSize = 12.sp, lineHeight = 18.sp)
                                 Text(AppLanguage.t("Flash Loan چیست؟"), color = TextMain, fontWeight = FontWeight.Bold)
                                 Text(AppLanguage.t("Flash Loan وامی بدون وثیقهٔ اولیه است که باید در همان تراکنش بلاک‌چینی همراه کارمزد بازپرداخت شود؛ اگر بازپرداخت کامل انجام نشود، تراکنش بازگردانده می‌شود. این قابلیت وام رایگان یا سود تضمینی نیست."), color = TextMuted, fontSize = 12.sp, lineHeight = 18.sp)
                                 Divider(color = Color(0xFF293C4F))
@@ -1412,7 +1415,7 @@ private fun SettingsScreen(
             }
         }
         InfoBanner(AppLanguage.t("آدرس پیش‌فرض سرور ابری BULLX تنظیم شده است. APIهای /api/health، /api/status، /api/scan-options، /api/scan و /api/ai روی HTTPS در دسترس‌اند."), TextMuted)
-        InfoBanner(AppLanguage.t("این اپ کلید خصوصی یا عبارت بازیابی نمی‌گیرد. اسکن فقط Quote ناخالص است؛ اجرای معامله و Flash Loan هنوز غیرفعال‌اند."), Warn)
+        InfoBanner(AppLanguage.t("کلید خصوصی اختیاری کیف پول با Android Keystore فقط روی دستگاه رمزگذاری می‌شود و به سرور ارسال نمی‌شود. عبارت بازیابی را وارد نکن. در این نسخه معامله، Flash Loan یا امضای تراکنش اجرا نمی‌شود."), Warn)
     }
 }
 

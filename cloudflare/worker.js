@@ -248,14 +248,41 @@ async function androidSigningBundle(req,env){
  let authorized=false;
  try{authorized=await verifyGithubActionsOidc(token)}catch{return json({error:"GitHub Actions identity verification failed"},401)}
  if(!authorized)return json({error:"GitHub Actions identity is not authorized"},401);
- if(!env.BULLX_ANDROID_SIGNING_BUNDLE)return json({error:"Android release signing is not provisioned"},503);
+
  let bundle;
- try{bundle=JSON.parse(env.BULLX_ANDROID_SIGNING_BUNDLE)}catch{return json({error:"Android signing bundle is malformed"},503)}
+ // Cloudflare Worker variables and Secrets are limited to 5 KB each.
+ // Prefer the segmented format so a PKCS#12 keystore never has to fit in one Secret.
+ if(env.BULLX_ANDROID_SIGNING_META){
+  let metadata;
+  try{metadata=JSON.parse(env.BULLX_ANDROID_SIGNING_META)}catch{return json({error:"Android signing metadata is malformed"},503)}
+  const partCount=Number(metadata.keystoreParts);
+  if(!Number.isInteger(partCount)||partCount<1||partCount>12){
+   return json({error:"Android signing metadata has an invalid part count"},503);
+  }
+  const parts=[];
+  for(let i=1;i<=partCount;i++){
+   const part=env["BULLX_ANDROID_SIGNING_KEYSTORE_PART_"+i];
+   if(typeof part!=="string"||part.length===0||part.length>4000){
+    return json({error:"Android signing keystore part "+i+" is missing or exceeds the safe size"},503);
+   }
+   parts.push(part);
+  }
+  bundle={
+   keystoreBase64:parts.join(""),
+   storePassword:metadata.storePassword,
+   keyPassword:metadata.keyPassword,
+   keyAlias:metadata.keyAlias
+  };
+ }else{
+  if(!env.BULLX_ANDROID_SIGNING_BUNDLE)return json({error:"Android release signing is not provisioned"},503);
+  try{bundle=JSON.parse(env.BULLX_ANDROID_SIGNING_BUNDLE)}catch{return json({error:"Android signing bundle is malformed; use the segmented secret format"},503)}
+ }
  if(typeof bundle.keystoreBase64!=="string"||bundle.keystoreBase64.length<100||
+    bundle.keystoreBase64.length%4!==0||!/^[A-Za-z0-9+/]+={0,2}$/.test(bundle.keystoreBase64)||
     typeof bundle.storePassword!=="string"||bundle.storePassword.length<20||
     typeof bundle.keyPassword!=="string"||bundle.keyPassword.length<20||
     typeof bundle.keyAlias!=="string"||!/^[-A-Za-z0-9_]{1,60}$/.test(bundle.keyAlias)){
-  return json({error:"Android signing bundle is incomplete"},503);
+  return json({error:"Android signing bundle is incomplete or invalid"},503);
  }
  return json({
   keystoreBase64:bundle.keystoreBase64,
