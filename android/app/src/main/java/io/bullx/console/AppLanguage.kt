@@ -244,6 +244,8 @@ object AppLanguage {
 
     private val extraTranslations: Map<String, Map<String, String>> = mapOf(
         "en" to mapOf(
+"فقط USDT رسمی TRC20 روی شبکه TRON ارسال کن؛ انتقال روی شبکه اشتباه قابل بازیابی نیست." to "Send only official TRC20 USDT on TRON. Transfers on the wrong network may be unrecoverable.",
+"پس از تأیید تراکنش روی زنجیره، مجوز ۳۰ روزه فقط برای همین دستگاه صادر و فعال می‌شود." to "After on-chain confirmation, a 30-day license is issued and activated for this device only.",
 "ایجاد سفارش پرداخت ناموفق بود." to "Could not create the payment order.",
 "تأیید پرداخت ناموفق بود." to "Payment verification failed.",
 "ذخیره آدرس سرور" to "Save server address",
@@ -304,6 +306,8 @@ object AppLanguage {
             "این اپ کلید خصوصی یا عبارت بازیابی نمی‌گیرد. اسکن فقط Quote ناخالص است؛ اجرای معامله و Flash Loan هنوز غیرفعال‌اند." to "This app does not collect private keys or recovery phrases. Scans show gross quotes only; trading and flash-loan execution are disabled."
         ),
         "ru" to mapOf(
+"فقط USDT رسمی TRC20 روی شبکه TRON ارسال کن؛ انتقال روی شبکه اشتباه قابل بازیابی نیست." to "Отправляйте только официальный USDT TRC20 в сети TRON. Переводы в другой сети могут быть невосстановимы.",
+"پس از تأیید تراکنش روی زنجیره، مجوز ۳۰ روزه فقط برای همین دستگاه صادر و فعال می‌شود." to "После подтверждения в блокчейне лицензия на 30 дней будет выдана только для этого устройства.",
 "ایجاد سفارش پرداخت ناموفق بود." to "Не удалось создать заказ на оплату.",
 "تأیید پرداخت ناموفق بود." to "Не удалось проверить оплату.",
 "ذخیره آدرس سرور" to "Сохранить адрес сервера",
@@ -364,6 +368,8 @@ object AppLanguage {
             "این اپ کلید خصوصی یا عبارت بازیابی نمی‌گیرد. اسکن فقط Quote ناخالص است؛ اجرای معامله و Flash Loan هنوز غیرفعال‌اند." to "Приложение не запрашивает приватный ключ или seed-фразу. Сканирование показывает только валовые котировки; сделки и флеш-займы отключены."
         ),
         "zh" to mapOf(
+"فقط USDT رسمی TRC20 روی شبکه TRON ارسال کن؛ انتقال روی شبکه اشتباه قابل بازیابی نیست." to "仅在 TRON 网络发送官方 TRC20 USDT。错误网络的转账可能无法追回。",
+"پس از تأیید تراکنش روی زنجیره، مجوز ۳۰ روزه فقط برای همین دستگاه صادر و فعال می‌شود." to "链上确认后，将为此设备签发并激活 30 天许可证。",
 "ایجاد سفارش پرداخت ناموفق بود." to "无法创建付款订单。",
 "تأیید پرداخت ناموفق بود." to "付款验证失败。",
 "ذخیره آدرس سرور" to "保存服务器地址",
