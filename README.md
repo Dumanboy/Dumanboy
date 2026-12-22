@@ -4,8 +4,8 @@ A native Persian RTL Android companion for the BULLX multichain read-only monito
 
 ## Android app
 
-- Application ID: `io.bullx.console`
-- Version: `1.5.0` (versionCode 8)
+- Application ID: `io.bullx.console.v15` (side-by-side install; the older package is preserved)
+- Version: `1.5.1` (versionCode 9)
 - Minimum Android version: Android 8.0 / API 26
 - Compile SDK: Android 37.1 (minor API 1); target SDK: Android 36
 - UI: Kotlin + Jetpack Compose
@@ -54,3 +54,13 @@ The Android app reads health and service status and can send a limited report su
 - To issue a 30-day key, send `POST /api/admin/licenses/new` with `Authorization: Bearer <BULLX_ADMIN_SECRET>` and JSON `{\"days\":30,\"plan\":\"monthly\",\"label\":\"buyer\"}`. The response contains the plaintext activation code once; deliver it privately to the buyer.
 - `POST /api/admin/licenses/revoke` with `{\"licenseId\":\"...\"}` revokes a license. `POST /api/admin/licenses/reset-device` with the same body unbinds a buyer's device after a verified device change. `GET /api/admin/licenses` lists metadata only; hashes and plaintext keys are never returned.
 - Keep `BULLX_ADMIN_SECRET` private. Never put it in the Android app, website JavaScript, GitHub, a public README, or Telegram messages to customers.
+
+
+## Multi-protocol borrowability checks (1.5.1)
+
+- Aave V3: reads reserve borrowing/flash-loan flags, pause/freeze state, collateral LTV configuration, and available underlying liquidity.
+- Morpho Blue: public Read API market discovery by loan token and collateral token, plus current immediate market liquidity and separately reported reallocatable liquidity.
+- Euler V2: EVK vault discovery by underlying debt asset; checks vault visibility, current cash, borrow cap, and vault-level borrow availability.
+- Compound III: configured Comet markets on Ethereum, Arbitrum, Base, Optimism and Polygon. Only each Comet market's base asset is borrowable; listed collateral assets are separately identified as collateral, not borrow assets.
+- The checker is chain-scoped. Symbols are resolved from Aave's reserve registry; for other or newly listed assets, enter the exact chain-specific ERC-20 contract address. It does not claim coverage of every token or every DeFi market globally.
+- Results are read-only capability and liquidity indicators. They do not prove a specific wallet can borrow: collateral value, LTV, health factor, user-level restrictions, caps, oracle status, fees, gas and transaction simulation still apply.
