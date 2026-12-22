@@ -792,8 +792,8 @@ private fun FinanceScreen(
         val providers = borrowabilityData?.optJSONArray("providers")
         if (providers != null) {
             val summary = borrowabilityData?.optJSONObject("summary")
-            Text(AppLanguage.t("ارز: ${borrowabilityData?.optJSONObject("token")?.optString("symbol").orEmpty()} · شبکه: ${borrowabilityData?.optString("chain")?.uppercase(Locale.ROOT).orEmpty()}), color =Mint, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-            Text(AppLanguage.t("قابل وام در: ${summary?.optJSONArray("borrowableOn")?.let { arr -> (0 until arr.length()).joinToString(", ") { arr.optString(it) } } ?: "هیچ بازار تأییدشده‌ای پیدا نشد"}), color =TextMuted, fontSize = 10.sp)
+            Text(AppLanguage.t("ارز: ${borrowabilityData?.optJSONObject("token")?.optString("symbol").orEmpty()} · شبکه: ${borrowabilityData?.optString("chain")?.uppercase(Locale.ROOT).orEmpty()}"), color = Mint, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            Text(AppLanguage.t("قابل وام در: ${summary?.optJSONArray("borrowableOn")?.let { arr -> (0 until arr.length()).joinToString(", ") { arr.optString(it) } } ?: AppLanguage.t("هیچ بازار تأییدشده‌ای پیدا نشد")}"), color = TextMuted, fontSize = 10.sp)
             for (providerIndex in 0 until providers.length()) {
                 val provider = providers.optJSONObject(providerIndex) ?: continue
                 val protocol = provider.optString("protocol", "Protocol")
@@ -807,20 +807,20 @@ private fun FinanceScreen(
                             Text(protocol, color = TextMain, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                             Text(when { canBorrow -> AppLanguage.t("قابل وام"); collateral -> AppLanguage.t("فقط وثیقه"); status == "NOT_DEPLOYED_ON_CHAIN" -> AppLanguage.t("در این شبکه فعال نیست"); else -> status }, color = if (canBorrow || collateral) Good else Warn, fontSize = 10.sp)
                         }
-                        Text(AppLanguage.t("وام: ${if (canBorrow) "بله" else "خیر/تأییدنشده"}   ·   وثیقه: ${if (collateral) "بله" else "خیر/تأییدنشده"}   ·   Flash Loan: ${if (flash) "بله" else "خیر"}), color =TextMuted, fontSize = 10.sp)
+                        Text(AppLanguage.t("وام: ${if (canBorrow) "بله" else "خیر/تأییدنشده"}   ·   وثیقه: ${if (collateral) "بله" else "خیر/تأییدنشده"}   ·   Flash Loan: ${if (flash) "بله" else "خیر"}"), color = TextMuted, fontSize = 10.sp)
                         val aaveAsset = provider.optJSONObject("asset")
                         if (aaveAsset != null) {
-                            Text(AppLanguage.t("نقدینگی: ${aaveAsset.optString("availableLiquidity")} ${aaveAsset.optString("symbol")} · سقف تقریبی: ${aaveAsset.optString("maxLoanUsd")}), color =Mint, fontSize = 10.sp)
-                            Text(AppLanguage.t("کارمزد Flash Loan: ${aaveAsset.optString("feePercent")}%), color =TextMuted, fontSize = 9.sp)
+                            Text(AppLanguage.t("نقدینگی: ${aaveAsset.optString("availableLiquidity")} ${aaveAsset.optString("symbol")} · سقف تقریبی: ${aaveAsset.optString("maxLoanUsd")}"), color = Mint, fontSize = 10.sp)
+                            Text(AppLanguage.t("کارمزد Flash Loan: ${aaveAsset.optString("feePercent")}%"), color = TextMuted, fontSize = 9.sp)
                         }
                         val base = provider.optJSONObject("borrowAsset")
-                        if (base != null) Text(AppLanguage.t("دارایی قابل وام Compound: ${base.optString("symbol")} · نقدینگی: ${provider.optString("availableLiquidity")}), color =Mint, fontSize = 10.sp)
+                        if (base != null) Text(AppLanguage.t("دارایی قابل وام Compound: ${base.optString("symbol")} · نقدینگی: ${provider.optString("availableLiquidity")}"), color = Mint, fontSize = 10.sp)
                         val markets = provider.optJSONArray("loanMarkets") ?: provider.optJSONArray("markets")
                         if (markets != null) for (marketIndex in 0 until minOf(markets.length(), 3)) {
                             val market = markets.optJSONObject(marketIndex) ?: continue
                             val label = market.optString("loanSymbol", market.optString("symbol", market.optString("vaultName", "Market")))
                             val liquidity = market.optString("marketLiquidity", market.optString("availableLiquidity", "—"))
-                            Text(AppLanguage.t("بازار: $label · نقدینگی: $liquidity · LTV: ${market.optString("lltvPercent", "—")}%), color =TextMuted, fontSize = 9.sp)
+                            Text(AppLanguage.t("بازار: $label · نقدینگی: $liquidity · LTV: ${market.optString("lltvPercent", "—")}%"), color = TextMuted, fontSize = 9.sp)
                         }
                         val collateralMarkets = provider.optJSONArray("collateralMarkets")
                         if (collateralMarkets != null && collateralMarkets.length() > 0) {
@@ -845,12 +845,12 @@ private fun FinanceScreen(
                 Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(symbol, color = TextMain, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                        Text(AppLanguage.t("موجودی قابل وام: ${item.optString("availableLiquidity")} $symbol), color =TextMuted, fontSize = 10.sp)
+                        Text(AppLanguage.t("موجودی قابل وام: ${item.optString("availableLiquidity")} $symbol"), color = TextMuted, fontSize = 10.sp)
                         Text(AppLanguage.t("سقف تقریبی: ${item.optString("maxLoanUsd")}), color =Mint, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                     }
                     Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(if (eligible) AppLanguage.t("قابل وام") else item.optString("status"), color = if (eligible) Good else Warn, fontSize = 9.sp)
-                        Text(AppLanguage.t("کارمزد ${item.optString("feePercent")}% ), color =TextMuted, fontSize = 9.sp)
+                        Text(AppLanguage.t("کارمزد ${item.optString("feePercent")}% "), color = TextMuted, fontSize = 9.sp)
                     }
                 }
             }
@@ -858,7 +858,7 @@ private fun FinanceScreen(
         if (selected != null) {
             Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
                 Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(AppLanguage.t("برنامه‌ریزی مبلغ وام · ${selected.optString("symbol")}), color =Mint, fontWeight = FontWeight.Bold)
+                    Text(AppLanguage.t("برنامه‌ریزی مبلغ وام · ${selected.optString("symbol")}"), color = Mint, fontWeight = FontWeight.Bold)
                     OutlinedTextField(
                         value = loanUsdTarget,
                         onValueChange = { onLoanUsd(it.filter { c -> c.isDigit() || c == '.' }.take(18)) },
@@ -867,20 +867,20 @@ private fun FinanceScreen(
                         label = { Text(AppLanguage.t("مبلغ موردنظر به دلار آمریکا")) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
                     )
-                    Text(AppLanguage.t("محدوده مجاز: \\$100 تا \\${selected.optString("maxLoanUsd")}), color =TextMuted, fontSize = 10.sp)
+                    Text(AppLanguage.t("محدوده مجاز: \$100 تا \${selected.optString("maxLoanUsd")}"), color = TextMuted, fontSize = 10.sp)
                     if (estimatedTokenAmount != null) {
-                        Text(AppLanguage.t("مقدار تقریبی: $estimatedTokenAmount ${selected.optString("symbol")}), color =Mint, fontWeight = FontWeight.Bold)
+                        Text(AppLanguage.t("مقدار تقریبی: $estimatedTokenAmount ${selected.optString("symbol")}"), color = Mint, fontWeight = FontWeight.Bold)
                     } else if (usd != null) {
                         Text(AppLanguage.t("مبلغ باید حداقل ۱۰۰ دلار و حداکثر برابر ظرفیت فعلی استخر باشد."), color = Warn, fontSize = 10.sp)
                     }
-                    Text(AppLanguage.t("حداقل توکن برای ۱۰۰ دلار: ${selected.optString("minLoanAmount")} ${selected.optString("symbol")}), color =TextMuted, fontSize = 10.sp)
-                    Text("کارمزد اعلام‌شدهٔ Aave: ${selected.optString("feePercentAppLanguage.t(")}% · پیش از گس و هزینه‌های دیگر"), color = TextMuted, fontSize = 10.sp)
+                    Text(AppLanguage.t("حداقل توکن برای ۱۰۰ دلار: ${selected.optString("minLoanAmount")} ${selected.optString("symbol")}"), color = TextMuted, fontSize = 10.sp)
+                    Text(AppLanguage.t("کارمزد اعلام‌شدهٔ Aave: ") + selected.optString("feePercent") + "% · پیش از گس و هزینه‌های دیگر", color = TextMuted, fontSize = 10.sp)
                     Text(AppLanguage.t("این محاسبه فقط پیش‌نمایش است. رزرو یا دریافت وام انجام نمی‌شود و ظرفیت هنگام تراکنش ممکن است تغییر کند."), color = Warn, fontSize = 10.sp)
                 }
             }
         }
         val block = loanData?.optLong("blockNumber") ?: 0L
-        if (block > 0) Text(AppLanguage.t("بلاک مبنای خواندن ظرفیت: $block · ${loanData?.optString("observedAt").orEmpty()}), color =TextMuted, fontSize = 9.sp)
+        if (block > 0) Text(AppLanguage.t("بلاک مبنای خواندن ظرفیت: $block · ${loanData?.optString("observedAt").orEmpty()}"), color = TextMuted, fontSize = 9.sp)
 
         Divider(color = Color(0xFF293C4F))
         SectionTitle(AppLanguage.t("کیف پول پرداخت گس و دریافت سود"), AppLanguage.t("کلید در گوشی می‌ماند؛ هیچ‌وقت به سرور ارسال نمی‌شود"))
@@ -910,7 +910,7 @@ private fun FinanceScreen(
                     Divider(color = Color(0xFF293C4F))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text(AppLanguage.t("موجودی گس در ${chain.uppercase(Locale.ROOT)}), color =TextMuted, fontSize = 10.sp)
+                            Text(AppLanguage.t("موجودی گس در ${chain.uppercase(Locale.ROOT)}"), color = TextMuted, fontSize = 10.sp)
                             Text(gasBalance?.let { "$it ${when(chain){"bsc"->"BNB";"polygon"->"POL";else->"ETH"}}" } ?: if (gasBalanceLoading) AppLanguage.t("در حال بررسی…") else "—", color = Mint, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                         }
                         if (gasBalanceLoading) CircularProgressIndicator(Modifier.size(18.dp), color = Mint, strokeWidth = 2.dp)
@@ -997,7 +997,7 @@ private fun AiScreen(
             TextButton(onClick = onSettings) { Text(AppLanguage.t("رفتن به تنظیمات")) }
         }
         if (report != null) {
-            Text(AppLanguage.t("گزارش فعال: ${report.chain} · ${report.opportunityCount} مسیر), color =Mint, fontSize = 10.sp, modifier = Modifier.padding(vertical = 5.dp))
+            Text(AppLanguage.t("گزارش فعال: ${report.chain} · ${report.opportunityCount} مسیر"), color = Mint, fontSize = 10.sp, modifier = Modifier.padding(vertical = 5.dp))
         }
         Card(Modifier.weight(1f).fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
             if (messages.isEmpty()) {
@@ -1112,7 +1112,7 @@ private fun SettingsScreen(
                 }
                 Text(AppLanguage.t("کد را با قالب BX1_ وارد کن یا از پیام تلگرام کپی و جای‌گذاری کن. کد پس از اولین فعال‌سازی به همین دستگاه قفل می‌شود و روی دستگاه دیگر قابل استفاده نیست."), color = TextMuted, fontSize = 10.sp)
                 Text(AppLanguage.t("اشتراک ماهانه: ۱۰۰ دلار آمریکا · ۳۰ روز · هر مجوز فقط برای یک دستگاه"), color = Mint, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                Text(AppLanguage.t("اگر کد فعال‌سازی نداری، از دکمهٔ خرید در تلگرام درخواست بده. پس از تأیید پرداخت، یک کد یک‌بارمصرف مخصوص همین دستگاه صادر می‌شود. شناسه دستگاه: $deviceId), color =TextMuted, fontSize = 10.sp)
+                Text(AppLanguage.purchaseMessage(deviceId), color = TextMuted, fontSize = 10.sp)
                 OutlinedButton(onClick = onRequestActivation, modifier = Modifier.fillMaxWidth()) { Text(AppLanguage.t("خرید و دریافت کد از تلگرام @teltel")) }
                 Button(onClick = onSave, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Mint)) {
                     Text(AppLanguage.t("ذخیره و اتصال"), color = Night, fontWeight = FontWeight.Bold)
