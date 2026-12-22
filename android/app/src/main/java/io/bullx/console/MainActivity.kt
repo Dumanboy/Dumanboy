@@ -1094,7 +1094,7 @@ private fun FinanceScreen(
 
 
         Divider(color = Color(0xFF293C4F))
-        SectionTitle(AppLanguage.t("سایر منابع واقعی Flash Loan"), AppLanguage.t("Morpho Blue · DODO V2 · SparkLend"))
+        SectionTitle(AppLanguage.t("سایر منابع واقعی Flash Loan و Flash Swap"), AppLanguage.t("Morpho Blue · DODO V2 · SparkLend · Uniswap V3 · PancakeSwap V3"))
         if (flashProviderError != null) InfoBanner(flashProviderError, Warn)
         val externalProviders = flashProviderData?.optJSONArray("providers")
         if (externalProviders == null && loanLoading) {
@@ -1136,7 +1136,7 @@ private fun FinanceScreen(
                                 val asset = providerAssets.optJSONObject(assetIndex) ?: continue
                                 val symbol = asset.optString("symbol", "UNKNOWN")
                                 val amount = asset.optString("availableLiquidity", asset.optString("maxLoanAmount", "—"))
-                                val label = if (protocol == "DODO V2") asset.optString("poolType", "DODO V2") else protocol
+                                val label = if (protocol == "DODO V2") asset.optString("poolType", "DODO V2") else if (asset.optString("borrowType") == "AMM_FLASH_SWAP") asset.optString("pair", protocol) else protocol
                                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Text(symbol, color = Mint, fontWeight = FontWeight.Bold, fontSize = 11.sp, modifier = Modifier.weight(1f))
@@ -1150,6 +1150,7 @@ private fun FinanceScreen(
                                 if (assetIndex < minOf(providerAssets.length(), 40) - 1) Divider(color = Color(0xFF293C4F))
                             }
                         }
+                        if (provider.optString("feeNote").isNotBlank()) Text(provider.optString("feeNote"), color = TextMuted, fontSize = 8.sp)
                         if (provider.optString("note").isNotBlank()) Text(provider.optString("note"), color = TextMuted, fontSize = 8.sp, lineHeight = 12.sp)
                         if (provider.optString("error").isNotBlank()) Text(provider.optString("error"), color = Warn, fontSize = 9.sp)
                     }
