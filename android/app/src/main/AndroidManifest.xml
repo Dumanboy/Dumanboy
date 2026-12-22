@@ -6,7 +6,7 @@
     <application
         android:allowBackup="false"
         android:usesCleartextTraffic="false"
-        android:label="BULLX"
+        android:label="BULLX 1.6.3"
         android:icon="@drawable/bullx_icon"
         android:roundIcon="@drawable/bullx_icon"
         android:theme="@style/Theme.Bullx"
