@@ -158,7 +158,7 @@ async function paymentApi(req,env,path){
   });
   if(!transfer)return json({error:'This transaction has no USDT TRC20 transfer to the configured BULLX wallet'},422);
   let amount;try{amount=BigInt('0x'+String(transfer.data||'0'))}catch{return json({error:'Invalid USDT transfer event amount'},422)}
-  if(amount<BigInt(PAYMENT_AMOUNT_ATOMIC))return json({error:'Payment amount is below 100 USDT'},422);
+  if(amount!==BigInt(PAYMENT_AMOUNT_ATOMIC))return json({error:'Payment amount must be exactly 100 USDT'},422);
   const blockTimestamp=Number(receipt.blockTimeStamp||0);
   if(!Number.isFinite(blockTimestamp)||blockTimestamp<Number(order.created_at)*1000||blockTimestamp>Number(order.expires_at)*1000)return json({error:'Transfer timestamp is outside this payment order window'},422);
   const licenseKey=randomLicense(),licenseId=crypto.randomUUID(),keyHash=await sha256Hex(licenseKey);
