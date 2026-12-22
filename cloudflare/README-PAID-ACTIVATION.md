@@ -1,6 +1,6 @@
 # BULLX Paid Activation (Cloudflare Worker)
 
-The public Android app never contains a shared API secret. Every buyer receives a unique activation code from the operator after paying the fixed monthly price of **100 USDT for 30 days** through the payment method agreed with [@teltel](https://t.me/teltel).
+The public Android app never contains a shared API secret. Every buyer receives a unique activation code from the operator after paying the fixed monthly price of **100 USD for 30 days** through the payment method agreed with [@teltel](https://t.me/teltel).
 
 ## Bindings and secrets
 
