@@ -10,6 +10,7 @@ A native multilingual Android companion for the BULLX multichain read-only monit
 - Compile SDK: Android 37.1 (minor API 1); target SDK: Android 36
 - UI: Kotlin + Jetpack Compose
 - Languages: Persian, English, Russian, and Simplified Chinese, selectable in Settings
+- Payment: exactly 100 USDT (TRC20 on TRON) to the published receiving address; verified against solidified transfer logs
 - Customer license storage: Android Keystore, AES/GCM
 - Activation: one-time activation code per device; first redemption binds the license to that device for 30 days
 - Network transport: HTTPS only; redirects are not followed for API calls
@@ -67,3 +68,8 @@ The Android app reads health and service status and can send a limited report su
 - Results are read-only capability and liquidity indicators. They do not prove a specific wallet can borrow: collateral value, LTV, health factor, user-level restrictions, caps, oracle status, fees, gas and transaction simulation still apply.
 
 - The Morpho collateral flag means a listed market has a positive LLTV; it does not mean the user's position is liquid or that the market has enough immediately available loan liquidity. Morpho loan liquidity and reallocatable liquidity are reported separately.
+
+
+## Automatic TRON payments
+
+See [`cloudflare/README-TRON-AUTO-PAYMENTS.md`](cloudflare/README-TRON-AUTO-PAYMENTS.md) for the exact receiving address, official USDT contract, confirmation checks, TXID replay protection and payment API endpoints. Payment activates a 30-day license bound to the current Android installation. A Telegram fallback to `@teltel` remains available.
