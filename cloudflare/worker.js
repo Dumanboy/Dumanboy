@@ -139,24 +139,27 @@ async function paymentApi(req,env,path){
   if(!order||order.device_id!==deviceId)return json({error:'Payment order not found for this device'},404);
   if(order.status==='paid')return json({error:'This payment order has already been used. Contact @teltel if activation was interrupted.'},409);
   if(order.status!=='pending'||Number(order.expires_at)<now)return json({error:'Payment order expired. Create a new order before sending payment.'},410);
-  let tronData;
+  let receipt;
   try{
-   const q=new URLSearchParams({only_confirmed:'true',only_to:'true',limit:'200',order_by:'block_timestamp,desc',contract_address:TRON_USDT_CONTRACT});
-   const headers={accept:'application/json'};
+   const headers={accept:'application/json','content-type':'application/json'};
    if(env.TRONGRID_API_KEY)headers['TRON-PRO-API-KEY']=env.TRONGRID_API_KEY;
-   const response=await fetch('https://api.trongrid.io/v1/accounts/'+PAYMENT_WALLET+'/transactions/trc20?'+q.toString(),{headers,signal:AbortSignal.timeout(12000)});
-   if(!response.ok)return json({error:'TRON verification service temporarily unavailable',providerStatus:response.status},503);
-   tronData=await response.json();
-  }catch(e){return json({error:'Could not query confirmed TRON transfers',detail:String(e?.message||e).slice(0,120)},503)}
-  const tx=(Array.isArray(tronData.data)?tronData.data:[]).find(x=>String(x.transaction_id||'').toLowerCase()===txHash&&x.type==='Transfer');
-  if(!tx)return json({verified:false,confirmed:false,error:'No matching confirmed USDT TRC20 transfer was found. Wait for confirmation and retry.'},409);
-  const tokenAddress=String(tx.token_info?.address||tx.token_info?.contract_address||'');
-  if(tokenAddress!==TRON_USDT_CONTRACT)return json({error:'Token contract does not match official TRON USDT'},422);
-  if(String(tx.to||'')!==PAYMENT_WALLET)return json({error:'Transfer recipient does not match the BULLX payment wallet'},422);
-  if(Number(tx.token_info?.decimals)!==6)return json({error:'Unexpected USDT decimal precision'},422);
-  let amount;try{amount=BigInt(String(tx.value||'0'))}catch{return json({error:'Invalid token transfer amount'},422)}
+   const response=await fetch('https://api.trongrid.io/walletsolidity/gettransactioninfobyid',{method:'POST',headers,body:JSON.stringify({value:txHash}),signal:AbortSignal.timeout(12000)});
+   if(!response.ok)return json({error:'TRON confirmation service temporarily unavailable',providerStatus:response.status},503);
+   receipt=await response.json();
+  }catch(e){return json({error:'Could not query the solidified TRON transaction receipt',detail:String(e?.message||e).slice(0,120)},503)}
+  if(!receipt||String(receipt.id||'').toLowerCase()!==txHash||!Number(receipt.blockNumber||0))return json({verified:false,confirmed:false,error:'Transaction is not yet included in a solidified TRON block. Wait and retry.'},409);
+  if(receipt.result==='FAILED'||receipt.receipt?.result!=='SUCCESS')return json({error:'TRON transaction execution did not succeed'},422);
+  const walletHex='bfa2b73b447e3810590500dfb55419f1b7141b79';
+  const usdtContractHex='a614f803b6fd780986a42c78ec9c7f77e6ded13c';
+  const transferTopic='ddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
+  const transfer=(Array.isArray(receipt.log)?receipt.log:[]).find(log=>{
+   const topics=Array.isArray(log.topics)?log.topics:[];
+   return String(log.address||'').toLowerCase()===usdtContractHex&&String(topics[0]||'').toLowerCase()===transferTopic&&String(topics[2]||'').toLowerCase().slice(-40)===walletHex;
+  });
+  if(!transfer)return json({error:'This transaction has no USDT TRC20 transfer to the configured BULLX wallet'},422);
+  let amount;try{amount=BigInt('0x'+String(transfer.data||'0'))}catch{return json({error:'Invalid USDT transfer event amount'},422)}
   if(amount<BigInt(PAYMENT_AMOUNT_ATOMIC))return json({error:'Payment amount is below 100 USDT'},422);
-  const blockTimestamp=Number(tx.block_timestamp||0);
+  const blockTimestamp=Number(receipt.blockTimeStamp||0);
   if(!Number.isFinite(blockTimestamp)||blockTimestamp<Number(order.created_at)*1000||blockTimestamp>Number(order.expires_at)*1000)return json({error:'Transfer timestamp is outside this payment order window'},422);
   const licenseKey=randomLicense(),licenseId=crypto.randomUUID(),keyHash=await sha256Hex(licenseKey);
   const issuedAt=now,expiresAt=now+30*86400;
