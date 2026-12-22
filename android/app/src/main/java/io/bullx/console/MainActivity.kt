@@ -1193,7 +1193,11 @@ private fun FinanceScreen(
                         label = { Text(AppLanguage.t("مبلغ موردنظر به دلار آمریکا")) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
                     )
-                    Text(AppLanguage.t("محدوده مجاز: ") + "USD 100 – " + selected.optString("maxLoanUsd") + " USD", color = TextMuted, fontSize = 10.sp)
+                    if (maxUsd != null && maxUsd < java.math.BigDecimal("100")) {
+                        Text(AppLanguage.t("نقدینگی این دارایی مثبت است اما کمتر از حداقل پیش‌نمایش ۱۰۰ دلار است."), color = Warn, fontSize = 10.sp)
+                    } else {
+                        Text(AppLanguage.t("محدوده مجاز: ") + "USD 100 – " + selected.optString("maxLoanUsd") + " USD", color = TextMuted, fontSize = 10.sp)
+                    }
                     if (estimatedTokenAmount != null) {
                         Text(AppLanguage.t("مقدار تقریبی: $estimatedTokenAmount ${selected.optString("symbol")}"), color = Mint, fontWeight = FontWeight.Bold)
                     } else if (usd != null) {
