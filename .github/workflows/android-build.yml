@@ -84,14 +84,14 @@ jobs:
           set -euo pipefail
           APK=android/app/build/outputs/apk/debug/app-debug.apk
           test -s "$APK"
-          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -F "package: name='io.bullx.console.v18' versionCode='15' versionName='1.8.0'"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -F "package: name='io.bullx.console.v18' versionCode='16' versionName='1.8.1'"
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$APK"
           sha256sum "$APK" | tee "$APK.sha256"
 
       - name: Upload APK and checksum artifact
         uses: actions/upload-artifact@v4
         with:
-          name: BULLX-Console-Android-v1.8.0
+          name: BULLX-Console-Android-v1.8.1
           path: |
             android/app/build/outputs/apk/debug/app-debug.apk
             android/app/build/outputs/apk/debug/app-debug.apk.sha256
@@ -102,8 +102,8 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: android-v1.8.0-build-${{ github.run_number }}
-          name: BULLX Android v1.8.0 (build ${{ github.run_number }})
+          tag_name: android-v1.8.1-build-${{ github.run_number }}
+          name: BULLX Android v1.8.1 (build ${{ github.run_number }})
           draft: false
           prerelease: false
           make_latest: true
