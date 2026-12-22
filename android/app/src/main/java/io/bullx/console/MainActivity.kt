@@ -105,7 +105,7 @@ private val Bad = Color(0xFFFF7777)
 private const val MAX_IMPORTED_REPORT_BYTES = 2_000_000
 
 private fun readUtf8Bounded(input: InputStream, maxBytes: Int): String {
-    require(maxBytes > 0) { "حداکثر حجم فایل نامعتبر است." }
+    require(maxBytes > 0) { AppLanguage.t("حداکثر حجم فایل نامعتبر است.") }
     val output = ByteArrayOutputStream(minOf(maxBytes, 8_192))
     val buffer = ByteArray(8_192)
     var total = 0L
@@ -114,7 +114,7 @@ private fun readUtf8Bounded(input: InputStream, maxBytes: Int): String {
             val count = stream.read(buffer)
             if (count < 0) break
             total += count.toLong()
-            require(total <= maxBytes.toLong()) { "حداکثر حجم گزارش ۲ مگابایت است." }
+            require(total <= maxBytes.toLong()) { AppLanguage.t("حداکثر حجم گزارش ۲ مگابایت است.") }
             output.write(buffer, 0, count)
         }
     }
@@ -207,7 +207,7 @@ private fun BullxApp() {
                 result.onSuccess {
                     dashboard = it
                     if (it.networks.isEmpty() && it.healthError != null) errorMessage = it.healthError
-                }.onFailure { errorMessage = it.message ?: "اتصال به سرور ناموفق بود." }
+                }.onFailure { errorMessage = it.message ?: AppLanguage.t("اتصال به سرور ناموفق بود.") }
                 loading = false
                 refreshing = false
             }
@@ -220,13 +220,13 @@ private fun BullxApp() {
                 try {
                     val raw = withContext(Dispatchers.IO) {
                         val stream = context.contentResolver.openInputStream(uri)
-                            ?: throw IllegalStateException("فایل قابل خواندن نیست.")
+                            ?: throw IllegalStateException(AppLanguage.t("فایل قابل خواندن نیست."))
                         readUtf8Bounded(stream, MAX_IMPORTED_REPORT_BYTES)
                     }
                     report = BullxApi.parseReport(uri.lastPathSegment?.substringAfterLast('/') ?: "scan-report.json", raw)
-                    toastText = "گزارش با موفقیت وارد شد."
+                    toastText = AppLanguage.t("گزارش با موفقیت وارد شد.")
                 } catch (error: Exception) {
-                    toastText = error.message ?: "خواندن گزارش ناموفق بود."
+                    toastText = error.message ?: AppLanguage.t("خواندن گزارش ناموفق بود.")
                 }
             }
         }
@@ -251,11 +251,11 @@ private fun BullxApp() {
                 if (assets != null && (selectedLoanAsset.isBlank() || (0 until assets.length()).none { assets.optJSONObject(it)?.optString("symbol") == selectedLoanAsset })) {
                     selectedLoanAsset = (0 until assets.length()).mapNotNull { assets.optJSONObject(it) }.firstOrNull { it.optBoolean("eligible") }?.optString("symbol").orEmpty()
                 }
-            }.onFailure { loanError = it.message ?: "دریافت ظرفیت وام ناموفق بود."; loanData = null }
+            }.onFailure { loanError = it.message ?: AppLanguage.t("دریافت ظرفیت وام ناموفق بود."); loanData = null }
             if (walletAddress.isNotBlank()) {
                 gasBalanceLoading = true
                 val balance = withContext(Dispatchers.IO) { runCatching { BullxApi.fetchNativeBalance(loanChain, walletAddress) } }
-                balance.onSuccess { gasBalance = it }.onFailure { gasBalanceError = it.message ?: "موجودی گس دریافت نشد."; gasBalance = null }
+                balance.onSuccess { gasBalance = it }.onFailure { gasBalanceError = it.message ?: AppLanguage.t("موجودی گس دریافت نشد."); gasBalance = null }
                 gasBalanceLoading = false
             } else {
                 gasBalance = null
@@ -268,9 +268,9 @@ private fun BullxApp() {
     val refreshBorrowability: () -> Unit = {
         val token = borrowTokenInput.trim()
         if (token.isBlank()) {
-            borrowabilityError = "نماد یا آدرس قرارداد ارز را وارد کن."
+            borrowabilityError = AppLanguage.t("نماد یا آدرس قرارداد ارز را وارد کن.")
         } else if (accessCode.length < 24) {
-            borrowabilityError = "ابتدا کد فعال‌سازی را در تنظیمات وارد کن."
+            borrowabilityError = AppLanguage.t("ابتدا کد فعال‌سازی را در تنظیمات وارد کن.")
             page = Page.SETTINGS
         } else if (!borrowabilityLoading) {
             scope.launch {
@@ -281,7 +281,7 @@ private fun BullxApp() {
                     runCatching { BullxApi.checkBorrowability(serverUrl, accessCode, loanChain, token, deviceId) }
                 }
                 result.onSuccess { borrowabilityData = it }
-                    .onFailure { borrowabilityError = it.message ?: "بررسی بازارهای وام ناموفق بود." }
+                    .onFailure { borrowabilityError = it.message ?: AppLanguage.t("بررسی بازارهای وام ناموفق بود.") }
                 borrowabilityLoading = false
             }
         }
@@ -317,7 +317,7 @@ private fun BullxApp() {
                     actions = {
                         IconButton(onClick = refresh, enabled = !loading) {
                             if (loading) CircularProgressIndicator(Modifier.size(20.dp), color = Mint, strokeWidth = 2.dp)
-                            else Icon(Icons.Filled.Refresh, contentDescription = "به‌روزرسانی", tint = Mint)
+                            else Icon(Icons.Filled.Refresh, contentDescription = AppLanguage.t("به‌روزرسانی"), tint = Mint)
                         }
                     }
                 )
@@ -366,14 +366,14 @@ private fun BullxApp() {
                         onChain = { scanChain = it }, onTokenIn = { scanTokenIn = it },
                         onTokenOut = { scanTokenOut = it }, onAmount = { scanAmount = it },
                         onScan = {
-                            if (accessCode.length < 24) { toastText = "ابتدا کد دسترسی را در تنظیمات ذخیره کن."; page = Page.SETTINGS }
+                            if (accessCode.length < 24) { toastText = AppLanguage.t("ابتدا کد دسترسی را در تنظیمات ذخیره کن."); page = Page.SETTINGS }
                             else if (!scanning) scope.launch {
                                 scanning = true; scanResult = null
                                 try {
                                     scanResult = withContext(Dispatchers.IO) {
                                         BullxApi.runCloudScan(serverUrl, accessCode, scanChain, scanTokenIn, scanTokenOut, scanAmount, deviceId)
                                     }
-                                } catch (error: Exception) { scanResult = JSONObject().put("error", error.message ?: "اسکن ناموفق بود") }
+                                } catch (error: Exception) { scanResult = JSONObject().put("error", error.message ?: AppLanguage.t("اسکن ناموفق بود")) }
                                 finally { scanning = false }
                             }
                         }
@@ -403,8 +403,8 @@ private fun BullxApp() {
                                 result.onSuccess { address ->
                                     walletAddress = address
                                     walletKeyInput = ""
-                                    toastText = "کیف پول روی همین گوشی به‌صورت رمزنگاری‌شده ذخیره شد."
-                                }.onFailure { toastText = it.message ?: "ذخیره کیف پول ناموفق بود." }
+                                    toastText = AppLanguage.t("کیف پول روی همین گوشی به‌صورت رمزنگاری‌شده ذخیره شد.")
+                                }.onFailure { toastText = it.message ?: AppLanguage.t("ذخیره کیف پول ناموفق بود.") }
                                 walletSaving = false
                             }
                         },
@@ -413,7 +413,7 @@ private fun BullxApp() {
                             walletAddress = ""
                             gasBalance = null
                             walletKeyInput = ""
-                            toastText = "کلید خصوصی از حافظهٔ رمزنگاری‌شدهٔ اپ پاک شد."
+                            toastText = AppLanguage.t("کلید خصوصی از حافظهٔ رمزنگاری‌شدهٔ اپ پاک شد.")
                         }
                     )
                     Page.REPORTS -> ReportsScreen(report, onImport = { reportPicker.launch(arrayOf("application/json", "text/json", "text/plain")) }, onAnalyze = { page = Page.AI })
@@ -429,7 +429,7 @@ private fun BullxApp() {
                             val prompt = chatInput.trim()
                             if (prompt.isNotEmpty() && !sending) {
                                 if (accessCode.length < 24) {
-                                    toastText = "ابتدا کد دسترسی را در تنظیمات ذخیره کن."
+                                    toastText = AppLanguage.t("ابتدا کد دسترسی را در تنظیمات ذخیره کن.")
                                     page = Page.SETTINGS
                                 } else {
                                     val next = messages.toList() + ChatMessage("user", prompt)
@@ -467,7 +467,7 @@ private fun BullxApp() {
                                 val validated = BullxApi.validateBaseUrl(draftUrl)
                                 val cleanCode = draftCode.trim()
                                 require(cleanCode.isEmpty() || (cleanCode.startsWith("BX1_") && cleanCode.length == 47)) {
-                                    "کد فعال‌سازی BULLX معتبر نیست."
+                                    AppLanguage.t("کد فعال‌سازی BULLX معتبر نیست.")
                                 }
                                 if (cleanCode.isNotEmpty()) {
                                     scope.launch {
@@ -478,31 +478,31 @@ private fun BullxApp() {
                                             draftUrl = validated
                                             accessCode = cleanCode
                                             draftCode = ""
-                                            toastText = "فعال‌سازی موفق بود · پلن " + activation.optString("plan", "BULLX")
+                                            toastText = AppLanguage.t("فعال‌سازی موفق بود · پلن ") + activation.optString("plan", "BULLX")
                                             refresh()
                                         } catch (error: Exception) {
-                                            toastText = error.message ?: "فعال‌سازی کد ناموفق بود."
+                                            toastText = error.message ?: AppLanguage.t("فعال‌سازی کد ناموفق بود.")
                                         }
                                     }
                                 } else {
                                     SecurePrefs.saveSettings(context, validated, null)
                                     serverUrl = validated
                                     draftUrl = validated
-                                    toastText = "آدرس سرور ذخیره شد."
+                                    toastText = AppLanguage.t("آدرس سرور ذخیره شد.")
                                     refresh()
                                 }
                             } catch (error: Exception) {
-                                toastText = error.message ?: "ذخیره تنظیمات ناموفق بود."
+                                toastText = error.message ?: AppLanguage.t("ذخیره تنظیمات ناموفق بود.")
                             }
                         },
                         onClearCode = {
                             SecurePrefs.clearAccessCode(context)
                             accessCode = ""
                             draftCode = ""
-                            toastText = "کد فعال‌سازی پاک شد."
+                            toastText = AppLanguage.t("کد فعال‌سازی پاک شد.")
                         },
                         onRequestActivation = {
-                            val message = "سلام، برای خرید اشتراک ماهانه BULLX به‌مدت ۳۰ روز با هزینهٔ ۱۰۰ دلار آمریکا و دریافت یک کد فعال‌سازی یک‌بارمصرف مخصوص یک دستگاه درخواست دارم. شناسه دستگاه: " + deviceId + " لطفاً قیمت و روش پرداخت را ارسال کنید."
+                            val message = AppLanguage.t("سلام، برای خرید اشتراک ماهانه BULLX به‌مدت ۳۰ روز با هزینهٔ ۱۰۰ دلار آمریکا و دریافت یک کد فعال‌سازی یک‌بارمصرف مخصوص یک دستگاه درخواست دارم. شناسه دستگاه: ") + deviceId + AppLanguage.t(" لطفاً قیمت و روش پرداخت را ارسال کنید.")
                             val telegram = "https://t.me/teltel?text=" + Uri.encode(message)
                             runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(telegram))) }
                         },
@@ -514,7 +514,7 @@ private fun BullxApp() {
                 if (toastText != null) {
                     AlertDialog(
                         onDismissRequest = { toastText = null },
-                        confirmButton = { TextButton(onClick = { toastText = null }) { Text("متوجه شدم") } },
+                        confirmButton = { TextButton(onClick = { toastText = null }) { Text(AppLanguage.t("متوجه شدم")) } },
                         text = { Text(toastText ?: "") },
                         containerColor = Panel
                     )
@@ -543,8 +543,8 @@ private fun HomeScreen(
                     Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
-                                Text("مرکز فرمان چندزنجیره‌ای", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = TextMain)
-                                Text("پایش شبکه · گزارش اسکن · دستیار تحلیلی", color = TextMuted, fontSize = 11.sp)
+                                Text(AppLanguage.t("مرکز فرمان چندزنجیره‌ای"), fontSize = 19.sp, fontWeight = FontWeight.Bold, color = TextMain)
+                                Text(AppLanguage.t("پایش شبکه · گزارش اسکن · دستیار تحلیلی"), color = TextMuted, fontSize = 11.sp)
                             }
                             Surface(color = Color(0xFF12352F), shape = CircleShape) {
                                 Text("READ ONLY", color = Mint, fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
@@ -552,48 +552,48 @@ private fun HomeScreen(
                         }
                         Divider(color = Color(0xFF24384B))
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            MetricTile("شبکه آنلاین", "$online / $total", Good, Modifier.weight(1f))
-                            MetricTile("اسکنر EVM", "06 شبکه", Mint, Modifier.weight(1f))
-                            MetricTile("مدل AI", if (dashboard?.service?.aiAvailable == true) "آماده" else "تنظیم", if (dashboard?.service?.aiAvailable == true) Good else Warn, Modifier.weight(1f))
+                            MetricTile(AppLanguage.t("شبکه آنلاین"), "$online / $total", Good, Modifier.weight(1f))
+                            MetricTile(AppLanguage.t("اسکنر EVM"), AppLanguage.t("06 شبکه"), Mint, Modifier.weight(1f))
+                            MetricTile(AppLanguage.t("مدل AI"), if (dashboard?.service?.aiAvailable == true) AppLanguage.t("آماده") else AppLanguage.t("تنظیم"), if (dashboard?.service?.aiAvailable == true) Good else Warn, Modifier.weight(1f))
                         }
                         Button(onClick = onRefresh, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Mint), enabled = !loading) {
                             if (loading) CircularProgressIndicator(Modifier.size(17.dp), color = Night, strokeWidth = 2.dp)
                             else Icon(Icons.Filled.CloudSync, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
-                            Text(if (loading) "در حال دریافت داده..." else "بررسی زنده و همگام‌سازی", color = Night, fontWeight = FontWeight.Bold)
+                            Text(if (loading) AppLanguage.t("در حال دریافت داده...") else AppLanguage.t("بررسی زنده و همگام‌سازی"), color = Night, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
             }
             if (error != null) item { InfoBanner(error, Warn) }
-            item { SectionTitle("دسترسی سریع", "امکانات متصل به سرویس") }
+            item { SectionTitle(AppLanguage.t("دسترسی سریع"), AppLanguage.t("امکانات متصل به سرویس")) }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    QuickAction("وضعیت شبکه‌ها", "۶ شبکه EVM", Icons.Filled.Lan, Modifier.weight(1f)) { onGo(Page.NETWORKS) }
-                    QuickAction("گزارش اسکن", if (report != null) "${report.opportunityCount} مسیر" else "ورود JSON", Icons.Filled.UploadFile, Modifier.weight(1f)) { onGo(Page.REPORTS) }
+                    QuickAction(AppLanguage.t("وضعیت شبکه‌ها"), AppLanguage.t("۶ شبکه EVM"), Icons.Filled.Lan, Modifier.weight(1f)) { onGo(Page.NETWORKS) }
+                    QuickAction(AppLanguage.t("گزارش اسکن"), if (report != null) "${report.opportunityCount} مسیر" else AppLanguage.t("ورود JSON"), Icons.Filled.UploadFile, Modifier.weight(1f)) { onGo(Page.REPORTS) }
                 }
             }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    QuickAction("اسکن ابری", "V3 · فقط خواندنی", Icons.Filled.Search, Modifier.weight(1f)) { onGo(Page.SCAN) }
-                    QuickAction("دستیار هوشمند", "تحلیل ریسک", Icons.Filled.AutoAwesome, Modifier.weight(1f)) { onGo(Page.AI) }
-                    QuickAction("وب‌سایت پروژه", "باز کردن داشبورد", Icons.Filled.Language, Modifier.weight(1f), onOpenWebsite)
+                    QuickAction(AppLanguage.t("اسکن ابری"), AppLanguage.t("V3 · فقط خواندنی"), Icons.Filled.Search, Modifier.weight(1f)) { onGo(Page.SCAN) }
+                    QuickAction(AppLanguage.t("دستیار هوشمند"), AppLanguage.t("تحلیل ریسک"), Icons.Filled.AutoAwesome, Modifier.weight(1f)) { onGo(Page.AI) }
+                    QuickAction(AppLanguage.t("وب‌سایت پروژه"), AppLanguage.t("باز کردن داشبورد"), Icons.Filled.Language, Modifier.weight(1f), onOpenWebsite)
                 }
             }
-            item { SectionTitle("سطح دسترسی فعلی", "تفکیک قابلیت واقعی از موارد غیرفعال") }
+            item { SectionTitle(AppLanguage.t("سطح دسترسی فعلی"), AppLanguage.t("تفکیک قابلیت واقعی از موارد غیرفعال")) }
             item {
                 Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         CapabilityRow("EVM · BNB / ETH / Polygon / Arbitrum / Optimism / Base", "Quote scanner", Good)
                         CapabilityRow("Solana", "Jupiter quote-only", Good)
                         CapabilityRow("TRON / TON", "RPC health only", Warn)
-                        CapabilityRow("اسکن ابری V3", "Quote زنده و فقط خواندنی در ۶ شبکه EVM", Good)
-                        CapabilityRow("امضای تراکنش و برداشت", "در اپ وجود ندارد", Good)
+                        CapabilityRow(AppLanguage.t("اسکن ابری V3"), AppLanguage.t("Quote زنده و فقط خواندنی در ۶ شبکه EVM"), Good)
+                        CapabilityRow(AppLanguage.t("امضای تراکنش و برداشت"), AppLanguage.t("در اپ وجود ندارد"), Good)
                     }
                 }
             }
             item {
-                InfoBanner("اسکن ابری به ۶ شبکه EVM و جفت‌ارزهای پیکربندی‌شده محدود است. خروجی Quote ناخالص است؛ هزینه‌های گس، MEV، اسلیپیج و Flash Fee باید جداگانه محاسبه شوند. هیچ معامله‌ای ارسال نمی‌شود.", TextMuted)
+                InfoBanner(AppLanguage.t("اسکن ابری به ۶ شبکه EVM و جفت‌ارزهای پیکربندی‌شده محدود است. خروجی Quote ناخالص است؛ هزینه‌های گس، MEV، اسلیپیج و Flash Fee باید جداگانه محاسبه شوند. هیچ معامله‌ای ارسال نمی‌شود."), TextMuted)
             }
         }
     }
@@ -602,17 +602,17 @@ private fun HomeScreen(
 @Composable
 private fun NetworksScreen(dashboard: DashboardData?, loading: Boolean, onRefresh: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(16.dp)) {
-        SectionTitle("سلامت زندهٔ شبکه‌ها", "پاسخ RPC و ارتفاع بلاک؛ نه تأیید نقدینگی یا قرارداد")
+        SectionTitle(AppLanguage.t("سلامت زندهٔ شبکه‌ها"), AppLanguage.t("پاسخ RPC و ارتفاع بلاک؛ نه تأیید نقدینگی یا قرارداد"))
         Spacer(Modifier.height(10.dp))
         OutlinedButton(onClick = onRefresh, modifier = Modifier.fillMaxWidth(), enabled = !loading) {
             Icon(Icons.Filled.Refresh, contentDescription = null)
             Spacer(Modifier.width(8.dp))
-            Text("بررسی مجدد")
+            Text(AppLanguage.t("بررسی مجدد"))
         }
         Spacer(Modifier.height(12.dp))
         val networks = dashboard?.networks.orEmpty()
         if (networks.isEmpty()) {
-            EmptyState("دادهٔ شبکه دریافت نشده", dashboard?.healthError ?: "آدرس وب‌سایت را در تنظیمات وارد کن و اتصال را بررسی کن.")
+            EmptyState(AppLanguage.t("دادهٔ شبکه دریافت نشده"), dashboard?.healthError ?: AppLanguage.t("آدرس وب‌سایت را در تنظیمات وارد کن و اتصال را بررسی کن."))
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 items(networks, key = { it.id }) { network -> NetworkCard(network) }
@@ -638,7 +638,7 @@ private fun ScanScreen(
     onScan: () -> Unit
 ) {
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SectionTitle("اسکن زنده V3", "استعلام Quote از استخرهای واقعی · بدون ارسال تراکنش")
+        SectionTitle(AppLanguage.t("اسکن زنده V3"), AppLanguage.t("استعلام Quote از استخرهای واقعی · بدون ارسال تراکنش"))
         val chains = options?.optJSONArray("chains")
         val available = buildList {
             if (chains != null) for (i in 0 until chains.length()) {
@@ -646,28 +646,28 @@ private fun ScanScreen(
                 add("${c.optString("id")} — ${c.optString("label")}")
             }
         }
-        Text(if (options == null) "ابتدا آدرس سرور و کد دسترسی را در تنظیمات ذخیره کن." else "شبکه‌های فعال: ${available.joinToString(" · ")}", color = TextMuted, fontSize = 10.sp)
-        OutlinedTextField(value = chain, onValueChange = onChain, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("شناسه شبکه (bsc / ethereum / polygon / arbitrum / optimism / base)") })
+        Text(if (options == null) AppLanguage.t("ابتدا آدرس سرور و کد دسترسی را در تنظیمات ذخیره کن.") else "شبکه‌های فعال: ${available.joinToString(" · ")}", color = TextMuted, fontSize = 10.sp)
+        OutlinedTextField(value = chain, onValueChange = onChain, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text(AppLanguage.t("شناسه شبکه (bsc / ethereum / polygon / arbitrum / optimism / base)")) })
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(value = tokenIn, onValueChange = onTokenIn, modifier = Modifier.weight(1f), singleLine = true, label = { Text("توکن ورودی") })
-            OutlinedTextField(value = tokenOut, onValueChange = onTokenOut, modifier = Modifier.weight(1f), singleLine = true, label = { Text("توکن خروجی") })
+            OutlinedTextField(value = tokenIn, onValueChange = onTokenIn, modifier = Modifier.weight(1f), singleLine = true, label = { Text(AppLanguage.t("توکن ورودی")) })
+            OutlinedTextField(value = tokenOut, onValueChange = onTokenOut, modifier = Modifier.weight(1f), singleLine = true, label = { Text(AppLanguage.t("توکن خروجی")) })
         }
-        OutlinedTextField(value = amount, onValueChange = onAmount, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("مقدار ورودی") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(value = amount, onValueChange = onAmount, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text(AppLanguage.t("مقدار ورودی")) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
         Button(onClick = onScan, modifier = Modifier.fillMaxWidth(), enabled = !loading && options != null, colors = ButtonDefaults.buttonColors(containerColor = Mint)) {
             if (loading) CircularProgressIndicator(Modifier.size(17.dp), color = Night, strokeWidth = 2.dp)
             else Icon(Icons.Filled.Search, contentDescription = null)
             Spacer(Modifier.width(8.dp))
-            Text(if (loading) "در حال استعلام از RPC و DEX..." else "اجرای اسکن واقعی", color = Night, fontWeight = FontWeight.Bold)
+            Text(if (loading) AppLanguage.t("در حال استعلام از RPC و DEX...") else AppLanguage.t("اجرای اسکن واقعی"), color = Night, fontWeight = FontWeight.Bold)
         }
         if (result != null) {
             Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp)) {
                 Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(if (result.has("error")) "خطای اسکن" else "نتیجه اسکن", color = if (result.has("error")) Warn else Mint, fontWeight = FontWeight.Bold)
+                    Text(if (result.has("error")) AppLanguage.t("خطای اسکن") else AppLanguage.t("نتیجه اسکن"), color = if (result.has("error")) Warn else Mint, fontWeight = FontWeight.Bold)
                     Text(result.toString(2), color = TextMain, fontSize = 10.sp, lineHeight = 15.sp)
                 }
             }
         }
-        InfoBanner("مقادیر فقط از فهرست مجاز سرور پذیرفته می‌شوند. Quote ناخالص، تضمین سود نیست و معاملات، Flash Loan یا امضای کیف پول در این نسخه فعال نیست.", Warn)
+        InfoBanner(AppLanguage.t("مقادیر فقط از فهرست مجاز سرور پذیرفته می‌شوند. Quote ناخالص، تضمین سود نیست و معاملات، Flash Loan یا امضای کیف پول در این نسخه فعال نیست."), Warn)
     }
 }
 
@@ -723,8 +723,8 @@ private fun FinanceScreen(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        SectionTitle("وام فلش و کیف پول", "ظرفیت زنده Aave V3 · کلید خصوصی فقط روی دستگاه")
-        Text("شبکهٔ بازار و موجودی گس", color = TextMain, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        SectionTitle(AppLanguage.t("وام فلش و کیف پول"), AppLanguage.t("ظرفیت زنده Aave V3 · کلید خصوصی فقط روی دستگاه"))
+        Text(AppLanguage.t("شبکهٔ بازار و موجودی گس"), color = TextMain, fontWeight = FontWeight.Bold, fontSize = 13.sp)
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             networkKeys.forEach { key ->
                 if (key == chain) {
@@ -740,12 +740,12 @@ private fun FinanceScreen(
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("ظرفیت فلش‌لون در Aave V3", color = TextMain, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                Text("حداقل ۱۰۰ دلار تا موجودی لحظه‌ای هر دارایی", color = TextMuted, fontSize = 10.sp)
+                Text(AppLanguage.t("ظرفیت فلش‌لون در Aave V3"), color = TextMain, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Text(AppLanguage.t("حداقل ۱۰۰ دلار تا موجودی لحظه‌ای هر دارایی"), color = TextMuted, fontSize = 10.sp)
             }
             IconButton(onClick = onRefresh, enabled = !loanLoading) {
                 if (loanLoading) CircularProgressIndicator(Modifier.size(19.dp), strokeWidth = 2.dp, color = Mint)
-                else Icon(Icons.Filled.Refresh, contentDescription = "به‌روزرسانی ظرفیت", tint = Mint)
+                else Icon(Icons.Filled.Refresh, contentDescription = AppLanguage.t("به‌روزرسانی ظرفیت"), tint = Mint)
             }
         }
         if (loanError != null) InfoBanner(loanError, Warn)
@@ -755,24 +755,24 @@ private fun FinanceScreen(
             }
         }
         if (rows.isEmpty() && loanData != null) {
-            EmptyState("دارایی قابل وام پیدا نشد", "در این لحظه دارایی فعال و واجد شرایط با حداقل ۱۰۰ دلار در بازار انتخابی پیدا نشد.")
+            EmptyState(AppLanguage.t("دارایی قابل وام پیدا نشد"), AppLanguage.t("در این لحظه دارایی فعال و واجد شرایط با حداقل ۱۰۰ دلار در بازار انتخابی پیدا نشد."))
         }
         Divider(color = Color(0xFF293C4F))
-        SectionTitle("بررسی ارز در چند پروتکل", "Aave V3 · Morpho Blue · Euler V2 · Compound III")
+        SectionTitle(AppLanguage.t("بررسی ارز در چند پروتکل"), "Aave V3 · Morpho Blue · Euler V2 · Compound III")
         OutlinedTextField(
             value = borrowTokenInput,
             onValueChange = onBorrowToken,
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
-            label = { Text("نماد یا آدرس قرارداد ارز") },
-            placeholder = { Text("مثلاً USDC یا 0x…") },
+            label = { Text(AppLanguage.t("نماد یا آدرس قرارداد ارز")) },
+            placeholder = { Text(AppLanguage.t("مثلاً USDC یا 0x…")) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii)
         )
         Button(onClick = onCheckBorrowability, modifier = Modifier.fillMaxWidth(), enabled = !borrowabilityLoading && borrowTokenInput.isNotBlank(), colors = ButtonDefaults.buttonColors(containerColor = Mint)) {
             if (borrowabilityLoading) CircularProgressIndicator(Modifier.size(16.dp), color = Night, strokeWidth = 2.dp)
             else Icon(Icons.Filled.Search, contentDescription = null, tint = Night)
             Spacer(Modifier.width(8.dp))
-            Text("بررسی قابلیت وام و وثیقه", color = Night, fontWeight = FontWeight.Bold)
+            Text(AppLanguage.t("بررسی قابلیت وام و وثیقه"), color = Night, fontWeight = FontWeight.Bold)
         }
         if (borrowabilityError != null) InfoBanner(borrowabilityError, Warn)
         val providers = borrowabilityData?.optJSONArray("providers")
@@ -791,7 +791,7 @@ private fun FinanceScreen(
                     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(protocol, color = TextMain, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                            Text(when { canBorrow -> "قابل وام"; collateral -> "فقط وثیقه"; status == "NOT_DEPLOYED_ON_CHAIN" -> "در این شبکه فعال نیست"; else -> status }, color = if (canBorrow || collateral) Good else Warn, fontSize = 10.sp)
+                            Text(when { canBorrow -> AppLanguage.t("قابل وام"); collateral -> AppLanguage.t("فقط وثیقه"); status == "NOT_DEPLOYED_ON_CHAIN" -> AppLanguage.t("در این شبکه فعال نیست"); else -> status }, color = if (canBorrow || collateral) Good else Warn, fontSize = 10.sp)
                         }
                         Text("وام: ${if (canBorrow) "بله" else "خیر/تأییدنشده"}   ·   وثیقه: ${if (collateral) "بله" else "خیر/تأییدنشده"}   ·   Flash Loan: ${if (flash) "بله" else "خیر"}", color = TextMuted, fontSize = 10.sp)
                         val aaveAsset = provider.optJSONObject("asset")
@@ -816,7 +816,7 @@ private fun FinanceScreen(
                     }
                 }
             }
-            Text("این گزارش فقط بازارهای پیکربندی‌شده و دادهٔ شاخص‌گذارهای پروتکل را پوشش می‌دهد؛ قابلیت وام برای هر توکن در همهٔ شبکه‌ها تضمین نمی‌شود.", color = Warn, fontSize = 9.sp)
+            Text(AppLanguage.t("این گزارش فقط بازارهای پیکربندی‌شده و دادهٔ شاخص‌گذارهای پروتکل را پوشش می‌دهد؛ قابلیت وام برای هر توکن در همهٔ شبکه‌ها تضمین نمی‌شود."), color = Warn, fontSize = 9.sp)
         }
 
         rows.forEach { item ->
@@ -835,7 +835,7 @@ private fun FinanceScreen(
                         Text("سقف تقریبی: ${item.optString("maxLoanUsd")}", color = Mint, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                     }
                     Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(if (eligible) "قابل وام" else item.optString("status"), color = if (eligible) Good else Warn, fontSize = 9.sp)
+                        Text(if (eligible) AppLanguage.t("قابل وام") else item.optString("status"), color = if (eligible) Good else Warn, fontSize = 9.sp)
                         Text("کارمزد ${item.optString("feePercent")}% ", color = TextMuted, fontSize = 9.sp)
                     }
                 }
@@ -850,18 +850,18 @@ private fun FinanceScreen(
                         onValueChange = { onLoanUsd(it.filter { c -> c.isDigit() || c == '.' }.take(18)) },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
-                        label = { Text("مبلغ موردنظر به دلار آمریکا") },
+                        label = { Text(AppLanguage.t("مبلغ موردنظر به دلار آمریکا")) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
                     )
                     Text("محدوده مجاز: \\$100 تا \\${selected.optString("maxLoanUsd")}", color = TextMuted, fontSize = 10.sp)
                     if (estimatedTokenAmount != null) {
                         Text("مقدار تقریبی: $estimatedTokenAmount ${selected.optString("symbol")}", color = Mint, fontWeight = FontWeight.Bold)
                     } else if (usd != null) {
-                        Text("مبلغ باید حداقل ۱۰۰ دلار و حداکثر برابر ظرفیت فعلی استخر باشد.", color = Warn, fontSize = 10.sp)
+                        Text(AppLanguage.t("مبلغ باید حداقل ۱۰۰ دلار و حداکثر برابر ظرفیت فعلی استخر باشد."), color = Warn, fontSize = 10.sp)
                     }
                     Text("حداقل توکن برای ۱۰۰ دلار: ${selected.optString("minLoanAmount")} ${selected.optString("symbol")}", color = TextMuted, fontSize = 10.sp)
-                    Text("کارمزد اعلام‌شدهٔ Aave: ${selected.optString("feePercent")}% · پیش از گس و هزینه‌های دیگر", color = TextMuted, fontSize = 10.sp)
-                    Text("این محاسبه فقط پیش‌نمایش است. رزرو یا دریافت وام انجام نمی‌شود و ظرفیت هنگام تراکنش ممکن است تغییر کند.", color = Warn, fontSize = 10.sp)
+                    Text("کارمزد اعلام‌شدهٔ Aave: ${selected.optString("feePercentAppLanguage.t(")}% · پیش از گس و هزینه‌های دیگر"), color = TextMuted, fontSize = 10.sp)
+                    Text(AppLanguage.t("این محاسبه فقط پیش‌نمایش است. رزرو یا دریافت وام انجام نمی‌شود و ظرفیت هنگام تراکنش ممکن است تغییر کند."), color = Warn, fontSize = 10.sp)
                 }
             }
         }
@@ -869,7 +869,7 @@ private fun FinanceScreen(
         if (block > 0) Text("بلاک مبنای خواندن ظرفیت: $block · ${loanData?.optString("observedAt").orEmpty()}", color = TextMuted, fontSize = 9.sp)
 
         Divider(color = Color(0xFF293C4F))
-        SectionTitle("کیف پول پرداخت گس و دریافت سود", "کلید در گوشی می‌ماند؛ هیچ‌وقت به سرور ارسال نمی‌شود")
+        SectionTitle(AppLanguage.t("کیف پول پرداخت گس و دریافت سود"), AppLanguage.t("کلید در گوشی می‌ماند؛ هیچ‌وقت به سرور ارسال نمی‌شود"))
         Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
             Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (walletAddress.isBlank()) {
@@ -880,38 +880,38 @@ private fun FinanceScreen(
                         singleLine = true,
                         visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                        label = { Text("کلید خصوصی EVM") },
-                        placeholder = { Text("۶۴ رقم هگزادسیمال؛ با یا بدون 0x") }
+                        label = { Text(AppLanguage.t("کلید خصوصی EVM")) },
+                        placeholder = { Text(AppLanguage.t("۶۴ رقم هگزادسیمال؛ با یا بدون 0x")) }
                     )
                     Button(onClick = onSaveWallet, modifier = Modifier.fillMaxWidth(), enabled = walletKeyInput.isNotBlank(), colors = ButtonDefaults.buttonColors(containerColor = Mint)) {
                         if (walletSaving) CircularProgressIndicator(Modifier.size(16.dp), color = Night, strokeWidth = 2.dp)
                         else Icon(Icons.Filled.Security, contentDescription = null, tint = Night)
                         Spacer(Modifier.width(8.dp))
-                        Text("ذخیره امن کیف پول", color = Night, fontWeight = FontWeight.Bold)
+                        Text(AppLanguage.t("ذخیره امن کیف پول"), color = Night, fontWeight = FontWeight.Bold)
                     }
                 } else {
-                    Text("کیف پول متصل روی دستگاه", color = Good, fontWeight = FontWeight.Bold)
+                    Text(AppLanguage.t("کیف پول متصل روی دستگاه"), color = Good, fontWeight = FontWeight.Bold)
                     Text(walletAddress, color = TextMain, fontSize = 11.sp)
-                    Text("این آدرس مقصد دریافت سود پیشنهادی اپ است؛ تا استقرار Executor، انتقال خودکار انجام نمی‌شود.", color = TextMuted, fontSize = 10.sp)
+                    Text(AppLanguage.t("این آدرس مقصد دریافت سود پیشنهادی اپ است؛ تا استقرار Executor، انتقال خودکار انجام نمی‌شود."), color = TextMuted, fontSize = 10.sp)
                     Divider(color = Color(0xFF293C4F))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text("موجودی گس در ${chain.uppercase(Locale.ROOT)}", color = TextMuted, fontSize = 10.sp)
-                            Text(gasBalance?.let { "$it ${when(chain){"bsc"->"BNB";"polygon"->"POL";else->"ETH"}}" } ?: if (gasBalanceLoading) "در حال بررسی…" else "—", color = Mint, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                            Text(gasBalance?.let { "$it ${when(chain){"bsc"->"BNB";"polygon"->"POL";else->"ETH"}}" } ?: if (gasBalanceLoading) AppLanguage.t("در حال بررسی…") else "—", color = Mint, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                         }
                         if (gasBalanceLoading) CircularProgressIndicator(Modifier.size(18.dp), color = Mint, strokeWidth = 2.dp)
                     }
                     if (gasBalanceError != null) Text(gasBalanceError, color = Warn, fontSize = 10.sp)
-                    OutlinedButton(onClick = onClearWallet, modifier = Modifier.fillMaxWidth()) { Text("حذف کیف پول از این دستگاه") }
+                    OutlinedButton(onClick = onClearWallet, modifier = Modifier.fillMaxWidth()) { Text(AppLanguage.t("حذف کیف پول از این دستگاه")) }
                 }
             }
         }
         InfoBanner(
-            "امنیت: کلید خصوصی با AES/GCM و Android Keystore فقط در حافظهٔ خصوصی همین اپ رمزنگاری می‌شود. از کیف پول تازه و کم‌موجودی استفاده کن؛ کلید اصلی یا عبارت بازیابی کیف پول شخصی‌ات را وارد نکن.",
+            AppLanguage.t("امنیت: کلید خصوصی با AES/GCM و Android Keystore فقط در حافظهٔ خصوصی همین اپ رمزنگاری می‌شود. از کیف پول تازه و کم‌موجودی استفاده کن؛ کلید اصلی یا عبارت بازیابی کیف پول شخصی‌ات را وارد نکن."),
             Warn
         )
         InfoBanner(
-            "محدودیت فعلی: ظرفیت وام و موجودی گس واقعی خوانده می‌شوند و آدرس دریافت سود از کیف پول استخراج می‌شود؛ اما قرارداد اختصاصی Flash Loan Receiver هنوز پیاده‌سازی، ممیزی و روی شبکه‌ها مستقر نشده است. بنابراین این نسخه هنوز وام نمی‌گیرد، تراکنش امضا نمی‌کند و سودی منتقل نمی‌کند.",
+            AppLanguage.t("محدودیت فعلی: ظرفیت وام و موجودی گس واقعی خوانده می‌شوند و آدرس دریافت سود از کیف پول استخراج می‌شود؛ اما قرارداد اختصاصی Flash Loan Receiver هنوز پیاده‌سازی، ممیزی و روی شبکه‌ها مستقر نشده است. بنابراین این نسخه هنوز وام نمی‌گیرد، تراکنش امضا نمی‌کند و سودی منتقل نمی‌کند."),
             TextMuted
         )
     }
@@ -920,38 +920,38 @@ private fun FinanceScreen(
 @Composable
 private fun ReportsScreen(report: ImportedReport?, onImport: () -> Unit, onAnalyze: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SectionTitle("گزارش‌های اسکن", "فایل‌های scan-all-latest.json یا scan-[chain]-latest.json")
+        SectionTitle(AppLanguage.t("گزارش‌های اسکن"), AppLanguage.t("فایل‌های scan-all-latest.json یا scan-[chain]-latest.json"))
         Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(20.dp)) {
             Column(Modifier.fillMaxWidth().padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Icon(Icons.Filled.UploadFile, contentDescription = null, tint = Mint, modifier = Modifier.size(42.dp))
-                Text("گزارش JSON را از حافظه انتخاب کن", fontWeight = FontWeight.Bold, color = TextMain)
-                Text("تا ۲ مگابایت · پردازش محلی در دستگاه", fontSize = 11.sp, color = TextMuted)
+                Text(AppLanguage.t("گزارش JSON را از حافظه انتخاب کن"), fontWeight = FontWeight.Bold, color = TextMain)
+                Text(AppLanguage.t("تا ۲ مگابایت · پردازش محلی در دستگاه"), fontSize = 11.sp, color = TextMuted)
                 Button(onClick = onImport, colors = ButtonDefaults.buttonColors(containerColor = Mint)) {
-                    Text("انتخاب فایل", color = Night, fontWeight = FontWeight.Bold)
+                    Text(AppLanguage.t("انتخاب فایل"), color = Night, fontWeight = FontWeight.Bold)
                 }
             }
         }
         if (report == null) {
-            EmptyState("گزارشی بارگذاری نشده", "پس از اجرای اسکنر در محیط Node، فایل JSON خروجی را اینجا انتخاب کن.")
+            EmptyState(AppLanguage.t("گزارشی بارگذاری نشده"), AppLanguage.t("پس از اجرای اسکنر در محیط Node، فایل JSON خروجی را اینجا انتخاب کن."))
         } else {
             Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(20.dp)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     Text(report.name, fontWeight = FontWeight.Bold, color = Mint)
                     Text(report.chain, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = TextMain)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        MetricTile("مسیر ثبت‌شده", report.opportunityCount.toString(), Mint, Modifier.weight(1f))
-                        MetricTile("حالت", report.mode, Warn, Modifier.weight(1f))
+                        MetricTile(AppLanguage.t("مسیر ثبت‌شده"), report.opportunityCount.toString(), Mint, Modifier.weight(1f))
+                        MetricTile(AppLanguage.t("حالت"), report.mode, Warn, Modifier.weight(1f))
                     }
                     Text(report.detail, color = TextMuted, fontSize = 12.sp)
                     Button(onClick = onAnalyze, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Mint)) {
                         Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = Night)
                         Spacer(Modifier.width(8.dp))
-                        Text("تحلیل با BULLX AI", color = Night, fontWeight = FontWeight.Bold)
+                        Text(AppLanguage.t("تحلیل با BULLX AI"), color = Night, fontWeight = FontWeight.Bold)
                     }
                 }
             }
         }
-        InfoBanner("گزارش در این نسخه به‌صورت محلی خوانده می‌شود و فقط خلاصهٔ محدودشده برای تحلیل AI ارسال خواهد شد. فایل خام یا کلید کیف پول ارسال نمی‌شود.", TextMuted)
+        InfoBanner(AppLanguage.t("گزارش در این نسخه به‌صورت محلی خوانده می‌شود و فقط خلاصهٔ محدودشده برای تحلیل AI ارسال خواهد شد. فایل خام یا کلید کیف پول ارسال نمی‌شود."), TextMuted)
     }
 }
 
@@ -979,22 +979,22 @@ private fun AiScreen(
         }
         Spacer(Modifier.height(8.dp))
         if (!hasCode || !aiAvailable) {
-            InfoBanner(if (!hasCode) "برای گفت‌وگو، کد دسترسی خصوصی AI را در تنظیمات ثبت کن." else "سرویس AI در سرور آماده نیست؛ Binding و Secret را بررسی کن.", Warn)
-            TextButton(onClick = onSettings) { Text("رفتن به تنظیمات") }
+            InfoBanner(if (!hasCode) AppLanguage.t("برای گفت‌وگو، کد دسترسی خصوصی AI را در تنظیمات ثبت کن.") else AppLanguage.t("سرویس AI در سرور آماده نیست؛ Binding و Secret را بررسی کن."), Warn)
+            TextButton(onClick = onSettings) { Text(AppLanguage.t("رفتن به تنظیمات")) }
         }
         if (report != null) {
             Text("گزارش فعال: ${report.chain} · ${report.opportunityCount} مسیر", color = Mint, fontSize = 10.sp, modifier = Modifier.padding(vertical = 5.dp))
         }
         Card(Modifier.weight(1f).fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
             if (messages.isEmpty()) {
-                EmptyState("سلام، من BULLX AI هستم", "دربارهٔ گزارش اسکن، گس، اسلیپیج، MEV، سلامت RPC یا ریسک قرارداد سؤال بپرس.")
+                EmptyState(AppLanguage.t("سلام، من BULLX AI هستم"), AppLanguage.t("دربارهٔ گزارش اسکن، گس، اسلیپیج، MEV، سلامت RPC یا ریسک قرارداد سؤال بپرس."))
             } else {
                 LazyColumn(Modifier.fillMaxSize().padding(12.dp), reverseLayout = false, verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     items(messages) { message ->
                         val user = message.role == "user"
                         Surface(color = if (user) Color(0xFF17384A) else PanelRaised, shape = RoundedCornerShape(14.dp)) {
                             Column(Modifier.fillMaxWidth().padding(12.dp)) {
-                                Text(if (user) "شما" else "BULLX AI", color = if (user) Mint else Warn, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                                Text(if (user) AppLanguage.t("شما") else "BULLX AI", color = if (user) Mint else Warn, fontWeight = FontWeight.Bold, fontSize = 10.sp)
                                 Spacer(Modifier.height(4.dp))
                                 Text(message.content, color = TextMain, fontSize = 13.sp, lineHeight = 19.sp)
                             }
@@ -1004,7 +1004,7 @@ private fun AiScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             CircularProgressIndicator(Modifier.size(17.dp), color = Mint, strokeWidth = 2.dp)
                             Spacer(Modifier.width(8.dp))
-                            Text("در حال دریافت پاسخ از مدل ابری...", color = TextMuted, fontSize = 11.sp)
+                            Text(AppLanguage.t("در حال دریافت پاسخ از مدل ابری..."), color = TextMuted, fontSize = 11.sp)
                         }
                     }
                 }
@@ -1015,14 +1015,14 @@ private fun AiScreen(
             value = input,
             onValueChange = onInput,
             modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text("سؤال خود را بنویس…", color = TextMuted) },
+            placeholder = { Text(AppLanguage.t("سؤال خود را بنویس…"), color = TextMuted) },
             maxLines = 4,
             enabled = !sending,
             trailingIcon = {
-                TextButton(onClick = onSend, enabled = !sending && input.isNotBlank()) { Text("ارسال ↑", color = Mint, fontWeight = FontWeight.Bold) }
+                TextButton(onClick = onSend, enabled = !sending && input.isNotBlank()) { Text(AppLanguage.t("ارسال ↑"), color = Mint, fontWeight = FontWeight.Bold) }
             }
         )
-        Text("حداکثر ۱۶۰۰ نویسه · از ارسال کلید خصوصی یا عبارت بازیابی خودداری کن.", color = TextMuted, fontSize = 9.sp, modifier = Modifier.padding(top = 5.dp))
+        Text(AppLanguage.t("حداکثر ۱۶۰۰ نویسه · از ارسال کلید خصوصی یا عبارت بازیابی خودداری کن."), color = TextMuted, fontSize = 9.sp, modifier = Modifier.padding(top = 5.dp))
     }
 }
 
@@ -1040,10 +1040,10 @@ private fun SettingsScreen(
     onOpenWebsite: () -> Unit
 ) {
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SectionTitle("اتصال امن به سرور", "Cloudflare Worker API · HTTPS")
+        SectionTitle(AppLanguage.t("اتصال امن به سرور"), "Cloudflare Worker API · HTTPS")
         Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(20.dp)) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("آدرس API وب‌سایت", color = TextMain, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Text(AppLanguage.t("آدرس API وب‌سایت"), color = TextMain, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                     OutlinedTextField(
                         value = currentUrl,
@@ -1057,8 +1057,8 @@ private fun SettingsScreen(
                 Divider(color = Color(0xFF293C4F))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("کد فعال‌سازی اختصاصی BULLX", color = TextMain, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                        Text(if (codeLength >= 24) "کد فعال شده · ${codeLength} نویسه" else "هنوز کد فعالی وارد نشده", color = if (codeLength >= 24) Good else Warn, fontSize = 10.sp)
+                        Text(AppLanguage.t("کد فعال‌سازی اختصاصی BULLX"), color = TextMain, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text(if (codeLength >= 24) "کد فعال شده · ${codeLength} نویسه" else AppLanguage.t("هنوز کد فعالی وارد نشده"), color = if (codeLength >= 24) Good else Warn, fontSize = 10.sp)
                     }
                     Icon(Icons.Filled.Security, contentDescription = null, tint = Mint)
                 }
@@ -1074,23 +1074,23 @@ private fun SettingsScreen(
                         label = { Text("Activation code") }
                     )
                 }
-                Text("کد را با قالب BX1_ وارد کن یا از پیام تلگرام کپی و جای‌گذاری کن. کد پس از اولین فعال‌سازی به همین دستگاه قفل می‌شود و روی دستگاه دیگر قابل استفاده نیست.", color = TextMuted, fontSize = 10.sp)
-                Text("اشتراک ماهانه: ۱۰۰ دلار آمریکا · ۳۰ روز · هر مجوز فقط برای یک دستگاه", color = Mint, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                Text(AppLanguage.t("کد را با قالب BX1_ وارد کن یا از پیام تلگرام کپی و جای‌گذاری کن. کد پس از اولین فعال‌سازی به همین دستگاه قفل می‌شود و روی دستگاه دیگر قابل استفاده نیست."), color = TextMuted, fontSize = 10.sp)
+                Text(AppLanguage.t("اشتراک ماهانه: ۱۰۰ دلار آمریکا · ۳۰ روز · هر مجوز فقط برای یک دستگاه"), color = Mint, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                 Text("اگر کد فعال‌سازی نداری، از دکمهٔ خرید در تلگرام درخواست بده. پس از تأیید پرداخت، یک کد یک‌بارمصرف مخصوص همین دستگاه صادر می‌شود. شناسه دستگاه: $deviceId", color = TextMuted, fontSize = 10.sp)
-                OutlinedButton(onClick = onRequestActivation, modifier = Modifier.fillMaxWidth()) { Text("خرید و دریافت کد از تلگرام @teltel") }
+                OutlinedButton(onClick = onRequestActivation, modifier = Modifier.fillMaxWidth()) { Text(AppLanguage.t("خرید و دریافت کد از تلگرام @teltel")) }
                 Button(onClick = onSave, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Mint)) {
-                    Text("ذخیره و اتصال", color = Night, fontWeight = FontWeight.Bold)
+                    Text(AppLanguage.t("ذخیره و اتصال"), color = Night, fontWeight = FontWeight.Bold)
                 }
-                OutlinedButton(onClick = onClearCode, modifier = Modifier.fillMaxWidth()) { Text("پاک کردن کد فعال‌سازی") }
+                OutlinedButton(onClick = onClearCode, modifier = Modifier.fillMaxWidth()) { Text(AppLanguage.t("پاک کردن کد فعال‌سازی")) }
                 TextButton(onClick = onOpenWebsite, modifier = Modifier.align(Alignment.CenterHorizontally)) {
                     Icon(Icons.Filled.Language, contentDescription = null)
                     Spacer(Modifier.width(5.dp))
-                    Text("باز کردن وب‌سایت")
+                    Text(AppLanguage.t("باز کردن وب‌سایت"))
                 }
             }
         }
-        InfoBanner("آدرس پیش‌فرض سرور ابری BULLX تنظیم شده است. APIهای /api/health، /api/status، /api/scan-options، /api/scan و /api/ai روی HTTPS در دسترس‌اند.", TextMuted)
-        InfoBanner("این اپ کلید خصوصی یا عبارت بازیابی نمی‌گیرد. اسکن فقط Quote ناخالص است؛ اجرای معامله و Flash Loan هنوز غیرفعال‌اند.", Warn)
+        InfoBanner(AppLanguage.t("آدرس پیش‌فرض سرور ابری BULLX تنظیم شده است. APIهای /api/health، /api/status، /api/scan-options، /api/scan و /api/ai روی HTTPS در دسترس‌اند."), TextMuted)
+        InfoBanner(AppLanguage.t("این اپ کلید خصوصی یا عبارت بازیابی نمی‌گیرد. اسکن فقط Quote ناخالص است؛ اجرای معامله و Flash Loan هنوز غیرفعال‌اند."), Warn)
     }
 }
 
