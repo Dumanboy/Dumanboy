@@ -411,7 +411,7 @@ async function verifyTronUsdtPayment(req,env){
  if(!info||!info.id)return json({error:'Transaction is not confirmed on the TRON solidified chain yet. Wait and retry.',pending:true},202);
  if(String(info.id).toLowerCase()!==txHash)return json({error:'TRON node returned a different transaction ID'},502);
  if(String(info.result||'').toUpperCase()==='FAILED')return json({error:'Transaction execution failed on TRON'},400);
- if(info.receipt?.result && String(info.receipt.result).toUpperCase()!=='SUCCESS')return json({error:'TRC20 contract execution did not succeed'},400);
+ if(String(info.receipt?.result||'').toUpperCase()!=='SUCCESS')return json({error:'TRC20 contract execution receipt is not SUCCESS'},400);
  if(!info.blockNumber||!Array.isArray(info.log))return json({error:'Transaction has no confirmed transfer receipt yet',pending:true},202);
  let tokenHex,receiverHex;
  try{[tokenHex,receiverHex]=await Promise.all([verifiedTronPayload(TRON_USDT_CONTRACT),verifiedTronPayload(TRON_PAYMENT_WALLET)])}
