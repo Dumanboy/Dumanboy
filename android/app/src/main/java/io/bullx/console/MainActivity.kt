@@ -198,6 +198,8 @@ private fun BullxApp() {
     var loanData by remember { mutableStateOf<JSONObject?>(null) }
     var loanLoading by remember { mutableStateOf(false) }
     var loanError by remember { mutableStateOf<String?>(null) }
+    var flashProviderData by remember { mutableStateOf<JSONObject?>(null) }
+    var flashProviderError by remember { mutableStateOf<String?>(null) }
     var borrowTokenInput by remember { mutableStateOf("") }
     var borrowabilityData by remember { mutableStateOf<JSONObject?>(null) }
     var borrowabilityLoading by remember { mutableStateOf(false) }
@@ -263,6 +265,8 @@ private fun BullxApp() {
         if (!loanLoading) scope.launch {
             loanLoading = true
             loanError = null
+            flashProviderError = null
+            flashProviderData = null
             gasBalanceError = null
             val capacity = withContext(Dispatchers.IO) { runCatching { BullxApi.fetchFlashLoanLiquidity(serverUrl, loanChain) } }
             capacity.onSuccess { data ->
@@ -272,6 +276,9 @@ private fun BullxApp() {
                     selectedLoanAsset = (0 until assets.length()).mapNotNull { assets.optJSONObject(it) }.firstOrNull { it.optBoolean("eligible") }?.optString("symbol").orEmpty()
                 }
             }.onFailure { loanError = it.message ?: AppLanguage.t("دریافت ظرفیت وام ناموفق بود."); loanData = null }
+            val sources = withContext(Dispatchers.IO) { runCatching { BullxApi.fetchFlashLoanProviders(serverUrl, loanChain) } }
+            sources.onSuccess { flashProviderData = it }
+                .onFailure { flashProviderError = it.message ?: AppLanguage.t("دریافت منابع دیگر Flash Loan ناموفق بود.") }
             if (walletAddress.isNotBlank()) {
                 gasBalanceLoading = true
                 val balance = withContext(Dispatchers.IO) { runCatching { BullxApi.fetchNativeBalance(loanChain, walletAddress) } }
@@ -445,6 +452,7 @@ private fun BullxApp() {
                     Page.FINANCE -> FinanceScreen(
                         licenseActive = licenseActive,
                         chain = loanChain, loanData = loanData, loanLoading = loanLoading, loanError = loanError, walletSaving = walletSaving,
+                        flashProviderData = flashProviderData, flashProviderError = flashProviderError,
                         borrowTokenInput = borrowTokenInput, borrowabilityData = borrowabilityData,
                         borrowabilityLoading = borrowabilityLoading, borrowabilityError = borrowabilityError,
                         onBorrowToken = { borrowTokenInput = it }, onCheckBorrowability = refreshBorrowability,
@@ -916,6 +924,8 @@ private fun FinanceScreen(
     loanData: JSONObject?,
     loanLoading: Boolean,
     loanError: String?,
+    flashProviderData: JSONObject?,
+    flashProviderError: String?,
     borrowTokenInput: String,
     borrowabilityData: JSONObject?,
     borrowabilityLoading: Boolean,
@@ -1081,6 +1091,72 @@ private fun FinanceScreen(
             }
             Text(AppLanguage.t("این گزارش فقط بازارهای پیکربندی‌شده و دادهٔ شاخص‌گذارهای پروتکل را پوشش می‌دهد؛ قابلیت وام برای هر توکن در همهٔ شبکه‌ها تضمین نمی‌شود."), color = Warn, fontSize = 9.sp)
         }
+
+
+        Divider(color = Color(0xFF293C4F))
+        SectionTitle(AppLanguage.t("سایر منابع واقعی Flash Loan"), AppLanguage.t("Morpho Blue · DODO V2 · SparkLend"))
+        if (flashProviderError != null) InfoBanner(flashProviderError, Warn)
+        val externalProviders = flashProviderData?.optJSONArray("providers")
+        if (externalProviders == null && loanLoading) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                CircularProgressIndicator(Modifier.size(16.dp), color = Mint, strokeWidth = 2.dp)
+                Text(AppLanguage.t("در حال بررسی منابع مستقل Flash Loan..."), color = TextMuted, fontSize = 10.sp)
+            }
+        }
+        if (externalProviders != null) {
+            for (providerIndex in 0 until externalProviders.length()) {
+                val provider = externalProviders.optJSONObject(providerIndex) ?: continue
+                val protocol = provider.optString("protocol", "Flash Loan Provider")
+                val status = provider.optString("status", "UNKNOWN")
+                val providerAssets = provider.optJSONArray("assets") ?: JSONArray()
+                Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(15.dp), border = BorderStroke(1.dp, Color(0xFF293C4F))) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(protocol, color = TextMain, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                            Text(
+                                when (status) {
+                                    "AVAILABLE" -> AppLanguage.t("منبع فعال")
+                                    "NO_LIQUIDITY" -> AppLanguage.t("بدون نقدینگی فعلی")
+                                    "NOT_DEPLOYED_ON_CHAIN" -> AppLanguage.t("روی این شبکه مستقر نیست")
+                                    else -> status
+                                },
+                                color = if (status == "AVAILABLE") Good else Warn,
+                                fontSize = 9.sp
+                            )
+                        }
+                        if (provider.optString("feePercent").isNotBlank() && provider.optString("feePercent") != "null") {
+                            Text(AppLanguage.t("کارمزد اعلام‌شده: ") + provider.optString("feePercent") + "%", color = TextMuted, fontSize = 9.sp)
+                        } else if (provider.optString("feeModel") == "POOL_PREVIEW") {
+                            Text(AppLanguage.t("کارمزد: متغیر و وابسته به پیش‌نمایش همان Pool"), color = TextMuted, fontSize = 9.sp)
+                        }
+                        if (providerAssets.length() == 0) {
+                            Text(AppLanguage.t("در این شبکه دارایی با موجودی مثبت از این منبع شناسایی نشد."), color = TextMuted, fontSize = 10.sp)
+                        } else {
+                            for (assetIndex in 0 until minOf(providerAssets.length(), 40)) {
+                                val asset = providerAssets.optJSONObject(assetIndex) ?: continue
+                                val symbol = asset.optString("symbol", "UNKNOWN")
+                                val amount = asset.optString("availableLiquidity", asset.optString("maxLoanAmount", "—"))
+                                val label = if (protocol == "DODO V2") asset.optString("poolType", "DODO V2") else protocol
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(symbol, color = Mint, fontWeight = FontWeight.Bold, fontSize = 11.sp, modifier = Modifier.weight(1f))
+                                        Text(amount + " " + symbol, color = TextMain, fontSize = 10.sp)
+                                    }
+                                    Text(label + " · " + asset.optString("address") + if (asset.optString("pool").isNotBlank()) " · Pool " + asset.optString("pool") else "", color = TextMuted, fontSize = 8.sp)
+                                    if (asset.optString("feeModel") == "POOL_PREVIEW") {
+                                        Text(AppLanguage.t("مقدار گزارش‌شده توسط منبع Pool؛ هزینهٔ نهایی نیازمند شبیه‌سازی تراکنش است."), color = Warn, fontSize = 8.sp)
+                                    }
+                                }
+                                if (assetIndex < minOf(providerAssets.length(), 40) - 1) Divider(color = Color(0xFF293C4F))
+                            }
+                        }
+                        if (provider.optString("note").isNotBlank()) Text(provider.optString("note"), color = TextMuted, fontSize = 8.sp, lineHeight = 12.sp)
+                        if (provider.optString("error").isNotBlank()) Text(provider.optString("error"), color = Warn, fontSize = 9.sp)
+                    }
+                }
+            }
+        }
+        Text(AppLanguage.t("فهرست منابع بر اساس قراردادهای شناخته‌شده و شبکه‌های پیکربندی‌شدهٔ BULLX است؛ وجود موجودی به‌تنهایی تضمین اجرای موفق تراکنش یا سود نیست."), color = Warn, fontSize = 9.sp)
 
         rows.forEach { item ->
             val symbol = item.optString("symbol")
