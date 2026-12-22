@@ -518,85 +518,75 @@ async function getMorphoFlashAssets(key,c){
  }
  return {protocol:"Morpho Blue",status:assets.length?"AVAILABLE":"NO_LIQUIDITY",contract,feePercent:"0.00",feeModel:"ZERO_FEE",blockNumber:block,assets,marketTokenCount:tokenSet.size,checkedTokenCount:tokens.length,truncated:more||tokenSet.size>tokens.length,note:"On-chain token.balanceOf(Morpho) is used. Morpho documents flash-loan capacity as the whole token balance held by its core contract, including market liquidity, collateral and donations."};
 }
-async function dodoLiquidityPage(chainId,page=1){
- const payload={
-  operationName:"FetchLiquidityList",
-  variables:{first:1000,where:{refreshNow:true,filterState:{address:"",viewOnlyOwn:false,filterTypes:["DVM","DSP","DPP"]},chainIds:[chainId],currentPage:page,pageSize:100}},
-  query:"query FetchLiquidityList($where: Liquiditylist_filter) { liquidity_list(where: $where) { currentPage pageSize totalCount lqList { id pair { id chainId type baseToken { id symbol decimals } quoteToken { id symbol decimals } } } } }"
- };
- const url="https://api.dodoex.io/graphql?opname=FetchLiquidityList&apikey=dododocstestapikey";
- const response=await fetch(url,{method:"POST",headers:{accept:"application/json","content-type":"application/json","origin":"https://app.dodoex.io","referer":"https://app.dodoex.io/"},body:JSON.stringify(payload),signal:AbortSignal.timeout(20000)});
- if(!response.ok)throw Error("DODO GraphQL HTTP "+response.status);
- const result=await response.json();
- if(Array.isArray(result.errors)&&result.errors.length)throw Error(String(result.errors[0]?.message||"DODO GraphQL error").slice(0,160));
- const data=result.data?.liquidity_list;
- if(!data||!Array.isArray(data.lqList))throw Error("DODO liquidity list schema mismatch");
- return data;
-}
+
+const DODO_FACTORIES={
+ ethereum:{DVM:"0x72d220ce168c4f361dd4dee5d826a01ad8598f6c",DPP:"0x5336ede8f971339f6c0e304c66ba16f1296a2fbe",DSP:"0x6fddb76c93299d985f4d3fc7ac468f9a168577a4"},
+ bsc:{DVM:"0x790b4a80fb1094589a3c0efc8740aa9b0c1733fb",DPP:"0xd9cac3d964327e47399aebd8e1e6dcc4c251daae",DSP:"0x0fb9815938ad069bf90e14fe6c596c514bede767"},
+ polygon:{DVM:"0x79887f65f83bdf15bcc8736b5e5bcdb48fb8fe13",DPP:"0xd24153244066f0afa9415563bfc7ba248bfb7a51",DSP:"0x43c49f8dd240e1545f147211ec9f917376ac1e87"},
+ arbitrum:{DVM:"0xda4c4411c55b0785e501332354a036c04833b72b",DPP:"0xa6cf3d163358af376ec5e8b7cc5e102a05fde63d",DSP:"0xc8fe2440744dcd733246a4db14093664defd5a53"},
+ optimism:{DVM:"0x2b800dc6270726f7e2266ce8cd5a3f8436fe0b40",DPP:"0xdb9c53f2ced34875685b607c97a61a65da2f30a8",DSP:"0x1f83858cd6d0ae7a08ab1fd977c06dabec e6d711".replace(/ /g,"")},
+ base:{DPP:"0xc0f9553df63de5a97fe64422c8578d0657c360f7",DSP:"0x200d866edf41070de251ef92715a6ea825a5eb80"}
+};
 async function getDodoFlashAssets(key){
- const chainIds={ethereum:1,bsc:56,polygon:137,arbitrum:42161};
- const chainId=chainIds[key];
- if(!chainId)return {protocol:"DODO V2",status:"NOT_DEPLOYED_ON_CHAIN",assets:[]};
+ const factories=DODO_FACTORIES[key];
+ if(!factories)return {protocol:"DODO V2",status:"NOT_DEPLOYED_ON_CHAIN",assets:[]};
  const block=Number(BigInt(await rpc(C[key].rpc,"eth_blockNumber")));
- let pools=[],totalCount=0,source="DODO_GRAPHQL",truncated=false,lastError=null;
- try{
-  const page=await dodoLiquidityPage(chainId,1);
-  pools=page.lqList||[];totalCount=Number(page.totalCount||pools.length);
-  truncated=totalCount>pools.length;
- }catch(error){
-  lastError=error;
-  try{
-   source="DODO_TRADING_PAIR_API";
-   const url=new URL("https://api.dodoex.io/swap_data/pairs");
-   url.searchParams.set("network",key);url.searchParams.set("page","1");url.searchParams.set("limit","100");url.searchParams.set("order_by","desc");url.searchParams.set("order_direction","tvl");
-   const payload=await externalJson(url.toString(),15000);
-   const collection=payload.data?.pairs||payload.pairs||{};
-   pools=(Array.isArray(collection)?collection:Object.values(collection)).map(item=>({pair:{id:item.pairAddress,type:item.poolType,baseToken:{id:item.baseAddress,symbol:item.baseSymbol},quoteToken:{id:item.quoteAddress,symbol:item.quoteSymbol}}}));
-   totalCount=Number(payload.data?.totalCount||payload.totalCount||pools.length);
-   truncated=totalCount>pools.length;
-   lastError=null;
-  }catch(second){throw Error("DODO providers unavailable: "+String(lastError?.message||lastError)+"; fallback: "+String(second?.message||second));}
- }
- const valid=[];
- for(const entry of pools){
-  const pair=entry.pair||entry;
-  const pool=String(pair.id||entry.id||"").toLowerCase();
-  const poolType=String(pair.type||"").toUpperCase();
-  const baseToken=pair.baseToken||{},quoteToken=pair.quoteToken||{};
-  const baseAddress=String(baseToken.id||baseToken.address||"").toLowerCase();
-  const quoteAddress=String(quoteToken.id||quoteToken.address||"").toLowerCase();
-  if(!/^0x[a-f0-9]{40}$/.test(pool)||!["DVM","DPP","DSP"].includes(poolType))continue;
-  if(!/^0x[a-f0-9]{40}$/.test(baseAddress)||!/^0x[a-f0-9]{40}$/.test(quoteAddress))continue;
-  valid.push({pool,poolType,baseAddress,quoteAddress,baseSymbol:String(baseToken.symbol||"UNKNOWN").slice(0,24),quoteSymbol:String(quoteToken.symbol||"UNKNOWN").slice(0,24)});
- }
- const assets=[];
- for(let start=0;start<valid.length;start+=25){
-  const batch=valid.slice(start,start+25),calls=[];
-  for(const item of batch){
-   calls.push({to:item.baseAddress,data:"0x70a08231"+addr(item.pool)});
-   calls.push({to:item.quoteAddress,data:"0x70a08231"+addr(item.pool)});
-   calls.push({to:item.baseAddress,data:"0x313ce567"});
-   calls.push({to:item.quoteAddress,data:"0x313ce567"});
+ const tokens=Object.entries(C[key].tokens||{}).map(([symbol,value])=>({symbol,address:String(value.address||"").toLowerCase()})).filter(t=>/^0x[a-f0-9]{40}$/.test(t.address));
+ if(tokens.length<2)return {protocol:"DODO V2",status:"NO_CONFIGURED_TOKEN_PAIRS",assets:[],blockNumber:block};
+ const queries=[];
+ for(let i=0;i<tokens.length;i++)for(let j=i+1;j<tokens.length;j++){
+  for(const [poolType,factory] of Object.entries(factories)){
+   queries.push({factory,poolType,base:tokens[i],quote:tokens[j]});
+   queries.push({factory,poolType,base:tokens[j],quote:tokens[i]});
   }
-  const rows=decodeAggregate3(await call(C[key].rpc,MULTICALL3,encodeAggregate3(calls),block));
+ }
+ const discovered=new Map();
+ for(let start=0;start<queries.length;start+=100){
+  const batch=queries.slice(start,start+100);
+  const responses=decodeAggregate3(await call(C[key].rpc,MULTICALL3,encodeAggregate3(batch.map(item=>({to:item.factory,data:"0x57a281dc"+addr(item.base.address)+addr(item.quote.address)}))),block));
   for(let i=0;i<batch.length;i++){
+   const result=responses[i],query=batch[i];
+   if(!result?.success)continue;
    try{
-    const item=batch[i],base=i*4;
-    if(!rows.slice(base,base+4).every(row=>row?.success))continue;
-    const baseBalance=num(rows[base].data,0),quoteBalance=num(rows[base+1].data,0);
-    const baseDecimals=Number(num(rows[base+2].data,0)),quoteDecimals=Number(num(rows[base+3].data,0));
-    if(!Number.isInteger(baseDecimals)||baseDecimals<0||baseDecimals>36||!Number.isInteger(quoteDecimals)||quoteDecimals<0||quoteDecimals>36)continue;
-    for(const side of [
-     {symbol:item.baseSymbol,address:item.baseAddress,amount:baseBalance,decimals:baseDecimals,side:"BASE"},
-     {symbol:item.quoteSymbol,address:item.quoteAddress,amount:quoteBalance,decimals:quoteDecimals,side:"QUOTE"}
-    ]){
-     if(side.amount<=0n)continue;
-     assets.push({symbol:side.symbol,address:side.address,decimals:side.decimals,availableLiquidity:fmt(side.amount,side.decimals),availableLiquidityRaw:side.amount.toString(),maxLoanAmount:fmt(side.amount,side.decimals),pool:item.pool,poolType:item.poolType,side:side.side,feeModel:"POOL_PREVIEW",feePercent:null,source:"DODO_V2",borrowType:"POOL_FLASH_LOAN",blockNumber:block});
+    for(const pool of decodeAddressArray(result.data)){
+     const id=(pool+"|"+query.poolType).toLowerCase();
+     if(!discovered.has(id))discovered.set(id,{pool:pool.toLowerCase(),poolType:query.poolType,base:query.base,quote:query.quote});
     }
    }catch{}
   }
  }
- return {protocol:"DODO V2",status:assets.length?"AVAILABLE":"NO_LIQUIDITY",assets,checkedPools:valid.length,totalPools:totalCount,truncated:truncated||totalCount>valid.length,blockNumber:block,source,feeModel:"POOL_PREVIEW",note:"DODO V2 flashLoan() is supported by DVM, DPP and DSP pools. Token balances and decimals are verified on-chain at the reported block. The fee is pool-specific and must be obtained from a same-pool execution preview."};
+ const pools=[...discovered.values()],assets=[];
+ for(let start=0;start<pools.length;start+=40){
+  const batch=pools.slice(start,start+40),calls=[];
+  for(const item of batch){
+   calls.push({to:item.base.address,data:"0x70a08231"+addr(item.pool)});
+   calls.push({to:item.quote.address,data:"0x70a08231"+addr(item.pool)});
+   calls.push({to:item.base.address,data:"0x313ce567"});
+   calls.push({to:item.quote.address,data:"0x313ce567"});
+   calls.push({to:item.base.address,data:"0x95d89b41"});
+   calls.push({to:item.quote.address,data:"0x95d89b41"});
+  }
+  const rows=decodeAggregate3(await call(C[key].rpc,MULTICALL3,encodeAggregate3(calls),block));
+  for(let i=0;i<batch.length;i++){
+   try{
+    const item=batch[i],base=i*6,group=rows.slice(base,base+6);
+    if(group.length!==6||group.some(row=>!row?.success))continue;
+    const baseBalance=num(group[0].data,0),quoteBalance=num(group[1].data,0);
+    const baseDecimals=Number(num(group[2].data,0)),quoteDecimals=Number(num(group[3].data,0));
+    if(!Number.isInteger(baseDecimals)||baseDecimals<0||baseDecimals>36||!Number.isInteger(quoteDecimals)||quoteDecimals<0||quoteDecimals>36)continue;
+    const baseSymbol=decodeAbiString(group[4].data)||item.base.symbol;
+    const quoteSymbol=decodeAbiString(group[5].data)||item.quote.symbol;
+    for(const side of [
+     {symbol:baseSymbol,address:item.base.address,amount:baseBalance,decimals:baseDecimals,side:"BASE"},
+     {symbol:quoteSymbol,address:item.quote.address,amount:quoteBalance,decimals:quoteDecimals,side:"QUOTE"}
+    ]){
+     if(side.amount<=0n)continue;
+     assets.push({symbol:side.symbol,address:side.address,decimals:side.decimals,availableLiquidity:fmt(side.amount,side.decimals),availableLiquidityRaw:side.amount.toString(),maxLoanAmount:fmt(side.amount,side.decimals),pool:item.pool,poolType:item.poolType,pair:item.base.symbol+"/"+item.quote.symbol,side:side.side,feeModel:"POOL_PREVIEW",feePercent:null,source:"DODO_V2",borrowType:"POOL_FLASH_LOAN",blockNumber:block});
+    }
+   }catch{}
+  }
+ }
+ return {protocol:"DODO V2",status:assets.length?"AVAILABLE":"NO_CONFIGURED_POOL_LIQUIDITY",assets,checkedPools:pools.length,totalTokenPairs:queries.length/6,truncated:false,blockNumber:block,source:"ONCHAIN_DODO_FACTORIES",feeModel:"POOL_PREVIEW",note:"DODO V2 DVM/DPP/DSP pools are discovered directly from official factory getDODOPool registries for BULLX-configured token pairs. Token balances and decimals are verified on-chain at the reported block. The fee is pool-specific and must be obtained from a same-pool execution preview."};
 }
 async function getFlashLoanLiquidityBatch(c,key,market,protocol){
  const [chainHex,blockHex]=await Promise.all([rpc(c.rpc,"eth_chainId"),rpc(c.rpc,"eth_blockNumber")]);
