@@ -106,10 +106,19 @@ jobs:
             "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=$BULLX_OIDC_AUDIENCE")"
           OIDC_TOKEN="$(printf '%s' "$OIDC_JSON" | jq -er '.value')"
 
-          SIGNING_JSON="$(curl --fail --silent --show-error --retry 2 \
+          echo "::add-mask::$OIDC_TOKEN"
+          SIGNING_RESPONSE_PATH="$RUNNER_TEMP/bullx-signing-response.json"
+          SIGNING_STATUS="$(curl --silent --show-error --retry 2 \
+            -o "$SIGNING_RESPONSE_PATH" -w '%{http_code}' \
             -X POST "$BULLX_SIGNING_ENDPOINT" \
             -H "Authorization: Bearer $OIDC_TOKEN" \
             -H "Accept: application/json")"
+          if [[ "$SIGNING_STATUS" != "200" ]]; then
+            SIGNING_ERROR="$(jq -r '.error // .detail // "non-JSON error response"' "$SIGNING_RESPONSE_PATH" 2>/dev/null || echo "unreadable error response")"
+            echo "::error::BULLX signing endpoint returned HTTP $SIGNING_STATUS: $SIGNING_ERROR"
+            exit 1
+          fi
+          SIGNING_JSON="$(cat "$SIGNING_RESPONSE_PATH")"
 
           KEYSTORE_B64="$(printf '%s' "$SIGNING_JSON" | jq -er '.keystoreBase64')"
           STORE_PASSWORD="$(printf '%s' "$SIGNING_JSON" | jq -er '.storePassword')"
