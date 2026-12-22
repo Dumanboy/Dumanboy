@@ -1075,6 +1075,73 @@ private fun SettingsScreen(
     var paymentTxHash by remember { mutableStateOf("") }
     var paymentStatus by remember { mutableStateOf<String?>(null) }
     var paymentBusy by remember { mutableStateOf(false) }
+
+    val createPaymentOrder: () -> Unit = {
+        if (!paymentBusy) {
+            paymentBusy = true
+            paymentStatus = null
+            paymentScope.launch {
+                try {
+                    val base = BullxApi.validateBaseUrl(currentUrl)
+                    val order = withContext(Dispatchers.IO) { BullxApi.createTronPaymentOrder(base, deviceId) }
+                    paymentOrderId = order.optString("orderId")
+                    paymentWallet = order.optString("wallet", paymentWallet)
+                    paymentStatus = AppLanguage.t("سفارش پرداخت آماده شد.")
+                } catch (error: Exception) {
+                    paymentStatus = error.message ?: AppLanguage.t("ایجاد سفارش پرداخت ناموفق بود.")
+                } finally {
+                    paymentBusy = false
+                }
+            }
+        }
+    }
+
+    val verifyPayment: () -> Unit = {
+        if (!paymentBusy) {
+            if (paymentOrderId.isBlank()) {
+                paymentStatus = AppLanguage.t("ابتدا سفارش پرداخت بساز.")
+            } else if (paymentTxHash.trim().removePrefix("0x").length != 64) {
+                paymentStatus = AppLanguage.t("هش تراکنش را وارد کن.")
+            } else {
+                paymentBusy = true
+                paymentStatus = AppLanguage.t("در حال بررسی تراکنش در شبکه TRON...")
+                paymentScope.launch {
+                    try {
+                        val base = BullxApi.validateBaseUrl(currentUrl)
+                        val verified = withContext(Dispatchers.IO) {
+                            BullxApi.verifyTronPayment(base, paymentOrderId, deviceId, paymentTxHash)
+                        }
+                        val key = verified.optString("licenseKey")
+                        require(key.startsWith("BX1_") && key.length == 47) { "کد فعال‌سازی معتبر از سرور دریافت نشد." }
+                        SecurePrefs.saveSettings(context, base, key)
+                        onPaymentActivated(key)
+                        withContext(Dispatchers.IO) { BullxApi.activateLicense(base, key, deviceId) }
+                        paymentStatus = AppLanguage.t("پرداخت تأیید شد و اشتراک این دستگاه فعال شد.")
+                    } catch (error: Exception) {
+                        paymentStatus = error.message ?: AppLanguage.t("تأیید پرداخت ناموفق بود.")
+                    } finally {
+                        paymentBusy = false
+                    }
+                }
+            }
+        }
+    }
+
+    val copyPaymentWallet: () -> Unit = {
+        runCatching {
+            val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("BULLX TRON USDT wallet", paymentWallet))
+            paymentStatus = AppLanguage.t("آدرس کیف پول کپی شد.")
+        }.onFailure { paymentStatus = it.message ?: "Clipboard unavailable" }
+    }
+
+    val sendPaymentHashToTelegram: () -> Unit = {
+        val message = AppLanguage.paymentMessage(deviceId, paymentOrderId, paymentTxHash)
+        val link = "https://t.me/teltel?text=" + Uri.encode(message)
+        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link))) }
+            .onFailure { paymentStatus = it.message ?: "Telegram could not be opened" }
+    }
+
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(AppLanguage.t("زبان برنامه"), color = TextMain, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
