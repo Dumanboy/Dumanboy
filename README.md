@@ -7,7 +7,7 @@ A native Persian RTL Android companion for the BULLX multichain read-only monito
 - Application ID: `io.bullx.console`
 - Version: `1.2.1` (versionCode 4)
 - Minimum Android version: Android 8.0 / API 26
-- Compile and target SDK: Android 36
+- Compile SDK: Android 37.1 (minor API 1); target SDK: Android 36
 - UI: Kotlin + Jetpack Compose
 - Access-code storage: Android Keystore, AES/GCM
 - Network transport: HTTPS only; redirects are not followed for API calls
@@ -18,7 +18,7 @@ The app provides a multichain health dashboard, RPC status details, local JSON s
 
 Every push to `main` that changes `android/**` runs the workflow at `.github/workflows/android-build.yml`. You can also run it manually from the repository's **Actions** tab.
 
-The workflow installs JDK 17, Gradle 9.8.1 and Android SDK Platform 36 / Build Tools 36.0.0, builds `assembleDebug`, verifies the package metadata and APK signature, computes SHA-256, and uploads:
+The workflow installs JDK 17, Gradle 9.8.1 and Android SDK Platform 37.1 / Build Tools 36.0.0, builds `assembleDebug`, verifies the package metadata and APK signature, computes SHA-256, and uploads:
 - `app-debug.apk`
 - `app-debug.apk.sha256`
 
