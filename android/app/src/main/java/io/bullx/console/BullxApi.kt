@@ -112,11 +112,17 @@ object BullxApi {
         return DashboardData(networks, service, generatedAt, healthError, statusError)
     }
 
-    fun fetchScanOptions(baseUrl: String, accessCode: String): JSONObject {
+    fun activateLicense(baseUrl: String, licenseKey: String, deviceId: String): JSONObject {
+        require(licenseKey.startsWith("BX1_") && licenseKey.length == 47) { "کد فعال‌سازی معتبر نیست." }
+        require(deviceId.matches(Regex("[a-fA-F0-9]{32}"))) { "شناسه دستگاه معتبر نیست." }
+        return requestJson(baseUrl, "/api/license/activate", method = "POST", body = JSONObject().toString(), extraHeaders = mapOf("x-bullx-access-code" to licenseKey, "x-bullx-device-id" to deviceId))
+    }
+
+    fun fetchScanOptions(baseUrl: String, accessCode: String, deviceId: String): JSONObject {
         require(accessCode.length >= 24) { "کد دسترسی باید حداقل ۲۴ نویسه داشته باشد." }
         return requestJson(
             baseUrl, "/api/scan-options",
-            extraHeaders = mapOf("x-bullx-access-code" to accessCode)
+            extraHeaders = mapOf("x-bullx-access-code" to accessCode, "x-bullx-device-id" to deviceId)
         )
     }
 
