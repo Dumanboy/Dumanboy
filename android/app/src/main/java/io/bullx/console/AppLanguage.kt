@@ -245,9 +245,8 @@ object AppLanguage {
     private val extraTranslations: Map<String, Map<String, String>> = mapOf(
         "en" to mapOf(
 
-            "Paste" to "Paste", "کارمزد " to "Fee ", "کارمزد اعلام‌شدهٔ Aave: " to "Aave-reported fee: "
-
-
+            "Paste" to "Paste", "کارمزد " to "Fee ", "کارمزد اعلام‌شدهٔ Aave: " to "Aave-reported fee: ",
+            "شبکه‌های فعال: " to "Active networks: ", "کد فعال شده · " to "Code active · ", " نویسه" to " characters",
             "ارز: " to "Token: ", "قابل وام در: " to "Borrowable on: ", "وام: " to "Loan: ",
             "وثیقه: " to "Collateral: ", "خیر/تأییدنشده" to "No / unverified", "نقدینگی: " to "Liquidity: ",
             "کارمزد Flash Loan: " to "Flash-loan fee: ", "دارایی قابل وام Compound: " to "Compound borrowable asset: ",
@@ -276,9 +275,8 @@ object AppLanguage {
         ),
         "ru" to mapOf(
 
-            "Paste" to "Вставить", "کارمزد " to "Комиссия ", "کارمزد اعلام‌شدهٔ Aave: " to "Комиссия Aave: "
-
-
+            "Paste" to "Вставить", "کارمزد " to "Комиссия ", "کارمزد اعلام‌شدهٔ Aave: " to "Комиссия Aave: ",
+            "شبکه‌های فعال: " to "Активные сети: ", "کد فعال شده · " to "Код активен · ", " نویسه" to " символов",
             "ارز: " to "Токен: ", "قابل وام در: " to "Доступен для займа в: ", "وام: " to "Займ: ",
             "وثیقه: " to "Залог: ", "خیر/تأییدنشده" to "Нет / не подтверждено", "نقدینگی: " to "Ликвидность: ",
             "کارمزد Flash Loan: " to "Комиссия флеш-займа: ", "دارایی قابل وام Compound: " to "Актив для займа Compound: ",
@@ -307,9 +305,8 @@ object AppLanguage {
         ),
         "zh" to mapOf(
 
-            "Paste" to "粘贴", "کارمزد " to "费用 ", "کارمزد اعلام‌شدهٔ Aave: " to "Aave 报告费用："
-
-
+            "Paste" to "粘贴", "کارمزد " to "费用 ", "کارمزد اعلام‌شدهٔ Aave: " to "Aave 报告费用：",
+            "شبکه‌های فعال: " to "活动网络：", "کد فعال شده · " to "代码已激活 · ", " نویسه" to " 个字符",
             "ارز: " to "代币：", "قابل وام در: " to "可在以下协议借贷：", "وام: " to "借贷：",
             "وثیقه: " to "抵押：", "خیر/تأییدنشده" to "否 / 未验证", "نقدینگی: " to "流动性：",
             "کارمزد Flash Loan: " to "闪电贷费用：", "دارایی قابل وام Compound: " to "Compound 可借资产：",
