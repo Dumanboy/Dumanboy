@@ -1,40 +1,94 @@
-# BULLX Console — Android 1.3.1
+# راهنمای BULLX Console — اندروید ۱.۸.۲
 
-## Build
+## نسخه و نصب
 
-The Android project is in this directory. GitHub Actions builds it on pushes to `main` and on manual dispatch.
+- نسخه: **1.8.2**، شماره ساخت: **17**
+- شناسه بسته: `io.bullx.console.v18`
+- حداقل سیستم‌عامل: Android 8.0 / API 26
+- رابط: Kotlin و Jetpack Compose
+- زبان‌ها: فارسی، انگلیسی، روسی و چینی ساده‌شده
+- ارتباط سرویس: HTTPS
+- کلید مجوز و کلید کیف پول اختیاری: رمزنگاری محلی با Android Keystore و AES-GCM
 
-Pinned toolchain:
-- JDK 17
-- Android Gradle Plugin 9.4.1
-- Gradle 9.8.1
-- Kotlin Compose plugin 2.5.0
-- Android SDK Platform 37.1
-- Android Build Tools 36.0.0
-- Jetpack Compose BOM 2026.12.00
+**نسخه Release امضاشده:** [BULLX Android v1.8.2 — Build 75](https://github.com/Dumanboy/Dumanboy/releases/tag/android-v1.8.2-build-75)
 
-Local build (after installing JDK 17, Gradle 9.8.1 and Android SDK 36):
+فایل نصب مستقیم:
+[دانلود app-release.apk](https://github.com/Dumanboy/Dumanboy/releases/download/android-v1.8.2-build-75/app-release.apk)
+
+فایل SHA-256:
+[app-release.apk.sha256](https://github.com/Dumanboy/Dumanboy/releases/download/android-v1.8.2-build-75/app-release.apk.sha256)
+
+این نسخه با کلید Release پایدار پروژه امضا شده است. نسخه‌های قدیمی‌تر ممکن است با گواهی متفاوت امضا شده باشند؛ در اولین انتقال به امضای پایدار، اندروید ممکن است نصب روی نسخه قبلی را نپذیرد. **قبل از حذف نسخه قبلی، از اطلاعات لازم نسخه پشتیبان تهیه کن و برای انتقال مجوز دستگاه با پشتیبانی `@teltel` هماهنگ کن.** پس از نصب نسخه پایدار، به‌روزرسانی‌های بعدی باید با همان کلید انجام شوند.
+
+## قابلیت‌های برنامه
+
+- داشبورد سلامت RPC و وضعیت سرویس برای شبکه‌های پیکربندی‌شده.
+- اسکن فقط‌خواندنی Quote استخرهای V3 در شش شبکه EVM: BNB Smart Chain، Ethereum، Polygon، Arbitrum، Optimism و Base.
+- بررسی ظرفیت و پارامترهای Aave V3 و بررسی borrowability در بازارهای پیکربندی‌شده Aave، Morpho Blue، Euler V2 و Compound III.
+- پیش‌نمایش مبلغ وام از حداقل ۱۰۰ دلار تا سقف نقدینگی قابل‌مشاهده برای دارایی انتخابی.
+- خواندن موجودی Native Gas و استخراج آدرس EVM از کلید خصوصی اختیاری که فقط به‌صورت رمزنگاری‌شده روی همان گوشی نگهداری می‌شود.
+- ورود گزارش JSON تا ۲ مگابایت و گفت‌وگوی ابری BULLX AI با ارسال خلاصه محدودشده گزارش.
+- راهنمای آغازین و معرفی جداگانه هر بخش در اولین ورود.
+- رابط چندزبانه و راست‌به‌چپ برای فارسی.
+
+## محدودیت‌های مهم عملکرد
+
+این نسخه **کنسول پایش و تحلیل فقط‌خواندنی** است. نتیجه RPC، Quote، نقدینگی یا قابلیت وام، تضمین انجام تراکنش یا سود نیست.
+
+در این نسخه:
+- Flash Loan اجرا نمی‌شود.
+- Swap یا معامله ارسال نمی‌شود.
+- تراکنش امضا یا پخش نمی‌شود.
+- برداشت یا انتقال خودکار سود انجام نمی‌شود.
+- کلید خصوصی ذخیره‌شده برای امضای تراکنش استفاده نمی‌شود و به سرور، Cloudflare یا GitHub ارسال نمی‌شود.
+
+اجرای واقعی Flash Loan به قرارداد Receiver/Executor اختصاصی، پیاده‌سازی و ممیزی امنیتی، استقرار و تأیید آدرس قرارداد روی هر شبکه، شبیه‌سازی تراکنش و کنترل ریسک نیاز دارد. نمایش ظرفیت استخر به‌تنهایی به معنی مجاز بودن وام برای کیف پول یا امکان اجرای سودآور نیست. دستیار AI نیز ابزار کمکی تحلیل است و ممکن است اشتباه کند؛ کلید خصوصی یا عبارت بازیابی را در چت وارد نکن.
+
+## فعال‌سازی اشتراک
+
+اشتراک ماهانه فعلی: **۱۰۰ USDT روی شبکه TRON با استاندارد TRC20 برای ۳۰ روز**.
+
+1. در Settings آدرس API را روی آدرس رسمی Worker قرار بده:
+   `https://bullx-ai-console.bullx-console.workers.dev`
+2. مبلغ دقیق را به آدرس کیف پول پرداخت نمایش‌داده‌شده در برنامه بفرست.
+3. هش تراکنش TRON (TXID) را وارد و گزینه بررسی خودکار پرداخت را انتخاب کن.
+4. Worker انتقال USDT را روی شبکه و پس از تأیید نهایی بررسی می‌کند. در صورت تأیید، کد فعال‌سازی دستگاه صادر و همان‌جا ثبت می‌شود.
+5. کد فعال‌سازی به شناسه همان نصب متصل است. برای انتقال مجوز پس از تعویض گوشی یا نصب مجدد، با پشتیبانی `@teltel` تماس بگیر.
+
+هیچ‌گاه TXID را به‌عنوان رمز یا کلید خصوصی تلقی نکن؛ اما آن را فقط در صفحه رسمی فعال‌سازی وارد کن. کد فعال‌سازی و شناسه دستگاه را عمومی منتشر نکن.
+
+## پیکربندی سرویس Cloudflare
+
+Worker با نام `bullx-ai-console` باید این اتصال‌ها را داشته باشد:
+
+- Binding با نام `AI` برای Workers AI.
+- Binding با نام `DB` برای پایگاه D1 به نام `bullx-license-store`.
+- Secret با نام `BULLX_PAYMENT_ENCRYPTION_KEY` برای رمزنگاری رسید پرداخت.
+- Secretهای امضای Android: `BULLX_ANDROID_SIGNING_META`، `BULLX_ANDROID_SIGNING_KEYSTORE_PART_1` و `BULLX_ANDROID_SIGNING_KEYSTORE_PART_2`.
+
+امضای Release از طریق GitHub Actions OIDC محدود به مخزن و شاخه `main` انجام می‌شود. کلید PKCS#12 در مخزن قرار نمی‌گیرد و Worker فقط پس از اعتبارسنجی هویت Workflow مواد امضا را تحویل می‌دهد. Secret قدیمی `BULLX_ANDROID_SIGNING_BUNDLE` تا زمان مهاجرت تأییدشده باید حفظ شود. مقدار Secretها را در کد، GitHub، گزارش‌ها یا پیام‌ها قرار نده.
+
+کلید مدیریتی مجوزها فقط روی سرور و به‌صورت هش‌شده در جدول خصوصی `admin_access` نگهداری می‌شود؛ آن را داخل APK یا کد سمت کاربر قرار نده.
+
+## ساخت محلی APK آزمایشی
+
+ابزارهای موردنیاز: JDK 17، Gradle 9.8.1 و Android SDK مطابق workflow مخزن.
 
 ```bash
 cd android
 gradle --no-daemon clean :app:assembleDebug
 ```
 
-The installable debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
+خروجی:
 
-## App setup
+```
+app/build/outputs/apk/debug/app-debug.apk
+```
 
-Deploy the BULLX website/API to an HTTPS host providing `/api/health`, `/api/status` and `/api/ai`. Configure a Workers AI binding named `AI` and a server secret named `BULLX_ACCESS_CODE`.
+APK دیباگ برای اعتبارسنجی است و جایگزین Release با امضای پایدار نیست. برای Release عمومی از GitHub Actions شاخه `main` استفاده کن.
 
-Open Settings in the app and enter the base HTTPS URL and the server access code (minimum 24 characters). The access code is encrypted using Android Keystore with AES/GCM.
+## پشتیبانی
 
-## Features
+تلگرام پشتیبانی: [@teltel](https://t.me/teltel)
 
-- Persian right-to-left multichain dashboard.
-- Live RPC health data from the configured BULLX API.
-- Service and AI availability view.
-- Local JSON scan-report import (maximum 2 MB).
-- AI chat with a bounded report summary.
-- HTTPS-only URL validation and no redirect following on API requests.
-
-The app does not keep private keys or seed phrases and does not sign or submit blockchain transactions. The underlying Node scanner does not yet have a cloud execution API, so scanner output is imported as a JSON report.
+مخزن پروژه: [Dumanboy/Dumanboy](https://github.com/Dumanboy/Dumanboy)
