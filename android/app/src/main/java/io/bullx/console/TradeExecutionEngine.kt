@@ -1,0 +1,450 @@
+package io.bullx.console
+
+import org.json.JSONArray
+import org.json.JSONObject
+import org.web3j.crypto.Credentials
+import org.web3j.crypto.RawTransaction
+import org.web3j.crypto.TransactionEncoder
+import org.web3j.utils.Numeric
+import java.math.BigDecimal
+import java.math.BigInteger
+import java.math.RoundingMode
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.Locale
+
+/**
+ * User-confirmed ERC-20 exact-input swaps through the official Uniswap V3 SwapRouter02.
+ * The private key is supplied by the caller from Android Keystore-backed local storage,
+ * is used only in this process, and is never included in an RPC request.
+ */
+data class TradeQuote(
+    val network: String,
+    val chainId: Long,
+    val tokenInSymbol: String,
+    val tokenOutSymbol: String,
+    val tokenIn: String,
+    val tokenOut: String,
+    val tokenInDecimals: Int,
+    val tokenOutDecimals: Int,
+    val amountInRaw: BigInteger,
+    val amountOutRaw: BigInteger,
+    val minimumOutRaw: BigInteger,
+    val fee: Int,
+    val slippageBps: Int,
+    val router: String,
+    val blockNumber: Long,
+    val createdAtMillis: Long
+) {
+    val amountIn: String get() = TradeExecutionEngine.formatUnits(amountInRaw, tokenInDecimals)
+    val expectedOut: String get() = TradeExecutionEngine.formatUnits(amountOutRaw, tokenOutDecimals)
+    val minimumOut: String get() = TradeExecutionEngine.formatUnits(minimumOutRaw, tokenOutDecimals)
+}
+
+data class TradeExecutionResult(
+    val approvalTransaction: String?,
+    val swapTransaction: String,
+    val explorerUrl: String,
+    val receivedMinimum: String,
+    val feeTier: Int
+)
+
+object TradeExecutionEngine {
+    private data class Token(val symbol: String, val address: String)
+    private data class Network(
+        val key: String,
+        val chainId: Long,
+        val rpc: List<String>,
+        val quoter: String,
+        val router: String,
+        val explorer: String,
+        val tokens: List<Token>
+    )
+
+    private data class RpcError(val message: String)
+
+    private val networks = listOf(
+        Network(
+            "bsc", 56,
+            listOf("https://bsc-dataseed.binance.org/", "https://bsc-rpc.publicnode.com"),
+            "0x78D78E420Da98ad378D7799bE8f4AF69033EB077",
+            "0xB971eF87ede563556b2ED4b1C0b0019111Dd85d2",
+            "https://bscscan.com/tx/",
+            listOf(
+                Token("USDT", "0x55d398326f99059fF775485246999027B3197955"),
+                Token("USDC", "0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d"),
+                Token("WBNB", "0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c"),
+                Token("BTCB", "0x7130d2A12B9BCbFAe4f2634d864A1Ee1Ce3Ead9c"),
+                Token("ETH", "0x2170Ed0880ac9A755fd29B2688956BD959F933F8")
+            )
+        ),
+        Network(
+            "ethereum", 1,
+            listOf("https://ethereum-rpc.publicnode.com", "https://cloudflare-eth.com"),
+            "0x61fFE014bA17989E743c5F6cB21bF9697530B21e",
+            "0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45",
+            "https://etherscan.io/tx/",
+            listOf(
+                Token("USDC", "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48"),
+                Token("WETH", "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2")
+            )
+        ),
+        Network(
+            "polygon", 137,
+            listOf("https://polygon-bor-rpc.publicnode.com", "https://polygon-rpc.com"),
+            "0x61fFE014bA17989E743c5F6cB21bF9697530B21e",
+            "0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45",
+            "https://polygonscan.com/tx/",
+            listOf(
+                Token("USDC", "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359"),
+                Token("WPOL", "0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270")
+            )
+        ),
+        Network(
+            "arbitrum", 42161,
+            listOf("https://arbitrum-one-rpc.publicnode.com", "https://arb1.arbitrum.io/rpc"),
+            "0x61fFE014bA17989E743c5F6cB21bF9697530B21e",
+            "0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45",
+            "https://arbiscan.io/tx/",
+            listOf(
+                Token("USDC", "0xaf88d065e77c8cC2239327C5EDb3A432268e5831"),
+                Token("WETH", "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1")
+            )
+        ),
+        Network(
+            "optimism", 10,
+            listOf("https://optimism-rpc.publicnode.com", "https://mainnet.optimism.io"),
+            "0x61fFE014bA17989E743c5F6cB21bF9697530B21e",
+            "0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45",
+            "https://optimistic.etherscan.io/tx/",
+            listOf(
+                Token("USDC", "0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85"),
+                Token("WETH", "0x4200000000000000000000000000000000000006")
+            )
+        ),
+        Network(
+            "base", 8453,
+            listOf("https://base-rpc.publicnode.com", "https://mainnet.base.org"),
+            "0x3d4e44Eb1374240CE5F1B871ab261CD16335B76a",
+            "0x2626664c2603336E57B271c5C0b26F421741e481",
+            "https://basescan.org/tx/",
+            listOf(
+                Token("USDC", "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"),
+                Token("WETH", "0x4200000000000000000000000000000000000006")
+            )
+        )
+    )
+
+    fun supportedTokens(chain: String): List<String> =
+        networks.firstOrNull { it.key == chain.lowercase(Locale.ROOT) }?.tokens?.map { it.symbol }.orEmpty()
+
+    fun quote(
+        chain: String,
+        tokenInSymbol: String,
+        tokenOutSymbol: String,
+        amount: String,
+        slippageBps: Int
+    ): TradeQuote {
+        require(slippageBps in 10..300) { "لغزش مجاز باید بین ۰٫۱٪ تا ۳٪ باشد." }
+        val net = network(chain)
+        val tokenIn = token(net, tokenInSymbol)
+        val tokenOut = token(net, tokenOutSymbol)
+        require(tokenIn.address != tokenOut.address) { "ارز مبدأ و مقصد باید متفاوت باشند." }
+        val chainId = parseHex(rpc(net, "eth_chainId", JSONArray()))
+        require(chainId == BigInteger.valueOf(net.chainId)) { "شناسه شبکه RPC با شبکه انتخاب‌شده مطابقت ندارد." }
+        val block = parseHex(rpc(net, "eth_blockNumber", JSONArray())).toLong()
+        require(hasCode(net, tokenIn.address) && hasCode(net, tokenOut.address)) { "قرارداد یکی از توکن‌ها روی این شبکه در دسترس نیست." }
+        require(hasCode(net, net.quoter) && hasCode(net, net.router)) { "قرارداد مسیریاب یا Quoter روی این شبکه در دسترس نیست." }
+        val decimalsIn = tokenDecimals(net, tokenIn.address)
+        val decimalsOut = tokenDecimals(net, tokenOut.address)
+        val amountIn = parseUnits(amount, decimalsIn)
+        require(amountIn > BigInteger.ZERO) { "مقدار معامله باید بزرگ‌تر از صفر باشد." }
+
+        val validFees = listOf(100, 500, 3000, 10000)
+        val candidates = validFees.mapNotNull { fee ->
+            runCatching {
+                val data = "0xc6a5026a" +
+                    wordAddress(tokenIn.address) +
+                    wordAddress(tokenOut.address) +
+                    word(amountIn) +
+                    word(BigInteger.valueOf(fee.toLong())) +
+                    word(BigInteger.ZERO)
+                val response = ethCall(net, net.quoter, data)
+                require(response.length >= 2 + 64) { "پاسخ Quoter ناقص است." }
+                val out = BigInteger(response.substring(2, 66), 16)
+                require(out > BigInteger.ZERO) { "حاصل Quote صفر است." }
+                fee to out
+            }.getOrNull()
+        }
+        val best = candidates.maxByOrNull { it.second }
+            ?: throw IllegalStateException("برای این جفت‌ارز در Uniswap V3 نقدینگی قابل قیمت‌گذاری پیدا نشد.")
+        val minimumOut = best.second.multiply(BigInteger.valueOf((10_000 - slippageBps).toLong()))
+            .divide(BigInteger.valueOf(10_000))
+        require(minimumOut > BigInteger.ZERO) { "حداقل دریافتی محاسبه‌شده معتبر نیست." }
+        return TradeQuote(
+            net.key, net.chainId, tokenIn.symbol, tokenOut.symbol, tokenIn.address, tokenOut.address,
+            decimalsIn, decimalsOut, amountIn, best.second, minimumOut, best.first, slippageBps,
+            net.router, block, System.currentTimeMillis()
+        )
+    }
+
+    fun execute(
+        quote: TradeQuote,
+        privateKey: String,
+        expectedWalletAddress: String
+    ): TradeExecutionResult {
+        require(System.currentTimeMillis() - quote.createdAtMillis <= 120_000L) {
+            "Quote منقضی شده است؛ ابتدا دوباره قیمت بگیر."
+        }
+        val net = network(quote.network)
+        require(net.chainId == quote.chainId && net.router.equals(quote.router, true)) {
+            "شبکه یا قرارداد مسیریاب Quote معتبر نیست."
+        }
+        val credentials = Credentials.create(LocalWallet.normalizePrivateKey(privateKey))
+        val owner = credentials.address
+        require(owner.equals(expectedWalletAddress, true)) { "کلید ذخیره‌شده با آدرس کیف پول متصل مطابقت ندارد." }
+        val liveChainId = parseHex(rpc(net, "eth_chainId", JSONArray()))
+        require(liveChainId == BigInteger.valueOf(net.chainId)) { "RPC به شبکه دیگری متصل است." }
+        val freshBlock = parseHex(rpc(net, "eth_blockNumber", JSONArray())).toLong()
+        val decimalsIn = tokenDecimals(net, quote.tokenIn)
+        val decimalsOut = tokenDecimals(net, quote.tokenOut)
+        require(decimalsIn == quote.tokenInDecimals && decimalsOut == quote.tokenOutDecimals) {
+            "مشخصات توکن نسبت به Quote تغییر کرده است؛ دوباره قیمت بگیر."
+        }
+        val freshQuote = quoteAtFee(net, quote.tokenIn, quote.tokenOut, quote.amountInRaw, quote.fee)
+        require(freshQuote >= quote.minimumOutRaw) {
+            "قیمت تغییر کرده و حداقل دریافتی دیگر تأمین نمی‌شود؛ معامله لغو شد."
+        }
+        require(balanceOf(net, quote.tokenIn, owner) >= quote.amountInRaw) { "موجودی توکن مبدأ برای این معامله کافی نیست." }
+
+        val allowance = allowance(net, quote.tokenIn, owner, net.router)
+        var approvalHash: String? = null
+        if (allowance < quote.amountInRaw) {
+            val approveData = "0x095ea7b3" + wordAddress(net.router) + word(quote.amountInRaw)
+            simulate(net, quote.tokenIn, owner, approveData)
+            approvalHash = submitAndWait(net, credentials, owner, quote.tokenIn, approveData)
+        }
+
+        val swapData = "0x04e45aaf" +
+            wordAddress(quote.tokenIn) +
+            wordAddress(quote.tokenOut) +
+            word(BigInteger.valueOf(quote.fee.toLong())) +
+            wordAddress(owner) +
+            word(quote.amountInRaw) +
+            word(quote.minimumOutRaw) +
+            word(BigInteger.ZERO)
+
+        // Simulate the exact calldata before signing or broadcasting.
+        simulate(net, net.router, owner, swapData)
+        val swapHash = submitAndWait(net, credentials, owner, net.router, swapData)
+        // The router receives only an exact-amount allowance, never an unlimited approval.
+        return TradeExecutionResult(
+            approvalHash,
+            swapHash,
+            net.explorer + swapHash,
+            formatUnits(quote.minimumOutRaw, decimalsOut),
+            quote.fee
+        )
+    }
+
+    private fun quoteAtFee(
+        net: Network,
+        tokenIn: String,
+        tokenOut: String,
+        amountIn: BigInteger,
+        fee: Int
+    ): BigInteger {
+        val data = "0xc6a5026a" +
+            wordAddress(tokenIn) +
+            wordAddress(tokenOut) +
+            word(amountIn) +
+            word(BigInteger.valueOf(fee.toLong())) +
+            word(BigInteger.ZERO)
+        val result = ethCall(net, net.quoter, data)
+        require(result.length >= 66) { "پاسخ Quoter ناقص است." }
+        return BigInteger(result.substring(2, 66), 16)
+    }
+
+    private fun submitAndWait(
+        net: Network,
+        credentials: Credentials,
+        owner: String,
+        to: String,
+        data: String
+    ): String {
+        val request = JSONObject()
+            .put("from", owner)
+            .put("to", to)
+            .put("value", "0x0")
+            .put("data", data)
+        val estimateHex = rpc(net, "eth_estimateGas", JSONArray().put(request))
+        val estimated = parseHex(estimateHex)
+        require(estimated > BigInteger.ZERO) { "برآورد Gas نامعتبر است." }
+        val gasLimit = estimated.multiply(BigInteger.valueOf(130)).divide(BigInteger.valueOf(100))
+            .add(BigInteger.valueOf(10_000))
+        val gasPrice = parseHex(rpc(net, "eth_gasPrice", JSONArray()))
+        require(gasPrice > BigInteger.ZERO) { "قیمت Gas از RPC دریافت نشد." }
+        val nativeBalance = parseHex(rpc(net, "eth_getBalance", JSONArray().put(owner).put("latest")))
+        require(nativeBalance >= gasLimit.multiply(gasPrice)) { "موجودی ارز بومی شبکه برای پرداخت Gas کافی نیست." }
+        val nonce = parseHex(rpc(net, "eth_getTransactionCount", JSONArray().put(owner).put("pending")))
+        val raw = RawTransaction.createTransaction(
+            nonce, gasPrice, gasLimit, to, BigInteger.ZERO, data
+        )
+        val signed = TransactionEncoder.signMessage(raw, net.chainId, credentials)
+        val hash = rpc(net, "eth_sendRawTransaction", JSONArray().put(Numeric.toHexString(signed)))
+        require(hash.matches(Regex("0x[a-fA-F0-9]{64}"))) { "RPC هش تراکنش معتبری برنگرداند." }
+        val receipt = waitForReceipt(net, hash)
+            ?: throw IllegalStateException("تراکنش هنوز نهایی نشده است. هش: $hash")
+        val status = receipt.optString("status")
+        require(status == "0x1" || status == "0x01") {
+            "تراکنش روی شبکه Revert شد. هش: $hash"
+        }
+        return hash
+    }
+
+    private fun waitForReceipt(net: Network, hash: String): JSONObject? {
+        val started = System.currentTimeMillis()
+        while (System.currentTimeMillis() - started < 90_000L) {
+            val value = runCatching {
+                rpcJson(net, "eth_getTransactionReceipt", JSONArray().put(hash))
+            }.getOrNull()
+            if (value != null && !value.isNull("result")) return value.optJSONObject("result")
+            Thread.sleep(1_500L)
+        }
+        return null
+    }
+
+    private fun simulate(net: Network, to: String, from: String, data: String) {
+        val request = JSONObject()
+            .put("from", from)
+            .put("to", to)
+            .put("value", "0x0")
+            .put("data", data)
+        rpc(net, "eth_call", JSONArray().put(request).put("latest"))
+    }
+
+    private fun balanceOf(net: Network, token: String, owner: String): BigInteger {
+        val data = "0x70a08231" + wordAddress(owner)
+        return parseHex(ethCall(net, token, data))
+    }
+
+    private fun allowance(net: Network, token: String, owner: String, spender: String): BigInteger {
+        val data = "0xdd62ed3e" + wordAddress(owner) + wordAddress(spender)
+        return parseHex(ethCall(net, token, data))
+    }
+
+    private fun tokenDecimals(net: Network, token: String): Int {
+        val value = parseHex(ethCall(net, token, "0x313ce567"))
+        require(value <= BigInteger.valueOf(36)) { "تعداد اعشار توکن معتبر نیست." }
+        return value.toInt()
+    }
+
+    private fun hasCode(net: Network, address: String): Boolean {
+        val code = rpc(net, "eth_getCode", JSONArray().put(address).put("latest"))
+        return code.length > 2 && !code.drop(2).all { it == '0' }
+    }
+
+    private fun ethCall(net: Network, to: String, data: String): String {
+        val request = JSONObject().put("to", to).put("data", data)
+        return rpc(net, "eth_call", JSONArray().put(request).put("latest"))
+    }
+
+    private fun rpc(net: Network, method: String, params: JSONArray): String {
+        var last: Exception? = null
+        for (endpoint in net.rpc) {
+            try {
+                val result = rpcJson(endpoint, method, params)
+                if (result.has("error")) {
+                    val error = result.optJSONObject("error")
+                    throw IllegalStateException(error?.optString("message") ?: "RPC error")
+                }
+                val value = result.opt("result")
+                require(value is String) { "پاسخ RPC برای $method معتبر نیست." }
+                return value
+            } catch (error: Exception) {
+                last = error
+            }
+        }
+        throw IllegalStateException(last?.message ?: "RPC شبکه در دسترس نیست.")
+    }
+
+    private fun rpcJson(net: Network, method: String, params: JSONArray): JSONObject {
+        var last: Exception? = null
+        for (endpoint in net.rpc) {
+            try {
+                return rpcJson(endpoint, method, params)
+            } catch (error: Exception) {
+                last = error
+            }
+        }
+        throw IllegalStateException(last?.message ?: "RPC شبکه در دسترس نیست.")
+    }
+
+    private fun rpcJson(endpoint: String, method: String, params: JSONArray): JSONObject {
+        val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            connectTimeout = 10_000
+            readTimeout = 20_000
+            useCaches = false
+            doOutput = true
+            setRequestProperty("Accept", "application/json")
+            setRequestProperty("Content-Type", "application/json")
+            setRequestProperty("Cache-Control", "no-store")
+        }
+        try {
+            val body = JSONObject()
+                .put("jsonrpc", "2.0")
+                .put("id", 1)
+                .put("method", method)
+                .put("params", params)
+            connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+            val code = connection.responseCode
+            val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+            val content = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText().take(200_000) } ?: ""
+            if (code !in 200..299) throw IllegalStateException("RPC HTTP $code")
+            return JSONObject(content).also {
+                if (it.has("error")) {
+                    val error = it.optJSONObject("error")
+                    throw IllegalStateException(error?.optString("message") ?: "RPC error")
+                }
+            }
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private fun network(chain: String): Network =
+        networks.firstOrNull { it.key == chain.lowercase(Locale.ROOT) }
+            ?: throw IllegalArgumentException("این شبکه برای معامله پشتیبانی نمی‌شود.")
+
+    private fun token(net: Network, symbol: String): Token =
+        net.tokens.firstOrNull { it.symbol.equals(symbol.trim(), true) }
+            ?: throw IllegalArgumentException("توکن در فهرست مجاز این شبکه نیست.")
+
+    private fun parseHex(value: String): BigInteger {
+        require(value.startsWith("0x") && value.length >= 3) { "مقدار Hex از RPC معتبر نیست." }
+        return BigInteger(value.drop(2), 16)
+    }
+
+    private fun word(value: BigInteger): String {
+        require(value >= BigInteger.ZERO && value.bitLength() <= 256) { "عدد ABI خارج از محدوده است." }
+        return value.toString(16).padStart(64, '0')
+    }
+
+    private fun wordAddress(value: String): String {
+        require(value.matches(Regex("0x[a-fA-F0-9]{40}"))) { "آدرس قرارداد EVM معتبر نیست." }
+        return value.drop(2).lowercase(Locale.ROOT).padStart(64, '0')
+    }
+
+    private fun parseUnits(value: String, decimals: Int): BigInteger {
+        val decimal = value.trim().toBigDecimalOrNull()
+            ?: throw IllegalArgumentException("مقدار معامله معتبر نیست.")
+        require(decimal > BigDecimal.ZERO && decimal.scale() <= decimals) {
+            "تعداد اعشار مقدار معامله بیشتر از دقت توکن است."
+        }
+        return decimal.movePointRight(decimals).setScale(0, RoundingMode.DOWN).toBigIntegerExact()
+    }
+
+    fun formatUnits(value: BigInteger, decimals: Int): String =
+        BigDecimal(value).movePointLeft(decimals).stripTrailingZeros().toPlainString()
+}
