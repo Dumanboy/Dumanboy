@@ -79,15 +79,16 @@ async function reserveCapacity(c,key,asset,block,market,baseUnit,premiumBps){
 async function getFlashLoanLiquidity(key){
  const c=C[key],market=AAVE[key];
  if(!c||!market)throw Object.assign(Error("Aave V3 market is not configured for this network"),{status:404});
- const [chainHex,blockHex,unitData,premiumData,reserveData]=await Promise.all([
-  rpc(c.rpc,"eth_chainId"),rpc(c.rpc,"eth_blockNumber"),
-  call(c.rpc,market.oracle,"0x8c89b64f","latest"),
-  call(c.rpc,market.pool,"0x074b2e43","latest"),
-  call(c.rpc,market.pool,"0xd1946dbc","latest")
- ]);
+ const [chainHex,blockHex]=await Promise.all([rpc(c.rpc,"eth_chainId"),rpc(c.rpc,"eth_blockNumber")]);
  const chainId=Number(BigInt(chainHex));
  if(chainId!==c.chainId)throw Error("RPC chain ID mismatch");
- const block=Number(BigInt(blockHex)),baseUnit=num(unitData,0),premiumBps=num(premiumData,0);
+ const block=Number(BigInt(blockHex));
+ const [unitData,premiumData,reserveData]=await Promise.all([
+  call(c.rpc,market.oracle,"0x8c89b64f",block),
+  call(c.rpc,market.pool,"0x074b2e43",block),
+  call(c.rpc,market.pool,"0xd1946dbc",block)
+ ]);
+ const baseUnit=num(unitData,0),premiumBps=num(premiumData,0);
  if(baseUnit<=0n||baseUnit>10n**30n)throw Error("Aave oracle base currency unit unavailable");
  const reserves=decodeAddressArray(reserveData),items=[];
  for(let i=0;i<reserves.length;i+=4){
