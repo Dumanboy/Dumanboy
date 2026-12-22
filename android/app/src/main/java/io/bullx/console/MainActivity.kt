@@ -1316,7 +1316,7 @@ private fun SettingsScreen(
     var languageExpanded by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (!activationError.isNullOrBlank()) {
-            InfoBanner(activationError, Warn)
+            InfoBanner(AppLanguage.t(activationError), Warn)
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(AppLanguage.t("زبان برنامه"), color = TextMain, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
