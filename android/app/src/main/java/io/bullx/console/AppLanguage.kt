@@ -244,6 +244,11 @@ object AppLanguage {
 
     private val extraTranslations: Map<String, Map<String, String>> = mapOf(
         "en" to mapOf(
+"ایجاد سفارش پرداخت ناموفق بود." to "Could not create the payment order.",
+"تأیید پرداخت ناموفق بود." to "Payment verification failed.",
+"ذخیره آدرس سرور" to "Save server address",
+"سرویس AI پاسخ نداد." to "The AI service did not respond.",
+"اشتراک ماهانه: ۱۰۰ USDT · ۳۰ روز · هر مجوز فقط برای یک دستگاه" to "Monthly subscription: 100 USDT · 30 days · one license per device",
 "اشتراک ماهانه: ۱۰۰ USDT · ۳۰ روز · هر مجوز فقط برای یک دستگاه" to "Monthly subscription: 100 USDT · 30 days · one license per device",
 "خرید و دریافت کد از تلگرام @teltel" to "Buy and get a code via Telegram @teltel",
 "ذخیره و اتصال" to "Save & connect",
@@ -299,6 +304,11 @@ object AppLanguage {
             "این اپ کلید خصوصی یا عبارت بازیابی نمی‌گیرد. اسکن فقط Quote ناخالص است؛ اجرای معامله و Flash Loan هنوز غیرفعال‌اند." to "This app does not collect private keys or recovery phrases. Scans show gross quotes only; trading and flash-loan execution are disabled."
         ),
         "ru" to mapOf(
+"ایجاد سفارش پرداخت ناموفق بود." to "Не удалось создать заказ на оплату.",
+"تأیید پرداخت ناموفق بود." to "Не удалось проверить оплату.",
+"ذخیره آدرس سرور" to "Сохранить адрес сервера",
+"سرویس AI پاسخ نداد." to "ИИ-сервис не ответил.",
+"اشتراک ماهانه: ۱۰۰ USDT · ۳۰ روز · هر مجوز فقط برای یک دستگاه" to "Подписка: 100 USDT в месяц · 30 дней · одна лицензия на устройство",
 "اشتراک ماهانه: ۱۰۰ USDT · ۳۰ روز · هر مجوز فقط برای یک دستگاه" to "Подписка: 100 USDT в месяц · 30 дней · одна лицензия на устройство",
 "خرید و دریافت کد از تلگرام @teltel" to "Купить и получить код в Telegram @teltel",
 "ذخیره و اتصال" to "Сохранить и подключить",
@@ -354,6 +364,11 @@ object AppLanguage {
             "این اپ کلید خصوصی یا عبارت بازیابی نمی‌گیرد. اسکن فقط Quote ناخالص است؛ اجرای معامله و Flash Loan هنوز غیرفعال‌اند." to "Приложение не запрашивает приватный ключ или seed-фразу. Сканирование показывает только валовые котировки; сделки и флеш-займы отключены."
         ),
         "zh" to mapOf(
+"ایجاد سفارش پرداخت ناموفق بود." to "无法创建付款订单。",
+"تأیید پرداخت ناموفق بود." to "付款验证失败。",
+"ذخیره آدرس سرور" to "保存服务器地址",
+"سرویس AI پاسخ نداد." to "AI 服务未响应。",
+"اشتراک ماهانه: ۱۰۰ USDT · ۳۰ روز · هر مجوز فقط برای یک دستگاه" to "月度订阅：100 USDT · 30 天 · 每个设备一个许可证",
 "اشتراک ماهانه: ۱۰۰ USDT · ۳۰ روز · هر مجوز فقط برای یک دستگاه" to "月度订阅：100 USDT · 30 天 · 每个设备一个许可证",
 "خرید و دریافت کد از تلگرام @teltel" to "通过 Telegram @teltel 购买并获取代码",
 "ذخیره و اتصال" to "保存并连接",
