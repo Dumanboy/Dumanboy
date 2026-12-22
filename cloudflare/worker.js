@@ -175,16 +175,16 @@ async function externalJson(url,timeoutMs=12000){
  if(payload?.error)throw Error(String(payload.error?.message||payload.error).slice(0,160));
  return payload;
 }
-async function erc20Metadata(c,asset){
+async function erc20Metadata(c,asset,block){
  const [symbolData,decimalData]=await Promise.all([
-  call(c.rpc,asset,"0x95d89b41"),
-  call(c.rpc,asset,"0x313ce567")
+  call(c.rpc,asset,"0x95d89b41",block),
+  call(c.rpc,asset,"0x313ce567",block)
  ]);
  const decimals=Number(num(decimalData,0));
  if(!Number.isInteger(decimals)||decimals<0||decimals>36)throw Error("Invalid token decimals");
  return {address:asset,symbol:decodeAbiString(symbolData)||"UNKNOWN",decimals};
 }
-async function morphoCapabilities(c,tokenAddress){
+async function morphoCapabilities(c,tokenAddress,block){
  if(!MORPHO_CHAIN_IDS.has(c.chainId))return {protocol:"Morpho Blue",status:"NOT_DEPLOYED_ON_CHAIN",borrowable:false,collateralEligible:false,markets:[]};
  const loanUrl=new URL("https://api.morpho.org/v0/blue/markets");
  loanUrl.searchParams.set("chain_id",String(c.chainId));loanUrl.searchParams.set("limit","1000");loanUrl.searchParams.set("loan_token",c.chainId+":"+tokenAddress);
@@ -197,7 +197,7 @@ async function morphoCapabilities(c,tokenAddress){
   try{
    const [liquidity,meta]=await Promise.all([
     externalJson("https://api.morpho.org/v0/blue/markets/"+selector+"/liquidity"),
-    erc20Metadata(c,market.loan_token)
+    erc20Metadata(c,market.loan_token,block)
    ]);
    const raw=BigInt(liquidity.data?.market_liquidity||"0");
    const realloc=BigInt(liquidity.data?.reallocatable_liquidity||"0");
@@ -209,7 +209,7 @@ async function morphoCapabilities(c,tokenAddress){
   try{
    const [liquidity,meta]=await Promise.all([
     externalJson("https://api.morpho.org/v0/blue/markets/"+selector+"/liquidity"),
-    erc20Metadata(c,market.loan_token)
+    erc20Metadata(c,market.loan_token,block)
    ]);
    const raw=BigInt(liquidity.data?.market_liquidity||"0");
    return {marketId:market.market_id,borrowToken:meta.address,borrowSymbol:meta.symbol,availableBorrow:fmt(raw,meta.decimals),lltvPercent:(Number(BigInt(market.lltv_wad||"0"))/1e16).toFixed(2),collateralEligible:BigInt(market.lltv_wad||"0")>0n&&raw>0n};
@@ -239,13 +239,13 @@ async function eulerCapabilities(chainId,tokenAddress){
  }));
  return {protocol:"Euler V2",status:markets.some(x=>x.borrowable)?"MARKETS_FOUND":markets.length?"NO_AVAILABLE_LIQUIDITY":"NO_MARKET_FOUND",borrowable:markets.some(x=>x.borrowable),markets};
 }
-async function compoundCapabilities(c,tokenAddress,block){
- const comet=COMPOUND_COMETS[c.id];
+async function compoundCapabilities(key,c,tokenAddress,block){
+ const comet=COMPOUND_COMETS[key];
  if(!comet)return {protocol:"Compound III",status:"NOT_DEPLOYED_ON_CHAIN",borrowable:false,collateralEligible:false};
  try{
   const baseToken=get(await call(c.rpc,comet,"0x80500d20",block));
   const [baseMeta,baseBalance]=await Promise.all([
-   erc20Metadata(c,baseToken),
+   erc20Metadata(c,baseToken,block),
    call(c.rpc,baseToken,"0x70a08231"+addr(comet),block)
   ]);
   const available= num(baseBalance,0);
@@ -278,20 +278,18 @@ async function checkBorrowability(key,tokenInput){
   if(unique.length===1)tokenAddress=unique[0].asset.toLowerCase();
   else throw Object.assign(Error(unique.length>1?"Token symbol is ambiguous on this network; enter its contract address":"Token symbol was not found in Aave reserve registry; enter its contract address for cross-protocol discovery"),{status:400});
  }
- const [meta,blockHex]=await Promise.all([
-  erc20Metadata(c,tokenAddress),
-  rpc(c.rpc,"eth_blockNumber")
- ]);
+ const blockHex=await rpc(c.rpc,"eth_blockNumber");
  const block=Number(BigInt(blockHex));
+ const meta=await erc20Metadata(c,tokenAddress,block);
  const aaveAsset=(aaveData?.assets||[]).find(x=>x.asset.toLowerCase()===tokenAddress);
  const providers=[];
  if(aaveData){
   providers.push({protocol:"Aave V3",status:aaveAsset?(aaveAsset.borrowEligible?"BORROW_AVAILABLE":aaveAsset.eligible?"FLASH_ONLY":"NOT_AVAILABLE"):"ASSET_NOT_LISTED",borrowable:Boolean(aaveAsset?.borrowEligible),flashLoan:Boolean(aaveAsset?.eligible),collateralEligible:Boolean(aaveAsset?.canUseAsCollateral),asset:aaveAsset||null});
  }else providers.push({protocol:"Aave V3",status:"READ_ERROR",borrowable:false});
  const tasks=await Promise.allSettled([
-  morphoCapabilities(c,tokenAddress),
+  morphoCapabilities(c,tokenAddress,block),
   eulerCapabilities(c.chainId,tokenAddress),
-  compoundCapabilities(c,tokenAddress,block)
+  compoundCapabilities(key,c,tokenAddress,block)
  ]);
  const labels=["Morpho Blue","Euler V2","Compound III"];
  tasks.forEach((result,index)=>providers.push(result.status==="fulfilled"?result.value:{protocol:labels[index],status:"READ_ERROR",borrowable:false,error:String(result.reason?.message||result.reason).slice(0,160)}));
