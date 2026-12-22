@@ -188,7 +188,32 @@ object BullxApi {
         require(key in setOf("bsc", "ethereum", "polygon", "arbitrum", "optimism", "base")) {
             "شبکه در فهرست Flash Loan پیکربندی نشده است."
         }
-        return requestJson(baseUrl, "/api/flash-loans/providers?chain=$key", readTimeoutOverride = 90_000)
+        val providers = JSONArray()
+        val errors = JSONArray()
+        var checkedAt = ""
+        for (group in listOf("core", "lending", "dex")) {
+            try {
+                val response = requestJson(
+                    baseUrl,
+                    "/api/flash-loans/providers?chain=$key&group=$group",
+                    readTimeoutOverride = 90_000
+                )
+                if (checkedAt.isBlank()) checkedAt = response.optString("checkedAt")
+                val items = response.optJSONArray("providers") ?: JSONArray()
+                for (index in 0 until items.length()) {
+                    items.optJSONObject(index)?.let { providers.put(it) }
+                }
+            } catch (error: Exception) {
+                errors.put("$group: " + (error.message ?: "provider group unavailable"))
+            }
+        }
+        return JSONObject()
+            .put("mode", "READ_ONLY")
+            .put("chain", key)
+            .put("checkedAt", checkedAt)
+            .put("providers", providers)
+            .put("errors", errors)
+            .put("partial", errors.length() > 0)
     }
 
     fun fetchNativeBalance(chain: String, address: String): String {
