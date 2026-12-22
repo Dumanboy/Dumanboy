@@ -112,6 +112,20 @@ object BullxApi {
         return DashboardData(networks, service, generatedAt, healthError, statusError)
     }
 
+    fun verifyUsdtPayment(baseUrl: String, transactionId: String, deviceId: String): JSONObject {
+        val tx = transactionId.trim().removePrefix("0x").removePrefix("0X").lowercase()
+        require(tx.matches(Regex("[a-f0-9]{64}"))) { "هش تراکنش TRON باید ۶۴ رقم هگزادسیمال باشد." }
+        require(deviceId.matches(Regex("[a-fA-F0-9]{32}"))) { "شناسه دستگاه معتبر نیست." }
+        val payload = JSONObject().put("transactionId", tx)
+        return requestJson(
+            baseUrl,
+            "/api/payments/verify",
+            method = "POST",
+            body = payload.toString(),
+            extraHeaders = mapOf("x-bullx-device-id" to deviceId)
+        )
+    }
+
     fun activateLicense(baseUrl: String, licenseKey: String, deviceId: String): JSONObject {
         require(licenseKey.startsWith("BX1_") && licenseKey.length == 47) { "کد فعال‌سازی معتبر نیست." }
         require(deviceId.matches(Regex("[a-fA-F0-9]{32}"))) { "شناسه دستگاه معتبر نیست." }
