@@ -5,7 +5,7 @@ A native Persian RTL Android companion for the BULLX multichain read-only monito
 ## Android app
 
 - Application ID: `io.bullx.console`
-- Version: `1.3.1` (versionCode 6)
+- Version: `1.4.0` (versionCode 6)
 - Minimum Android version: Android 8.0 / API 26
 - Compile SDK: Android 37.1 (minor API 1); target SDK: Android 36
 - UI: Kotlin + Jetpack Compose
@@ -36,3 +36,10 @@ The same files are attached to a public GitHub Release after a successful build 
 This public repository contains no private key, seed phrase, wallet access token, or personal profit-recipient address. Do not commit secrets here.
 
 The Android app reads health and service status and can send a limited report summary to the configured AI API. It does **not** hold wallets, sign transactions, submit swaps, withdraw assets, or run the Node scanner remotely. The APK built by CI is a debug-signed sideload/test package; Google Play publication requires a separate private release-signing key and release build configuration.
+
+
+## Finance and wallet (Android 1.4.0)
+
+- Aave V3 flash-loan capacity is read live from reserve configuration and the aToken's available underlying balance; the planner enforces a USD 100 minimum and shows the current maximum per eligible asset.
+- EVM private keys are validated and encrypted locally with a dedicated Android Keystore AES-GCM key. The key is never sent to the Worker or GitHub. The derived address is displayed and native gas balance is read from public RPC endpoints.
+- This release does not submit a flash loan or transaction. A dedicated, audited Flash Loan Receiver contract and deployed executor integration are still required before funds can be borrowed or profit can be automatically forwarded.
