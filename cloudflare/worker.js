@@ -117,7 +117,7 @@ async function derivePaymentLicenseKey(env,orderId,deviceId,txHash){
  if(typeof secret!=='string'||secret.length<32)throw Error('Payment license signing secret is not configured');
  const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);
  const signature=new Uint8Array(await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(orderId+'|'+deviceId+'|'+txHash)));
- return 'BX1_'+btoa(String.fromCharCode(...signature)).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'');
+ return 'BX1_'+btoa(String.fromCharCode(...signature)).split('+').join('-').split('/').join('_').replace(/=+$/,'');
 }
 async function paymentApi(req,env,path){
  if(!env.DB)return json({error:'Payment database is unavailable'},503);
