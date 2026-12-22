@@ -289,7 +289,7 @@ object AppLanguage {
             "دربارهٔ گزارش اسکن، گس، اسلیپیج، MEV، سلامت RPC یا ریسک قرارداد سؤال بپرس." to "Ask about scan reports, gas, slippage, MEV, RPC health, or contract risk.",
             "حداکثر ۱۶۰۰ نویسه · از ارسال کلید خصوصی یا عبارت بازیابی خودداری کن." to "Maximum 1,600 characters · never send a private key or recovery phrase.",
             "آدرس پیش‌فرض سرور ابری BULLX تنظیم شده است. APIهای /api/health، /api/status، /api/scan-options، /api/scan و /api/ai روی HTTPS در دسترس‌اند." to "The default BULLX cloud server is configured. The /api/health, /api/status, /api/scan-options, /api/scan and /api/ai endpoints use HTTPS.",
-            "این اپ کلید خصوصی یا عبارت بازیابی نمی‌گیرد. اسکن فقط Quote ناخالص است؛ اجرای معامله و Flash Loan هنوز غیرفعال‌اند." to "This app does not collect private keys or recovery phrases. Scans show gross quotes only; trading and flash-loan execution are disabled."
+            "کلید خصوصی اختیاری کیف پول با Android Keystore فقط روی دستگاه رمزگذاری می‌شود و به سرور ارسال نمی‌شود. عبارت بازیابی را وارد نکن. در این نسخه معامله، Flash Loan یا امضای تراکنش اجرا نمی‌شود." to "The optional wallet private key is encrypted on this device with Android Keystore and is never sent to the server. Never enter a recovery phrase. This version does not execute trades, flash loans or transaction signatures."
 ,
 "انتخاب قرارداد: " to "Selected contract: ",
             "قراردادهای هم‌نام روی این شبکه پیدا شد؛ آدرس صحیح را انتخاب کن و دوباره بررسی را بزن." to "Multiple contracts match this ticker on this network. Select the correct address and check again.",
@@ -358,7 +358,7 @@ object AppLanguage {
             "دربارهٔ گزارش اسکن، گس، اسلیپیج، MEV، سلامت RPC یا ریسک قرارداد سؤال بپرس." to "Задайте вопрос об отчётах, gas, slippage, MEV, RPC или рисках контракта.",
             "حداکثر ۱۶۰۰ نویسه · از ارسال کلید خصوصی یا عبارت بازیابی خودداری کن." to "Не более 1600 символов · не отправляйте приватный ключ или seed-фразу.",
             "آدرس پیش‌فرض سرور ابری BULLX تنظیم شده است. APIهای /api/health، /api/status، /api/scan-options، /api/scan و /api/ai روی HTTPS در دسترس‌اند." to "Настроен облачный сервер BULLX. API /api/health, /api/status, /api/scan-options, /api/scan и /api/ai доступны по HTTPS.",
-            "این اپ کلید خصوصی یا عبارت بازیابی نمی‌گیرد. اسکن فقط Quote ناخالص است؛ اجرای معامله و Flash Loan هنوز غیرفعال‌اند." to "Приложение не запрашивает приватный ключ или seed-фразу. Сканирование показывает только валовые котировки; сделки и флеш-займы отключены."
+            "کلید خصوصی اختیاری کیف پول با Android Keystore فقط روی دستگاه رمزگذاری می‌شود و به سرور ارسال نمی‌شود. عبارت بازیابی را وارد نکن. در این نسخه معامله، Flash Loan یا امضای تراکنش اجرا نمی‌شود." to "Необязательный приватный ключ кошелька шифруется на устройстве через Android Keystore и не отправляется на сервер. Не вводите seed-фразу. В этой версии сделки, Flash Loan и подпись транзакций не выполняются."
 ,
 "انتخاب قرارداد: " to "Выбранный контракт: ",
             "قراردادهای هم‌نام روی این شبکه پیدا شد؛ آدرس صحیح را انتخاب کن و دوباره بررسی را بزن." to "В этой сети найдены разные контракты с этим тикером. Выберите нужный адрес и повторите проверку.",
@@ -427,7 +427,7 @@ object AppLanguage {
             "دربارهٔ گزارش اسکن، گس، اسلیپیج، MEV، سلامت RPC یا ریسک قرارداد سؤال بپرس." to "可询问扫描报告、Gas、滑点、MEV、RPC 状态或合约风险。",
             "حداکثر ۱۶۰۰ نویسه · از ارسال کلید خصوصی یا عبارت بازیابی خودداری کن." to "最多 1600 个字符 · 请勿发送私钥或助记词。",
             "آدرس پیش‌فرض سرور ابری BULLX تنظیم شده است. APIهای /api/health، /api/status، /api/scan-options، /api/scan و /api/ai روی HTTPS در دسترس‌اند." to "已配置 BULLX 云服务器。/api/health、/api/status、/api/scan-options、/api/scan 和 /api/ai 通过 HTTPS 提供服务。",
-            "این اپ کلید خصوصی یا عبارت بازیابی نمی‌گیرد. اسکن فقط Quote ناخالص است؛ اجرای معامله و Flash Loan هنوز غیرفعال‌اند." to "应用不会收集私钥或助记词。扫描仅显示毛报价；交易和闪电贷执行尚未启用。"
+            "کلید خصوصی اختیاری کیف پول با Android Keystore فقط روی دستگاه رمزگذاری می‌شود و به سرور ارسال نمی‌شود. عبارت بازیابی را وارد نکن. در این نسخه معامله، Flash Loan یا امضای تراکنش اجرا نمی‌شود." to "可选的钱包私钥仅在本设备上通过 Android Keystore 加密，不会发送到服务器。请勿输入助记词。本版本不执行交易、闪电贷或交易签名。"
 ,
 "انتخاب قرارداد: " to "已选合约：",
             "قراردادهای هم‌نام روی این شبکه پیدا شد؛ آدرس صحیح را انتخاب کن و دوباره بررسی را بزن." to "此网络上有多个合约使用该代币符号。请选择正确地址后重新检查。",
@@ -457,6 +457,8 @@ object AppLanguage {
         "en" to mapOf(
             "آشنایی با BULLX" to "Welcome to BULLX",
             "BULLX چیست؟" to "What is BULLX?",
+            "توان عملی و سنجش عملکرد" to "Operational capabilities and performance checks",
+            "قدرت BULLX بر پایه داده‌های قابل‌بررسی است: وضعیت پاسخ RPC شبکه‌های پیکربندی‌شده، Quote از استخرهای V3، ظرفیت فعلی Aave V3، بررسی بازارهای چند پروتکل و تحلیل گزارش JSON. برای سنجش عملکرد، تازه‌سازی را اجرا و وضعیت پاسخ، شماره بلاک و خطاهای نمایش‌داده‌شده را بررسی کن. این داده‌ها سلامت مسیر دریافت اطلاعات را نشان می‌دهند؛ نه تضمین نقدینگی، امنیت قرارداد، اجرای معامله یا سود. سرعت و تازگی داده به RPC، DEX و وضعیت شبکه وابسته است." to "BULLX bases its capabilities on verifiable data: RPC responses from configured networks, quotes from V3 pools, current Aave V3 capacity, configured multi-protocol market checks and JSON report analysis. To assess operation, refresh the data and review response status, block numbers and any displayed errors. These signals describe data-access health; they do not guarantee liquidity, contract safety, trade execution or profit. Data speed and freshness depend on RPC providers, DEXs and network conditions.",
             "BULLX یک کنسول چندزنجیره‌ای برای مشاهده سلامت شبکه‌ها، بررسی ظرفیت بازارهای وام، خواندن قیمت‌ها و Quoteهای DEX، واردکردن گزارش‌ها و استفاده از دستیار AI است." to "BULLX is a multichain console for viewing network health, checking lending-market capacity, reading DEX quotes, importing reports and using an AI assistant.",
             "Flash Loan چیست؟" to "What is a flash loan?",
             "Flash Loan وامی بدون وثیقهٔ اولیه است که باید در همان تراکنش بلاک‌چینی همراه کارمزد بازپرداخت شود؛ اگر بازپرداخت کامل انجام نشود، تراکنش بازگردانده می‌شود. این قابلیت وام رایگان یا سود تضمینی نیست." to "A flash loan is a loan without upfront collateral that must be repaid, with its fee, within the same blockchain transaction. If it is not repaid in full, the transaction reverts. It is not free money or guaranteed profit.",
@@ -490,6 +492,8 @@ object AppLanguage {
         "ru" to mapOf(
             "آشنایی با BULLX" to "Знакомство с BULLX",
             "BULLX چیست؟" to "Что такое BULLX?",
+            "توان عملی و سنجش عملکرد" to "Возможности и проверка работы",
+            "قدرت BULLX بر پایه داده‌های قابل‌بررسی است: وضعیت پاسخ RPC شبکه‌های پیکربندی‌شده، Quote از استخرهای V3، ظرفیت فعلی Aave V3، بررسی بازارهای چند پروتکل و تحلیل گزارش JSON. برای سنجش عملکرد، تازه‌سازی را اجرا و وضعیت پاسخ، شماره بلاک و خطاهای نمایش‌داده‌شده را بررسی کن. این داده‌ها سلامت مسیر دریافت اطلاعات را نشان می‌دهند؛ نه تضمین نقدینگی، امنیت قرارداد، اجرای معامله یا سود. سرعت و تازگی داده به RPC، DEX و وضعیت شبکه وابسته است." to "BULLX использует проверяемые данные: ответы RPC настроенных сетей, котировки пулов V3, текущую ликвидность Aave V3, проверку настроенных рынков нескольких протоколов и анализ JSON-отчётов. Для оценки работы обновите данные и проверьте статус ответа, номера блоков и отображаемые ошибки. Эти показатели отражают доступность источников данных, но не гарантируют ликвидность, безопасность контрактов, исполнение сделки или прибыль. Скорость и актуальность зависят от RPC, DEX и состояния сети.",
             "BULLX یک کنسول چندزنجیره‌ای برای مشاهده سلامت شبکه‌ها، بررسی ظرفیت بازارهای وام، خواندن قیمت‌ها و Quoteهای DEX، واردکردن گزارش‌ها و استفاده از دستیار AI است." to "BULLX — мультичейн-консоль для мониторинга сетей, проверки ликвидности рынков займов, просмотра котировок DEX, импорта отчётов и работы с ИИ-помощником.",
             "Flash Loan چیست؟" to "Что такое Flash Loan?",
             "Flash Loan وامی بدون وثیقهٔ اولیه است که باید در همان تراکنش بلاک‌چینی همراه کارمزد بازپرداخت شود؛ اگر بازپرداخت کامل انجام نشود، تراکنش بازگردانده می‌شود. این قابلیت وام رایگان یا سود تضمینی نیست." to "Flash Loan — это заём без предварительного залога, который нужно вернуть вместе с комиссией в той же блокчейн-транзакции. Иначе транзакция отменяется. Это не бесплатные деньги и не гарантированная прибыль.",
@@ -523,6 +527,8 @@ object AppLanguage {
         "zh" to mapOf(
             "آشنایی با BULLX" to "BULLX 使用说明",
             "BULLX چیست؟" to "BULLX 是什么？",
+            "توان عملی و سنجش عملکرد" to "功能能力与运行状态检查",
+            "قدرت BULLX بر پایه داده‌های قابل‌بررسی است: وضعیت پاسخ RPC شبکه‌های پیکربندی‌شده، Quote از استخرهای V3، ظرفیت فعلی Aave V3، بررسی بازارهای چند پروتکل و تحلیل گزارش JSON. برای سنجش عملکرد، تازه‌سازی را اجرا و وضعیت پاسخ، شماره بلاک و خطاهای نمایش‌داده‌شده را بررسی کن. این داده‌ها سلامت مسیر دریافت اطلاعات را نشان می‌دهند؛ نه تضمین نقدینگی، امنیت قرارداد، اجرای معامله یا سود. سرعت و تازگی داده به RPC، DEX و وضعیت شبکه وابسته است." to "BULLX 基于可验证的数据运行：已配置网络的 RPC 响应、V3 池报价、Aave V3 当前可用额度、已配置的多协议市场检查以及 JSON 报告分析。要评估运行状态，请刷新数据并查看响应状态、区块编号和显示的错误。这些指标反映数据访问状况，不保证流动性、合约安全、交易执行或利润。数据速度和新鲜度取决于 RPC、DEX 和网络状况。",
             "BULLX یک کنسول چندزنجیره‌ای برای مشاهده سلامت شبکه‌ها، بررسی ظرفیت بازارهای وام، خواندن قیمت‌ها و Quoteهای DEX، واردکردن گزارش‌ها و استفاده از دستیار AI است." to "BULLX 是一个多链控制台，可查看网络状态、借贷市场额度、DEX 报价，导入报告并使用 AI 助手。",
             "Flash Loan چیست؟" to "什么是 Flash Loan？",
             "Flash Loan وامی بدون وثیقهٔ اولیه است که باید در همان تراکنش بلاک‌چینی همراه کارمزد بازپرداخت شود؛ اگر بازپرداخت کامل انجام نشود، تراکنش بازگردانده می‌شود. این قابلیت وام رایگان یا سود تضمینی نیست." to "Flash Loan 是一种无需预先抵押的贷款，必须在同一笔区块链交易中连同费用一起偿还；未能全额偿还时，交易会回滚。它不是免费资金，也不保证盈利。",
