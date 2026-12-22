@@ -1094,7 +1094,7 @@ private fun FinanceScreen(
 
 
         Divider(color = Color(0xFF293C4F))
-        SectionTitle(AppLanguage.t("سایر منابع واقعی Flash Loan و Flash Swap"), AppLanguage.t("Morpho Blue · DODO V2 · SparkLend · Uniswap V3 · PancakeSwap V3"))
+        SectionTitle(AppLanguage.t("سایر منابع واقعی Flash Loan و Flash Swap"), AppLanguage.t("Morpho · DODO · Spark · GHO · Curve · Uniswap V3 · PancakeSwap V3"))
         if (flashProviderError != null) InfoBanner(flashProviderError, Warn)
         val externalProviders = flashProviderData?.optJSONArray("providers")
         if (externalProviders == null && loanLoading) {
@@ -1157,7 +1157,7 @@ private fun FinanceScreen(
                 }
             }
         }
-        Text(AppLanguage.t("فهرست منابع بر اساس قراردادهای شناخته‌شده و شبکه‌های پیکربندی‌شدهٔ BULLX است؛ وجود موجودی به‌تنهایی تضمین اجرای موفق تراکنش یا سود نیست."), color = Warn, fontSize = 9.sp)
+        Text(AppLanguage.t("فهرست منابع شامل قراردادهای شناخته‌شده و توکن‌های پیکربندی‌شدهٔ BULLX است، نه رجیستری جهانی تمام قراردادهای DeFi. وجود موجودی به‌تنهایی تضمین اجرای موفق تراکنش یا سود نیست."), color = Warn, fontSize = 9.sp)
 
         rows.forEach { item ->
             val symbol = item.optString("symbol")
