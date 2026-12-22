@@ -177,6 +177,8 @@ private fun BullxApp() {
     var guidePage by remember { mutableStateOf<Page?>(null) }
     var serverUrl by remember { mutableStateOf(SecurePrefs.serverUrl(context)) }
     var accessCode by remember { mutableStateOf(SecurePrefs.accessCode(context)) }
+    var licenseActive by remember { mutableStateOf(false) }
+    var activationError by remember { mutableStateOf<String?>(null) }
     var draftUrl by remember { mutableStateOf(serverUrl) }
     var draftCode by remember { mutableStateOf("") }
     var paymentTxHash by remember { mutableStateOf("") }
@@ -309,14 +311,37 @@ private fun BullxApp() {
         if (page == Page.FINANCE) refreshFinance()
     }
 
-    LaunchedEffect(serverUrl, accessCode) {
+    LaunchedEffect(serverUrl, accessCode, showWelcome) {
         refresh()
-        if (serverUrl.isNotBlank() && accessCode.length >= 24) {
-            runCatching {
-                withContext(Dispatchers.IO) { BullxApi.fetchScanOptions(serverUrl, accessCode, deviceId) }
-            }.onSuccess { scanOptions = it }
-             .onFailure { scanOptions = null; errorMessage = it.message }
+        if (showWelcome) return@LaunchedEffect
+        if (serverUrl.isNotBlank() && accessCode.startsWith("BX1_") && accessCode.length == 47) {
+            val validation = withContext(Dispatchers.IO) {
+                runCatching { BullxApi.activateLicense(serverUrl, accessCode, deviceId) }
+            }
+            validation.onSuccess {
+                licenseActive = true
+                activationError = null
+                val options = withContext(Dispatchers.IO) {
+                    runCatching { BullxApi.fetchScanOptions(serverUrl, accessCode, deviceId) }
+                }
+                options.onSuccess { scanOptions = it }
+                    .onFailure { scanOptions = null; errorMessage = it.message }
+            }.onFailure { error ->
+                licenseActive = false
+                scanOptions = null
+                val message = error.message ?: AppLanguage.t("اعتبارسنجی مجدد کد فعال‌سازی انجام نشد.")
+                activationError = message
+                draftCode = accessCode
+                val permanentFailure = listOf("invalid or revoked", "has expired", "Invalid activation code", "Activation code has expired")
+                    .any { message.contains(it, ignoreCase = true) }
+                if (permanentFailure) {
+                    SecurePrefs.clearAccessCode(context)
+                    accessCode = ""
+                    draftCode = ""
+                }
+            }
         } else {
+            licenseActive = false
             scanOptions = null
         }
     }
@@ -483,7 +508,9 @@ private fun BullxApp() {
                     )
                     Page.SETTINGS -> SettingsScreen(
                         currentUrl = draftUrl,
-                        codeLength = accessCode.length,
+                        codeLength = if (licenseActive) accessCode.length else 0,
+                        licenseActive = licenseActive,
+                        activationError = activationError,
                         codeInput = draftCode,
                         deviceId = deviceId,
                         paymentTxHash = paymentTxHash,
@@ -524,6 +551,8 @@ private fun BullxApp() {
                                         serverUrl = validated
                                         draftUrl = validated
                                         accessCode = issuedKey
+                                        licenseActive = true
+                                        activationError = null
                                         draftCode = ""
                                         paymentTxHash = ""
                                         toastText = AppLanguage.t("پرداخت تأیید شد و اشتراک BULLX برای این دستگاه فعال شد.")
@@ -555,6 +584,8 @@ private fun BullxApp() {
                                             serverUrl = validated
                                             draftUrl = validated
                                             accessCode = cleanCode
+                                            licenseActive = true
+                                            activationError = null
                                             draftCode = ""
                                             toastText = AppLanguage.t("کد فعال‌سازی شما با موفقیت تأیید شد. اشتراک برای این دستگاه فعال است · پلن ") + activation.optString("plan", "BULLX")
                                             refresh()
@@ -576,6 +607,8 @@ private fun BullxApp() {
                         onClearCode = {
                             SecurePrefs.clearAccessCode(context)
                             accessCode = ""
+                            licenseActive = false
+                            activationError = null
                             draftCode = ""
                             toastText = AppLanguage.t("کد فعال‌سازی پاک شد.")
                         },
@@ -1241,6 +1274,8 @@ private fun AiScreen(
 private fun SettingsScreen(
     currentUrl: String,
     codeLength: Int,
+    licenseActive: Boolean,
+    activationError: String?,
     codeInput: String,
     deviceId: String,
     language: String,
@@ -1259,7 +1294,7 @@ private fun SettingsScreen(
     onOpenSupport: () -> Unit,
     onOpenWebsite: () -> Unit
 ) {
-    if (codeLength >= 24) {
+    if (licenseActive) {
         Column(
             Modifier.fillMaxSize().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp),
@@ -1280,6 +1315,9 @@ private fun SettingsScreen(
     }
     var languageExpanded by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (!activationError.isNullOrBlank()) {
+            InfoBanner(activationError, Warn)
+        }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(AppLanguage.t("زبان برنامه"), color = TextMain, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             Box {
