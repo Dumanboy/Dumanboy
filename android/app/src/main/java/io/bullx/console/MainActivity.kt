@@ -351,7 +351,7 @@ private fun BullxApp() {
                         }
                     )
                     Page.FINANCE -> FinanceScreen(
-                        chain = loanChain, loanData = loanData, loanLoading = loanLoading, loanError = loanError,
+                        chain = loanChain, loanData = loanData, loanLoading = loanLoading, loanError = loanError, walletSaving = walletSaving,
                         selectedAsset = selectedLoanAsset, loanUsdTarget = loanUsdTarget,
                         walletKeyInput = walletKeyInput, walletAddress = walletAddress,
                         gasBalance = gasBalance, gasBalanceError = gasBalanceError, gasBalanceLoading = gasBalanceLoading,
@@ -628,6 +628,7 @@ private fun FinanceScreen(
     loanData: JSONObject?,
     loanLoading: Boolean,
     loanError: String?,
+    walletSaving: Boolean,
     selectedAsset: String,
     loanUsdTarget: String,
     walletKeyInput: String,
@@ -747,7 +748,7 @@ private fun FinanceScreen(
             }
         }
         val block = loanData?.optLong("blockNumber") ?: 0L
-        if (block > 0) Text("بلاک مبنای خواندن ظرفیت: $block · ${loanData.optString("observedAt")}", color = TextMuted, fontSize = 9.sp)
+        if (block > 0) Text("بلاک مبنای خواندن ظرفیت: $block · ${loanData?.optString("observedAt").orEmpty()}", color = TextMuted, fontSize = 9.sp)
 
         Divider(color = Color(0xFF293C4F))
         SectionTitle("کیف پول پرداخت گس و دریافت سود", "کلید در گوشی می‌ماند؛ هیچ‌وقت به سرور ارسال نمی‌شود")
