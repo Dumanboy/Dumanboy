@@ -5,7 +5,7 @@ const AAVE={
  polygon:{pool:"0x794a61358D6845594F94dc1DB02A252b5b4814aD",dataProvider:"0x243Aa95cAC2a25651eda86e80bEe66114413c43b",rpcFallback:["https://polygon-rpc.com"],oracle:"0xb023e699F5A33916Ea823A16485e259257cA8Bd1"},
  arbitrum:{pool:"0x794a61358D6845594F94dc1DB02A252b5b4814aD",dataProvider:"0x243Aa95cAC2a25651eda86e80bEe66114413c43b",rpcFallback:["https://arbitrum.drpc.org","https://arb1.arbitrum.io/rpc"],oracle:"0xb56c2F0B653B2e0b10C9b928C8580Ac5Df02C7C7"},
  optimism:{pool:"0x794a61358D6845594F94dc1DB02A252b5b4814aD",dataProvider:"0x243Aa95cAC2a25651eda86e80bEe66114413c43b",rpcFallback:["https://mainnet.optimism.io"],oracle:"0xD81eb3728a631871a7eBBaD631b5f424909f0c77"},
- base:{pool:"0xA238Dd80C259a72e81d7e4664a9801593F98d1c5",dataProvider:"0x0F43731EB8d45A581f4a36DD74F5f358bc90C73A",rpcFallback:["https://mainnet.base.org"],oracle:"0x2Cc0Fc26eD4563A5ce5e8bdcfe1A2878676Ae156"}
+ base:{pool:"0xA238Dd80C259a72e81d7e4664a9801593F98d1c5",dataProvider:"0x0F43731EB8d45A581f4a36DD74F5f358bc90C73A",rpcFallback:["https://base.drpc.org","https://1rpc.io/base","https://mainnet.base.org"],oracle:"0x2Cc0Fc26eD4563A5ce5e8bdcfe1A2878676Ae156"}
 };
 const MODEL='@cf/google/gemma-4-26b-a4b-it';
 const SELECT={pool:'0x1698ee82',factory:'0xc45a0155',token0:'0x0dfe1681',token1:'0xd21220a7',fee:'0xddca3f43',liquidity:'0x1a686502',decimals:'0x313ce567',quote:'0xc6a5026a'};
