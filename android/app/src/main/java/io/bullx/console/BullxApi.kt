@@ -132,7 +132,8 @@ object BullxApi {
         chain: String,
         tokenIn: String,
         tokenOut: String,
-        amount: String
+        amount: String,
+        deviceId: String
     ): JSONObject {
         require(accessCode.length >= 24) { "ابتدا کد دسترسی را ذخیره کن." }
         val body = JSONObject().apply {
@@ -143,7 +144,7 @@ object BullxApi {
         }
         return requestJson(
             baseUrl, "/api/scan", method = "POST", body = body.toString(),
-            extraHeaders = mapOf("x-bullx-access-code" to accessCode)
+            extraHeaders = mapOf("x-bullx-access-code" to accessCode, "x-bullx-device-id" to deviceId)
         )
     }
 
@@ -221,7 +222,8 @@ object BullxApi {
         baseUrl: String,
         accessCode: String,
         messages: List<ChatMessage>,
-        reportContext: JSONObject?
+        reportContext: JSONObject?,
+        deviceId: String
     ): String {
         require(accessCode.length >= 24) { "کد دسترسی باید حداقل ۲۴ نویسه داشته باشد." }
         val body = JSONObject().apply {
@@ -237,7 +239,7 @@ object BullxApi {
             "/api/ai",
             method = "POST",
             body = body.toString(),
-            extraHeaders = mapOf("x-bullx-access-code" to accessCode)
+            extraHeaders = mapOf("x-bullx-access-code" to accessCode, "x-bullx-device-id" to deviceId)
         )
         return response.optString("answer").takeIf { it.isNotBlank() }
             ?: throw IllegalStateException("پاسخ متنی از AI دریافت نشد.")
