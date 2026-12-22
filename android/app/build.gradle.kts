@@ -15,8 +15,27 @@ android {
         applicationId = "io.bullx.console.v18"
         minSdk = 26
         targetSdk = 36
-        versionCode = 16
-        versionName = "1.8.1"
+        versionCode = 17
+        versionName = "1.8.2"
+    }
+
+    signingConfigs {
+        create("release") {
+            val keystorePath = System.getenv("BULLX_RELEASE_KEYSTORE_PATH")
+            if (!keystorePath.isNullOrBlank()) {
+                storeFile = file(keystorePath)
+                storePassword = System.getenv("BULLX_RELEASE_STORE_PASSWORD")
+                keyAlias = System.getenv("BULLX_RELEASE_KEY_ALIAS")
+                keyPassword = System.getenv("BULLX_RELEASE_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        getByName("release") {
+            signingConfig = signingConfigs.getByName("release")
+            isMinifyEnabled = false
+        }
     }
 
     buildFeatures { compose = true }
