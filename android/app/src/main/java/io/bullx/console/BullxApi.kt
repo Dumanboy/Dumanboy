@@ -118,6 +118,18 @@ object BullxApi {
         return requestJson(baseUrl, "/api/license/activate", method = "POST", body = JSONObject().toString(), extraHeaders = mapOf("x-bullx-access-code" to licenseKey, "x-bullx-device-id" to deviceId))
     }
 
+    fun checkBorrowability(baseUrl: String, accessCode: String, chain: String, token: String, deviceId: String): JSONObject {
+        require(accessCode.startsWith("BX1_") && accessCode.length == 47) { "ابتدا کد فعال‌سازی معتبر را وارد کن." }
+        require(token.trim().isNotEmpty()) { "نماد یا آدرس قرارداد ارز را وارد کن." }
+        val query = "chain=" + java.net.URLEncoder.encode(chain.trim().lowercase(), "UTF-8") +
+            "&token=" + java.net.URLEncoder.encode(token.trim(), "UTF-8")
+        return requestJson(
+            baseUrl,
+            "/api/borrowability/check?$query",
+            extraHeaders = mapOf("x-bullx-access-code" to accessCode, "x-bullx-device-id" to deviceId)
+        )
+    }
+
     fun fetchScanOptions(baseUrl: String, accessCode: String, deviceId: String): JSONObject {
         require(accessCode.length >= 24) { "کد دسترسی باید حداقل ۲۴ نویسه داشته باشد." }
         return requestJson(
