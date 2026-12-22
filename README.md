@@ -1,12 +1,38 @@
-# BULLX — public Android build
+# BULLX Android Console
 
-This repository hosts the public BULLX Android console source archive and its GitHub Actions build pipeline.
+A native Persian RTL Android companion for the BULLX multichain read-only monitoring stack.
 
-- Source archive: `BULLX-ANDROID-PUBLIC-v1.2.1.zip`
-- Android app id: `io.bullx.console`
+## Android app
+
+- Application ID: `io.bullx.console`
 - Version: `1.2.1` (versionCode 4)
-- Minimum Android: 8.0 (API 26)
+- Minimum Android version: Android 8.0 / API 26
+- Compile and target SDK: Android 36
+- UI: Kotlin + Jetpack Compose
+- Access-code storage: Android Keystore, AES/GCM
+- Network transport: HTTPS only; redirects are not followed for API calls
 
-The Actions workflow extracts the source archive, runs the Node.js core and website tests, builds an Android debug APK, verifies its package metadata and APK signature, and uploads the APK plus SHA-256 checksum as an artifact and GitHub Release asset.
+The app provides a multichain health dashboard, RPC status details, local JSON scan-report import, and a cloud AI chat client for the existing BULLX website API.
 
-**Security:** this is a public repository. Do not commit private keys, seed phrases, real access codes, or personal wallet addresses. Runtime wallet configuration is kept out of this repository. The Android console only uses the project's existing read-only APIs; it does not sign or submit blockchain transactions.
+## Build APK with GitHub Actions
+
+Every push to `main` that changes `android/**` runs the workflow at `.github/workflows/android-build.yml`. You can also run it manually from the repository's **Actions** tab.
+
+The workflow installs JDK 17, Gradle 9.8.1 and Android SDK Platform 36 / Build Tools 36.0.0, builds `assembleDebug`, verifies the package metadata and APK signature, computes SHA-256, and uploads:
+- `app-debug.apk`
+- `app-debug.apk.sha256`
+
+The same files are attached to a public GitHub Release after a successful build on `main`.
+
+## Configure the app
+
+1. Deploy the BULLX website/API to an HTTPS host that serves `/api/health`, `/api/status`, and `/api/ai`.
+2. Set the Workers AI binding named `AI` and secret named `BULLX_ACCESS_CODE` on that server.
+3. In the app, enter the HTTPS base URL and the private access code (at least 24 characters). The app encrypts the code in Android Keystore.
+4. To analyze scanner output, import a JSON report produced by the BULLX Node scanner.
+
+## Security and capability boundaries
+
+This public repository contains no private key, seed phrase, wallet access token, or personal profit-recipient address. Do not commit secrets here.
+
+The Android app reads health and service status and can send a limited report summary to the configured AI API. It does **not** hold wallets, sign transactions, submit swaps, withdraw assets, or run the Node scanner remotely. The APK built by CI is a debug-signed sideload/test package; Google Play publication requires a separate private release-signing key and release build configuration.
