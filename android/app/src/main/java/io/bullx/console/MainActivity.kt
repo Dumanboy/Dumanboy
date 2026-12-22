@@ -1203,7 +1203,7 @@ private fun SettingsScreen(
                 Card(colors = CardDefaults.cardColors(containerColor = PanelRaised), shape = RoundedCornerShape(16.dp)) {
                     Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(AppLanguage.t("خرید خودکار · ۱۰۰ USDT"), color = Mint, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                        Text(AppLanguage.t("اشتراک ماهانه: ۱۰۰ دلار آمریکا · ۳۰ روز · هر مجوز فقط برای یک دستگاه"), color = TextMain, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Text(AppLanguage.t("اشتراک ماهانه: ۱۰۰ USDT · ۳۰ روز · هر مجوز فقط برای یک دستگاه"), color = TextMain, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                         Text(AppLanguage.t("شبکه پرداخت: TRON · فقط USDT (TRC20)"), color = Warn, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                         Text(AppLanguage.t("فقط USDT رسمی TRC20 روی شبکه TRON ارسال کن؛ انتقال روی شبکه اشتباه قابل بازیابی نیست."), color = TextMuted, fontSize = 10.sp)
                         Text(AppLanguage.t("آدرس دریافت پرداخت"), color = TextMain, fontWeight = FontWeight.Bold, fontSize = 12.sp)
