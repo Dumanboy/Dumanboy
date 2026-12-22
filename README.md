@@ -5,7 +5,7 @@ A native multilingual Android console for BULLX multichain market analysis and u
 ## Android app
 
 - Application ID: `io.bullx.console.v18` (side-by-side install; the older package is preserved)
-- Version: `1.9.0` (versionCode 18)
+- Version: `1.10.0` (versionCode 18)
 - Minimum Android version: Android 8.0 / API 26
 - Compile SDK: Android 37.1 (minor API 1); target SDK: Android 36
 - UI: Kotlin + Jetpack Compose
