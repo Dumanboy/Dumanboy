@@ -4,8 +4,8 @@ A native Persian RTL Android companion for the BULLX multichain read-only monito
 
 ## Android app
 
-- Application ID: `io.bullx.console.v15` (side-by-side install; the older package is preserved)
-- Version: `1.6.2` (versionCode 12)
+- Application ID: `io.bullx.console.v16` (side-by-side install; the older package is preserved)
+- Version: `1.6.3` (versionCode 13)
 - Minimum Android version: Android 8.0 / API 26
 - Compile SDK: Android 37.1 (minor API 1); target SDK: Android 36
 - UI: Kotlin + Jetpack Compose
