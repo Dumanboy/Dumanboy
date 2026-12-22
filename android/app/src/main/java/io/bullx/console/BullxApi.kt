@@ -112,6 +112,24 @@ object BullxApi {
         return DashboardData(networks, service, generatedAt, healthError, statusError)
     }
 
+    fun createTronPaymentOrder(baseUrl: String, deviceId: String): JSONObject {
+        require(deviceId.matches(Regex("[a-fA-F0-9]{32}"))) { "شناسه دستگاه معتبر نیست." }
+        val body = JSONObject().put("deviceId", deviceId)
+        return requestJson(baseUrl, "/api/payments/order", method = "POST", body = body.toString())
+    }
+
+    fun verifyTronPayment(baseUrl: String, orderId: String, deviceId: String, txHash: String): JSONObject {
+        require(orderId.isNotBlank() && orderId.length <= 64) { "شناسه سفارش معتبر نیست." }
+        require(deviceId.matches(Regex("[a-fA-F0-9]{32}"))) { "شناسه دستگاه معتبر نیست." }
+        val cleanHash = txHash.trim().removePrefix("0x").lowercase()
+        require(cleanHash.matches(Regex("[a-f0-9]{64}"))) { "هش تراکنش باید ۶۴ رقم هگزادسیمال باشد." }
+        val body = JSONObject()
+            .put("orderId", orderId)
+            .put("deviceId", deviceId)
+            .put("txHash", cleanHash)
+        return requestJson(baseUrl, "/api/payments/verify", method = "POST", body = body.toString())
+    }
+
     fun activateLicense(baseUrl: String, licenseKey: String, deviceId: String): JSONObject {
         require(licenseKey.startsWith("BX1_") && licenseKey.length == 47) { "کد فعال‌سازی معتبر نیست." }
         require(deviceId.matches(Regex("[a-fA-F0-9]{32}"))) { "شناسه دستگاه معتبر نیست." }
