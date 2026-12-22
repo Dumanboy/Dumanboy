@@ -278,8 +278,12 @@ private fun BullxApp() {
                 }
             }.onFailure { loanError = it.message ?: AppLanguage.t("دریافت ظرفیت وام ناموفق بود."); loanData = null }
             val sources = withContext(Dispatchers.IO) { runCatching { BullxApi.fetchFlashLoanProviders(serverUrl, loanChain) } }
-            sources.onSuccess { flashProviderData = it }
-                .onFailure { flashProviderError = it.message ?: AppLanguage.t("دریافت منابع دیگر Flash Loan ناموفق بود.") }
+            sources.onSuccess { data ->
+                flashProviderData = data
+                val errors = data.optJSONArray("errors")
+                flashProviderError = if (errors == null || errors.length() == 0) null
+                    else (0 until errors.length()).map { errors.optString(it) }.filter { it.isNotBlank() }.joinToString("\n")
+            }.onFailure { flashProviderError = it.message ?: AppLanguage.t("دریافت منابع دیگر Flash Loan ناموفق بود.") }
             if (walletAddress.isNotBlank()) {
                 gasBalanceLoading = true
                 val balance = withContext(Dispatchers.IO) { runCatching { BullxApi.fetchNativeBalance(loanChain, walletAddress) } }
