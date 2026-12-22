@@ -188,7 +188,7 @@ object BullxApi {
         require(key in setOf("bsc", "ethereum", "polygon", "arbitrum", "optimism", "base")) {
             "شبکه در فهرست Flash Loan پیکربندی نشده است."
         }
-        return requestJson(baseUrl, "/api/flash-loans/providers?chain=$key")
+        return requestJson(baseUrl, "/api/flash-loans/providers?chain=$key", readTimeoutOverride = 90_000)
     }
 
     fun fetchNativeBalance(chain: String, address: String): String {
@@ -284,7 +284,8 @@ object BullxApi {
         path: String,
         method: String = "GET",
         body: String? = null,
-        extraHeaders: Map<String, String> = emptyMap()
+        extraHeaders: Map<String, String> = emptyMap(),
+        readTimeoutOverride: Int = READ_TIMEOUT
     ): JSONObject {
         val safeBase = validateBaseUrl(baseUrl)
         require(path.startsWith("/") && !path.contains("..") && !path.contains("\\")) { "مسیر API نامعتبر است." }
@@ -292,7 +293,7 @@ object BullxApi {
             requestMethod = method
             instanceFollowRedirects = false
             connectTimeout = CONNECT_TIMEOUT
-            readTimeout = READ_TIMEOUT
+            readTimeout = readTimeoutOverride.coerceIn(1_000, 120_000)
             useCaches = false
             setRequestProperty("Accept", "application/json")
             setRequestProperty("Cache-Control", "no-store")
