@@ -5,7 +5,7 @@ A native multilingual Android companion for the BULLX multichain read-only monit
 ## Android app
 
 - Application ID: `io.bullx.console.v18` (side-by-side install; the older package is preserved)
-- Version: `1.8.0` (versionCode 15)
+- Version: `1.8.2` (versionCode 17)
 - Minimum Android version: Android 8.0 / API 26
 - Compile SDK: Android 37.1 (minor API 1); target SDK: Android 36
 - UI: Kotlin + Jetpack Compose
@@ -18,13 +18,11 @@ The app provides a multichain health dashboard, RPC status details, local JSON s
 
 ## Build APK with GitHub Actions
 
-Every push to `main` that changes `android/**` runs the workflow at `.github/workflows/android-build.yml`. You can also run it manually from the repository's **Actions** tab.
+Every push to `main` that changes `android/**`, `cloudflare/**` or the workflow runs the pipeline at `.github/workflows/android-build.yml`.
 
-The workflow installs JDK 17, Gradle 9.8.1 and Android SDK Platform 37.1 / Build Tools 36.0.0, builds `assembleDebug`, verifies the package metadata and APK signature, computes SHA-256, and uploads:
-- `app-debug.apk`
-- `app-debug.apk.sha256`
+Main-branch releases are built with a persistent PKCS#12 release key. The key is held as the Cloudflare Worker secret `BULLX_ANDROID_SIGNING_BUNDLE`; the build runner receives it only after presenting a GitHub Actions OIDC token for this repository's workflow on `main`. The signing key is never committed to this repository. Pull-request validation builds an unsigned-for-release debug variant only; public releases use `assembleRelease`, verify the package, version and APK signature, calculate SHA-256, and upload `app-release.apk` plus its checksum.
 
-The same files are attached to a public GitHub Release after a successful build on `main`.
+To provision the signing key once, run `bash scripts/create_android_signing_bundle.sh` on a trusted device with JDK/keytool and Python 3. It creates `bullx-android-signing-bundle.json` locally. In Cloudflare Dashboard open Workers & Pages → `bullx-ai-console` → Settings → Variables and Secrets, add a **Secret** named `BULLX_ANDROID_SIGNING_BUNDLE`, and paste the complete JSON file contents. Never commit or share the JSON or the `.p12` key. Keep a secure offline backup of the keystore; every future APK must use the exact same key.
 
 ## Configure the app
 
@@ -39,10 +37,17 @@ The same files are attached to a public GitHub Release after a successful build 
 
 This public repository contains no private key, seed phrase, wallet access token, or personal profit-recipient address. Do not commit secrets here.
 
-The Android app reads health and service status and can send a limited report summary to the configured AI API. It does **not** hold wallets, sign transactions, submit swaps, withdraw assets, or run the Node scanner remotely. The APK built by CI is a debug-signed sideload/test package; Google Play publication requires a separate private release-signing key and release build configuration.
+The Android app reads health and service status and can send a limited report summary to the configured AI API. It can encrypt and retain an optional EVM wallet key locally with Android Keystore, but this release does **not** sign transactions, submit swaps, withdraw assets, execute flash loans, or run the Node scanner remotely. Blockchain consensus makes on-chain state independently verifiable; it does not by itself guarantee the security of the app, website, wallet or smart contracts.
 
 
-## Finance and wallet (Android 1.8.0)
+## Activation and first-use guidance (Android 1.8.2)
+
+- The saved license is revalidated with the Worker when the app opens. The active settings page then shows only the Telegram support address and website address.
+- The first launch displays a full overview of BULLX, flash loans, the read-only capability boundary and the security model. Each tab also has a one-time explanatory dialog with an **I understand** confirmation.
+- The app keeps the same application ID and uses the persistent release signing key configured through the OIDC-protected Worker endpoint. Proper in-place updates therefore retain SharedPreferences, Android Keystore entries and the device ID.
+- Earlier APKs were built with runner-generated debug certificates. Android cannot install the first persistent-key release over an APK signed by a different certificate. This is a one-time signing transition: an existing installation may need removal before installing the first persistent-key APK. Since uninstalling removes local encrypted preferences and the install ID, an affected device-bound license may need a support reset through `@teltel`. After this transition, future releases must keep the same `.p12` key.
+
+## Finance and wallet (Android 1.8.2)
 
 - Aave V3 flash-loan capacity is read live from reserve configuration and the aToken's available underlying balance; the planner enforces a USD 100 minimum and shows the current maximum per eligible asset.
 - EVM private keys are validated and encrypted locally with a dedicated Android Keystore AES-GCM key. The key is never sent to the Worker or GitHub. The derived address is displayed and native gas balance is read from public RPC endpoints.
