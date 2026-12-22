@@ -555,8 +555,12 @@ async function getDexFlashAssets(key,c){
   return Object.keys(supported).some(protocol=>name.startsWith(protocol))&&d.factory&&d.fees?.length;
  });
  const block=Number(BigInt(await rpc(c.rpc,"eth_blockNumber")));
- const tokens=Object.entries(c.tokens||{}).map(([symbol,value])=>({symbol,address:String(value.address||"").toLowerCase()})).filter(t=>/^0x[a-f0-9]{40}$/.test(t.address));
+ const tokens=Object.entries(c.tokens||{}).map(([symbol,value])=>({symbol,address:String(value.address||"").toLowerCase(),decimals:Number(value.decimals??-1)})).filter(t=>/^0x[a-f0-9]{40}$/.test(t.address));
  if(tokens.length<2||!dexes.length)return {protocol:"Uniswap V3 / PancakeSwap V3",status:"NOT_CONFIGURED",assets:[]};
+ const tokenMetaCalls=tokens.map(token=>({to:token.address,data:"0x313ce567"}));
+ const tokenMetaResults=decodeAggregate3(await call(c.rpc,MULTICALL3,encodeAggregate3(tokenMetaCalls),block));
+ tokens.forEach((token,index)=>{try{const d=Number(num(tokenMetaResults[index].data,0));if(tokenMetaResults[index].success&&Number.isInteger(d)&&d>=0&&d<=36)token.decimals=d}catch{}});
+ const tokenByAddress=new Map(tokens.map(token=>[token.address,token]));
  const poolsQuery=[];
  for(const dex of dexes){
   for(let i=0;i<tokens.length;i++)for(let j=i+1;j<tokens.length;j++){
@@ -590,8 +594,7 @@ async function getDexFlashAssets(key,c){
    calls.push({to:item.tokenB.address,data:"0x70a08231"+addr(item.pool)});
   }
   const response=decodeAggregate3(await call(c.rpc,MULTICALL3,encodeAggregate3(calls),block));
-  const meta=new Map(tokens.map(t=>[t.address,t.symbol]));
-  for(let i=0;i<batch.length;i++){
+   for(let i=0;i<batch.length;i++){
    try{
     const row=batch[i],base=i*6;
     if(!response.slice(base,base+6).every(x=>x?.success))continue;
@@ -602,12 +605,14 @@ async function getDexFlashAssets(key,c){
     const balance0=num(response[base+4].data,0);
     const balance1=num(response[base+5].data,0);
     if(liquidity<=0n||balance0<=0n&&balance1<=0n)continue;
-    const symbol0=meta.get(token0)||"TOKEN";
-    const symbol1=meta.get(token1)||"TOKEN";
+    const meta0=tokenByAddress.get(token0),meta1=tokenByAddress.get(token1);
+    const symbol0=meta0?.symbol||"TOKEN";
+    const symbol1=meta1?.symbol||"TOKEN";
+    if(!meta0||!meta1||meta0.decimals<0||meta1.decimals<0)continue;
     const feePercent=(fee/10000).toFixed(4);
-    for(const side of [{address:token0,symbol:symbol0,amount:balance0},{address:token1,symbol:symbol1,amount:balance1}]){
+    for(const side of [{address:token0,symbol:symbol0,amount:balance0,decimals:meta0.decimals},{address:token1,symbol:symbol1,amount:balance1,decimals:meta1.decimals}]){
      if(side.amount<=0n)continue;
-     assets.push({protocol:row.dex.name,symbol:side.symbol,address:side.address,availableLiquidityRaw:side.amount.toString(),availableLiquidity:side.amount.toString(),maxLoanAmount:side.amount.toString(),decimals:null,pool:row.pool,pair:symbol0+"/"+symbol1,poolFee:fee,feePercent,feeModel:"POOL_FLASH_FEE",source:"UNISWAP_V3_FLASH",borrowType:"AMM_FLASH_SWAP",activeLiquidity:liquidity.toString(),blockNumber:block});
+     assets.push({protocol:row.dex.name,symbol:side.symbol,address:side.address,availableLiquidityRaw:side.amount.toString(),availableLiquidity:fmt(side.amount,side.decimals),maxLoanAmount:fmt(side.amount,side.decimals),decimals:side.decimals,pool:row.pool,pair:symbol0+"/"+symbol1,poolFee:fee,feePercent,feeModel:"POOL_FLASH_FEE",source:"UNISWAP_V3_FLASH",borrowType:"AMM_FLASH_SWAP",activeLiquidity:liquidity.toString(),blockNumber:block});
     }
    }catch{}
   }
