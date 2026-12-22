@@ -80,6 +80,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.json.JSONObject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -142,7 +143,7 @@ private fun BullxTheme(content: @Composable () -> Unit) {
 }
 
 private enum class Page(val title: String) {
-    HOME("داشبورد"), NETWORKS("شبکه‌ها"), REPORTS("گزارش‌ها"), AI("دستیار AI"), SETTINGS("تنظیمات")
+    HOME("داشبورد"), NETWORKS("شبکه‌ها"), SCAN("اسکن"), REPORTS("گزارش‌ها"), AI("دستیار AI"), SETTINGS("تنظیمات")
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -160,6 +161,13 @@ private fun BullxApp() {
     var refreshing by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var report by remember { mutableStateOf<ImportedReport?>(null) }
+    var scanOptions by remember { mutableStateOf<JSONObject?>(null) }
+    var scanResult by remember { mutableStateOf<JSONObject?>(null) }
+    var scanChain by remember { mutableStateOf("bsc") }
+    var scanTokenIn by remember { mutableStateOf("USDT") }
+    var scanTokenOut by remember { mutableStateOf("USDC") }
+    var scanAmount by remember { mutableStateOf("100") }
+    var scanning by remember { mutableStateOf(false) }
     val messages = remember { mutableStateListOf<ChatMessage>() }
     var chatInput by remember { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
@@ -202,7 +210,17 @@ private fun BullxApp() {
         }
     }
 
-    LaunchedEffect(serverUrl) { refresh() }
+    LaunchedEffect(serverUrl, accessCode) {
+        refresh()
+        if (serverUrl.isNotBlank() && accessCode.length >= 24) {
+            runCatching {
+                withContext(Dispatchers.IO) { BullxApi.fetchScanOptions(serverUrl, accessCode) }
+            }.onSuccess { scanOptions = it }
+             .onFailure { scanOptions = null; errorMessage = it.message }
+        } else {
+            scanOptions = null
+        }
+    }
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         Scaffold(
@@ -229,6 +247,7 @@ private fun BullxApp() {
                         val icon = when (item) {
                             Page.HOME -> Icons.Filled.Dashboard
                             Page.NETWORKS -> Icons.Filled.Lan
+                            Page.SCAN -> Icons.Filled.Search
                             Page.REPORTS -> Icons.Filled.Description
                             Page.AI -> Icons.Filled.SmartToy
                             Page.SETTINGS -> Icons.Filled.Settings
@@ -258,6 +277,25 @@ private fun BullxApp() {
                         onGo = { page = it }
                     )
                     Page.NETWORKS -> NetworksScreen(dashboard, loading, onRefresh = refresh)
+                    Page.SCAN -> ScanScreen(
+                        options = scanOptions, result = scanResult, chain = scanChain,
+                        tokenIn = scanTokenIn, tokenOut = scanTokenOut, amount = scanAmount,
+                        loading = scanning,
+                        onChain = { scanChain = it }, onTokenIn = { scanTokenIn = it },
+                        onTokenOut = { scanTokenOut = it }, onAmount = { scanAmount = it },
+                        onScan = {
+                            if (accessCode.length < 24) { toastText = "ابتدا کد دسترسی را در تنظیمات ذخیره کن."; page = Page.SETTINGS }
+                            else if (!scanning) scope.launch {
+                                scanning = true; scanResult = null
+                                try {
+                                    scanResult = withContext(Dispatchers.IO) {
+                                        BullxApi.runCloudScan(serverUrl, accessCode, scanChain, scanTokenIn, scanTokenOut, scanAmount)
+                                    }
+                                } catch (error: Exception) { scanResult = JSONObject().put("error", error.message ?: "اسکن ناموفق بود") }
+                                finally { scanning = false }
+                            }
+                        }
+                    )
                     Page.REPORTS -> ReportsScreen(report, onImport = { reportPicker.launch(arrayOf("application/json", "text/json", "text/plain")) }, onAnalyze = { page = Page.AI })
                     Page.AI -> AiScreen(
                         messages = messages,
@@ -392,12 +430,13 @@ private fun HomeScreen(
             item { SectionTitle("دسترسی سریع", "امکانات متصل به سرویس") }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    QuickAction("وضعیت شبکه‌ها", "۹ شبکه", Icons.Filled.Lan, Modifier.weight(1f)) { onGo(Page.NETWORKS) }
+                    QuickAction("وضعیت شبکه‌ها", "۶ شبکه EVM", Icons.Filled.Lan, Modifier.weight(1f)) { onGo(Page.NETWORKS) }
                     QuickAction("گزارش اسکن", if (report != null) "${report.opportunityCount} مسیر" else "ورود JSON", Icons.Filled.UploadFile, Modifier.weight(1f)) { onGo(Page.REPORTS) }
                 }
             }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    QuickAction("اسکن ابری", "V3 · فقط خواندنی", Icons.Filled.Search, Modifier.weight(1f)) { onGo(Page.SCAN) }
                     QuickAction("دستیار هوشمند", "تحلیل ریسک", Icons.Filled.AutoAwesome, Modifier.weight(1f)) { onGo(Page.AI) }
                     QuickAction("وب‌سایت پروژه", "باز کردن داشبورد", Icons.Filled.Language, Modifier.weight(1f), onOpenWebsite)
                 }
@@ -415,7 +454,7 @@ private fun HomeScreen(
                 }
             }
             item {
-                InfoBanner("این اپ به همان API وب‌سایت وصل می‌شود. برای اسکن، باید گزارش واقعی تولیدشده توسط هستهٔ Node را وارد کنی؛ این نسخه اسکن ابری یا اجرای معامله را جعل نمی‌کند.", TextMuted)
+                InfoBanner("اسکن ابری به ۶ شبکه EVM و جفت‌ارزهای پیکربندی‌شده محدود است. خروجی Quote ناخالص است؛ هزینه‌های گس، MEV، اسلیپیج و Flash Fee باید جداگانه محاسبه شوند. هیچ معامله‌ای ارسال نمی‌شود.", TextMuted)
             }
         }
     }
@@ -440,6 +479,56 @@ private fun NetworksScreen(dashboard: DashboardData?, loading: Boolean, onRefres
                 items(networks, key = { it.id }) { network -> NetworkCard(network) }
             }
         }
+    }
+}
+
+
+@Composable
+private fun ScanScreen(
+    options: JSONObject?,
+    result: JSONObject?,
+    chain: String,
+    tokenIn: String,
+    tokenOut: String,
+    amount: String,
+    loading: Boolean,
+    onChain: (String) -> Unit,
+    onTokenIn: (String) -> Unit,
+    onTokenOut: (String) -> Unit,
+    onAmount: (String) -> Unit,
+    onScan: () -> Unit
+) {
+    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        SectionTitle("اسکن زنده V3", "استعلام Quote از استخرهای واقعی · بدون ارسال تراکنش")
+        val chains = options?.optJSONArray("chains")
+        val available = buildList {
+            if (chains != null) for (i in 0 until chains.length()) {
+                val c = chains.optJSONObject(i) ?: continue
+                add("${c.optString("id")} — ${c.optString("label")}")
+            }
+        }
+        Text(if (options == null) "ابتدا آدرس سرور و کد دسترسی را در تنظیمات ذخیره کن." else "شبکه‌های فعال: ${available.joinToString(" · ")}", color = TextMuted, fontSize = 10.sp)
+        OutlinedTextField(value = chain, onValueChange = onChain, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("شناسه شبکه (bsc / ethereum / polygon / arbitrum / optimism / base)") })
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(value = tokenIn, onValueChange = onTokenIn, modifier = Modifier.weight(1f), singleLine = true, label = { Text("توکن ورودی") })
+            OutlinedTextField(value = tokenOut, onValueChange = onTokenOut, modifier = Modifier.weight(1f), singleLine = true, label = { Text("توکن خروجی") })
+        }
+        OutlinedTextField(value = amount, onValueChange = onAmount, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("مقدار ورودی") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        Button(onClick = onScan, modifier = Modifier.fillMaxWidth(), enabled = !loading && options != null, colors = ButtonDefaults.buttonColors(containerColor = Mint)) {
+            if (loading) CircularProgressIndicator(Modifier.size(17.dp), color = Night, strokeWidth = 2.dp)
+            else Icon(Icons.Filled.Search, contentDescription = null)
+            Spacer(Modifier.width(8.dp))
+            Text(if (loading) "در حال استعلام از RPC و DEX..." else "اجرای اسکن واقعی", color = Night, fontWeight = FontWeight.Bold)
+        }
+        if (result != null) {
+            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp)) {
+                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(if (result.has("error")) "خطای اسکن" else "نتیجه اسکن", color = if (result.has("error")) Warn else Mint, fontWeight = FontWeight.Bold)
+                    Text(result.toString(2), color = TextMain, fontSize = 10.sp, lineHeight = 15.sp)
+                }
+            }
+        }
+        InfoBanner("مقادیر فقط از فهرست مجاز سرور پذیرفته می‌شوند. Quote ناخالص، تضمین سود نیست و معاملات، Flash Loan یا امضای کیف پول در این نسخه فعال نیست.", Warn)
     }
 }
 
