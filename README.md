@@ -14,6 +14,8 @@ A native multilingual Android console for BULLX multichain market analysis and u
 - Activation: one-time activation code per device; first redemption binds the license to that device for 30 days
 - Network transport: HTTPS only; redirects are not followed for API calls
 
+The Android Finance screen includes a multi-provider flash liquidity directory for Aave V3, Morpho Blue, DODO V2, SparkLend on Ethereum, and configured Uniswap V3 / PancakeSwap V3 flash pools. This is a market-discovery view only; it does not submit flash loans. Coverage is limited to the configured chains, tokens and indexed sources.
+
 The app provides a multichain health dashboard, live V3 quotes, local JSON scan-report import, cloud AI analysis, and user-confirmed ERC-20 spot swaps signed locally on the Android device.
 
 ## Build APK with GitHub Actions
