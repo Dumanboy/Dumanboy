@@ -1196,11 +1196,59 @@ private fun SettingsScreen(
                     OutlinedButton(onClick = onPasteCode) { Text(AppLanguage.t("Paste")) }
                 }
                 Text(AppLanguage.t("کد را با قالب BX1_ وارد کن یا از پیام تلگرام کپی و جای‌گذاری کن. کد پس از اولین فعال‌سازی به همین دستگاه قفل می‌شود و روی دستگاه دیگر قابل استفاده نیست."), color = TextMuted, fontSize = 10.sp)
-                Text(AppLanguage.t("اشتراک ماهانه: ۱۰۰ دلار آمریکا · ۳۰ روز · هر مجوز فقط برای یک دستگاه"), color = Mint, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                Text(AppLanguage.purchaseMessage(deviceId), color = TextMuted, fontSize = 10.sp)
-                OutlinedButton(onClick = onRequestActivation, modifier = Modifier.fillMaxWidth()) { Text(AppLanguage.t("خرید و دریافت کد از تلگرام @teltel")) }
                 Button(onClick = onSave, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Mint)) {
-                    Text(AppLanguage.t("ذخیره و اتصال"), color = Night, fontWeight = FontWeight.Bold)
+                    Text(AppLanguage.t(if (codeInput.isBlank()) "ذخیره آدرس سرور" else "فعال‌سازی کد"), color = Night, fontWeight = FontWeight.Bold)
+                }
+                Divider(color = Color(0xFF293C4F))
+                Card(colors = CardDefaults.cardColors(containerColor = PanelRaised), shape = RoundedCornerShape(16.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(AppLanguage.t("خرید خودکار · ۱۰۰ USDT"), color = Mint, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                        Text(AppLanguage.t("اشتراک ماهانه: ۱۰۰ دلار آمریکا · ۳۰ روز · هر مجوز فقط برای یک دستگاه"), color = TextMain, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Text(AppLanguage.t("شبکه پرداخت: TRON · فقط USDT (TRC20)"), color = Warn, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                        Text(AppLanguage.t("فقط USDT رسمی TRC20 روی شبکه TRON ارسال کن؛ انتقال روی شبکه اشتباه قابل بازیابی نیست."), color = TextMuted, fontSize = 10.sp)
+                        Text(AppLanguage.t("آدرس دریافت پرداخت"), color = TextMain, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                            Text(paymentWallet, color = TextMain, fontSize = 13.sp, textAlign = TextAlign.Start)
+                        }
+                        OutlinedButton(onClick = copyPaymentWallet, modifier = Modifier.fillMaxWidth()) {
+                            Text(AppLanguage.t("کپی آدرس کیف پول"))
+                        }
+                        Button(onClick = createPaymentOrder, enabled = !paymentBusy, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Mint)) {
+                            Text(AppLanguage.t("ساخت سفارش پرداخت ۱۰۰ USDT"), color = Night, fontWeight = FontWeight.Bold)
+                        }
+                        if (paymentOrderId.isNotBlank()) {
+                            Text(AppLanguage.t("شناسه سفارش: ") + paymentOrderId, color = TextMuted, fontSize = 10.sp)
+                            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                                OutlinedTextField(
+                                    value = paymentTxHash,
+                                    onValueChange = { value -> paymentTxHash = value.filter { it in 'a'..'f' || it in 'A'..'F' || it in '0'..'9' }.take(64) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    singleLine = true,
+                                    maxLines = 1,
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, autoCorrect = false),
+                                    label = { Text(AppLanguage.t("هش تراکنش TRON")) },
+                                    placeholder = { Text(AppLanguage.t("هش ۶۴ رقمی تراکنش را وارد کن")) }
+                                )
+                            }
+                            Button(onClick = verifyPayment, enabled = !paymentBusy, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Mint)) {
+                                Text(AppLanguage.t("بررسی خودکار تراکنش و فعال‌سازی"), color = Night, fontWeight = FontWeight.Bold)
+                            }
+                            OutlinedButton(onClick = sendPaymentHashToTelegram, modifier = Modifier.fillMaxWidth()) {
+                                Text(AppLanguage.t("ارسال هش به تلگرام @teltel"))
+                            }
+                        } else {
+                            OutlinedButton(onClick = onRequestActivation, modifier = Modifier.fillMaxWidth()) {
+                                Text(AppLanguage.t("خرید و دریافت کد از تلگرام @teltel"))
+                            }
+                        }
+                        if (paymentStatus != null) {
+                            Text(paymentStatus.orEmpty(), color = if (paymentStatus == AppLanguage.t("پرداخت تأیید شد و اشتراک این دستگاه فعال شد.")) Good else Warn, fontSize = 11.sp)
+                        }
+                        if (paymentBusy) {
+                            CircularProgressIndicator(modifier = Modifier.size(22.dp), color = Mint)
+                        }
+                        Text(AppLanguage.t("پس از تأیید تراکنش روی زنجیره، مجوز ۳۰ روزه فقط برای همین دستگاه صادر و فعال می‌شود."), color = TextMuted, fontSize = 10.sp)
+                    }
                 }
                 OutlinedButton(onClick = onClearCode, modifier = Modifier.fillMaxWidth()) { Text(AppLanguage.t("پاک کردن کد فعال‌سازی")) }
                 TextButton(onClick = onOpenWebsite, modifier = Modifier.align(Alignment.CenterHorizontally)) {
