@@ -1,0 +1,6 @@
+# BULLX Android release-signing material (never commit)
+.bullx-release-signing/
+bullx-android-signing-bundle.json
+*.jks
+*.keystore
+*.p12
