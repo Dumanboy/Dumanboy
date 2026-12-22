@@ -51,6 +51,8 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Divider
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -1054,7 +1056,22 @@ private fun SettingsScreen(
     onRequestActivation: () -> Unit,
     onOpenWebsite: () -> Unit
 ) {
+    var languageExpanded by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(AppLanguage.t("زبان برنامه"), color = TextMain, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Box {
+                OutlinedButton(onClick = { languageExpanded = true }) { Text(AppLanguage.label(language), color = Mint) }
+                DropdownMenu(expanded = languageExpanded, onDismissRequest = { languageExpanded = false }) {
+                    AppLanguage.options.forEach { option ->
+                        DropdownMenuItem(text = { Text(option.label) }, onClick = {
+                            onLanguage(option.code)
+                            languageExpanded = false
+                        })
+                    }
+                }
+            }
+        }
         SectionTitle(AppLanguage.t("اتصال امن به سرور"), "Cloudflare Worker API · HTTPS")
         Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(20.dp)) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
