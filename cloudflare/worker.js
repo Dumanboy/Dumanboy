@@ -19,7 +19,7 @@ const get=(d,i=0)=>'0x'+d.slice(2+i*64+24,2+(i+1)*64);
 const num=(d,i=0)=>BigInt('0x'+d.slice(2+i*64,2+(i+1)*64));
 const RPC_FALLBACKS={
  "https://base-rpc.publicnode.com":["https://public.1rpc.io/base","https://base-mainnet.g.alchemy.com/public","https://base.drpc.org","https://base-mainnet.public.blastapi.io","https://base.publicnode.com","https://mainnet.base.org"],
- "https://ethereum-rpc.publicnode.com":["https://cloudflare-eth.com","https://eth.llamarpc.com"],
+ "https://ethereum-rpc.publicnode.com":["https://public.1rpc.io/eth","https://eth.drpc.org","https://eth-mainnet.g.alchemy.com/public","https://cloudflare-eth.com","https://eth.llamarpc.com"],
  "https://bsc-dataseed.binance.org/":["https://bsc-rpc.publicnode.com","https://bsc-dataseed1.binance.org"],
  "https://polygon-bor-rpc.publicnode.com":["https://polygon-rpc.com","https://polygon.drpc.org"],
  "https://arbitrum-one-rpc.publicnode.com":["https://arb1.arbitrum.io/rpc","https://arbitrum.drpc.org"],
