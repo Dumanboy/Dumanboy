@@ -178,6 +178,10 @@ private fun BullxApp() {
     var loanData by remember { mutableStateOf<JSONObject?>(null) }
     var loanLoading by remember { mutableStateOf(false) }
     var loanError by remember { mutableStateOf<String?>(null) }
+    var borrowTokenInput by remember { mutableStateOf("") }
+    var borrowabilityData by remember { mutableStateOf<JSONObject?>(null) }
+    var borrowabilityLoading by remember { mutableStateOf(false) }
+    var borrowabilityError by remember { mutableStateOf<String?>(null) }
     var selectedLoanAsset by remember { mutableStateOf("") }
     var loanUsdTarget by remember { mutableStateOf("100") }
     var walletKeyInput by remember { mutableStateOf("") }
@@ -258,6 +262,28 @@ private fun BullxApp() {
                 gasBalanceError = null
             }
             loanLoading = false
+        }
+    }
+
+    val refreshBorrowability: () -> Unit = {
+        val token = borrowTokenInput.trim()
+        if (token.isBlank()) {
+            borrowabilityError = "نماد یا آدرس قرارداد ارز را وارد کن."
+        } else if (accessCode.length < 24) {
+            borrowabilityError = "ابتدا کد فعال‌سازی را در تنظیمات وارد کن."
+            page = Page.SETTINGS
+        } else if (!borrowabilityLoading) {
+            scope.launch {
+                borrowabilityLoading = true
+                borrowabilityError = null
+                borrowabilityData = null
+                val result = withContext(Dispatchers.IO) {
+                    runCatching { BullxApi.checkBorrowability(serverUrl, accessCode, loanChain, token, deviceId) }
+                }
+                result.onSuccess { borrowabilityData = it }
+                    .onFailure { borrowabilityError = it.message ?: "بررسی بازارهای وام ناموفق بود." }
+                borrowabilityLoading = false
+            }
         }
     }
 
@@ -354,6 +380,9 @@ private fun BullxApp() {
                     )
                     Page.FINANCE -> FinanceScreen(
                         chain = loanChain, loanData = loanData, loanLoading = loanLoading, loanError = loanError, walletSaving = walletSaving,
+                        borrowTokenInput = borrowTokenInput, borrowabilityData = borrowabilityData,
+                        borrowabilityLoading = borrowabilityLoading, borrowabilityError = borrowabilityError,
+                        onBorrowToken = { borrowTokenInput = it }, onCheckBorrowability = refreshBorrowability,
                         selectedAsset = selectedLoanAsset, loanUsdTarget = loanUsdTarget,
                         walletKeyInput = walletKeyInput, walletAddress = walletAddress,
                         gasBalance = gasBalance, gasBalanceError = gasBalanceError, gasBalanceLoading = gasBalanceLoading,
@@ -649,6 +678,12 @@ private fun FinanceScreen(
     loanData: JSONObject?,
     loanLoading: Boolean,
     loanError: String?,
+    borrowTokenInput: String,
+    borrowabilityData: JSONObject?,
+    borrowabilityLoading: Boolean,
+    borrowabilityError: String?,
+    onBorrowToken: (String) -> Unit,
+    onCheckBorrowability: () -> Unit,
     walletSaving: Boolean,
     selectedAsset: String,
     loanUsdTarget: String,
@@ -722,6 +757,68 @@ private fun FinanceScreen(
         if (rows.isEmpty() && loanData != null) {
             EmptyState("دارایی قابل وام پیدا نشد", "در این لحظه دارایی فعال و واجد شرایط با حداقل ۱۰۰ دلار در بازار انتخابی پیدا نشد.")
         }
+        Divider(color = Color(0xFF293C4F))
+        SectionTitle("بررسی ارز در چند پروتکل", "Aave V3 · Morpho Blue · Euler V2 · Compound III")
+        OutlinedTextField(
+            value = borrowTokenInput,
+            onValueChange = onBorrowToken,
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            label = { Text("نماد یا آدرس قرارداد ارز") },
+            placeholder = { Text("مثلاً USDC یا 0x…") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii)
+        )
+        Button(onClick = onCheckBorrowability, modifier = Modifier.fillMaxWidth(), enabled = !borrowabilityLoading && borrowTokenInput.isNotBlank(), colors = ButtonDefaults.buttonColors(containerColor = Mint)) {
+            if (borrowabilityLoading) CircularProgressIndicator(Modifier.size(16.dp), color = Night, strokeWidth = 2.dp)
+            else Icon(Icons.Filled.Search, contentDescription = null, tint = Night)
+            Spacer(Modifier.width(8.dp))
+            Text("بررسی قابلیت وام و وثیقه", color = Night, fontWeight = FontWeight.Bold)
+        }
+        if (borrowabilityError != null) InfoBanner(borrowabilityError, Warn)
+        val providers = borrowabilityData?.optJSONArray("providers")
+        if (providers != null) {
+            val summary = borrowabilityData?.optJSONObject("summary")
+            Text("ارز: ${borrowabilityData?.optJSONObject("token")?.optString("symbol").orEmpty()} · شبکه: ${borrowabilityData?.optString("chain")?.uppercase(Locale.ROOT).orEmpty()}", color = Mint, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            Text("قابل وام در: ${summary?.optJSONArray("borrowableOn")?.let { arr -> (0 until arr.length()).joinToString(", ") { arr.optString(it) } } ?: "هیچ بازار تأییدشده‌ای پیدا نشد"}", color = TextMuted, fontSize = 10.sp)
+            for (providerIndex in 0 until providers.length()) {
+                val provider = providers.optJSONObject(providerIndex) ?: continue
+                val protocol = provider.optString("protocol", "Protocol")
+                val canBorrow = provider.optBoolean("borrowable")
+                val collateral = provider.optBoolean("collateralEligible")
+                val flash = provider.optBoolean("flashLoan")
+                val status = provider.optString("status", "UNKNOWN")
+                Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(15.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(protocol, color = TextMain, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                            Text(when { canBorrow -> "قابل وام"; collateral -> "فقط وثیقه"; status == "NOT_DEPLOYED_ON_CHAIN" -> "در این شبکه فعال نیست"; else -> status }, color = if (canBorrow || collateral) Good else Warn, fontSize = 10.sp)
+                        }
+                        Text("وام: ${if (canBorrow) "بله" else "خیر/تأییدنشده"}   ·   وثیقه: ${if (collateral) "بله" else "خیر/تأییدنشده"}   ·   Flash Loan: ${if (flash) "بله" else "خیر"}", color = TextMuted, fontSize = 10.sp)
+                        val aaveAsset = provider.optJSONObject("asset")
+                        if (aaveAsset != null) {
+                            Text("نقدینگی: ${aaveAsset.optString("availableLiquidity")} ${aaveAsset.optString("symbol")} · سقف تقریبی: ${aaveAsset.optString("maxLoanUsd")}", color = Mint, fontSize = 10.sp)
+                            Text("کارمزد Flash Loan: ${aaveAsset.optString("feePercent")}%", color = TextMuted, fontSize = 9.sp)
+                        }
+                        val base = provider.optJSONObject("borrowAsset")
+                        if (base != null) Text("دارایی قابل وام Compound: ${base.optString("symbol")} · نقدینگی: ${provider.optString("availableLiquidity")}", color = Mint, fontSize = 10.sp)
+                        val markets = provider.optJSONArray("loanMarkets") ?: provider.optJSONArray("markets")
+                        if (markets != null) for (marketIndex in 0 until minOf(markets.length(), 3)) {
+                            val market = markets.optJSONObject(marketIndex) ?: continue
+                            val label = market.optString("loanSymbol", market.optString("symbol", market.optString("vaultName", "Market")))
+                            val liquidity = market.optString("marketLiquidity", market.optString("availableLiquidity", "—"))
+                            Text("بازار: $label · نقدینگی: $liquidity · LTV: ${market.optString("lltvPercent", "—")}%", color = TextMuted, fontSize = 9.sp)
+                        }
+                        val collateralMarkets = provider.optJSONArray("collateralMarkets")
+                        if (collateralMarkets != null && collateralMarkets.length() > 0) {
+                            Text("در Morpho به‌عنوان وثیقه در ${collateralMarkets.length()} بازار پیدا شد.", color = Mint, fontSize = 9.sp)
+                        }
+                        if (provider.optString("error").isNotBlank()) Text(provider.optString("error"), color = Warn, fontSize = 9.sp)
+                    }
+                }
+            }
+            Text("این گزارش فقط بازارهای پیکربندی‌شده و دادهٔ شاخص‌گذارهای پروتکل را پوشش می‌دهد؛ قابلیت وام برای هر توکن در همهٔ شبکه‌ها تضمین نمی‌شود.", color = Warn, fontSize = 9.sp)
+        }
+
         rows.forEach { item ->
             val symbol = item.optString("symbol")
             val eligible = item.optBoolean("eligible")
