@@ -1132,7 +1132,7 @@ private fun FinanceScreen(
                         if (providerAssets.length() == 0) {
                             Text(AppLanguage.t("در این شبکه دارایی با موجودی مثبت از این منبع شناسایی نشد."), color = TextMuted, fontSize = 10.sp)
                         } else {
-                            for (assetIndex in 0 until minOf(providerAssets.length(), 40)) {
+                            for (assetIndex in 0 until providerAssets.length()) {
                                 val asset = providerAssets.optJSONObject(assetIndex) ?: continue
                                 val symbol = asset.optString("symbol", "UNKNOWN")
                                 val amount = asset.optString("availableLiquidity", asset.optString("maxLoanAmount", "—"))
@@ -1150,6 +1150,7 @@ private fun FinanceScreen(
                                 if (assetIndex < minOf(providerAssets.length(), 40) - 1) Divider(color = Color(0xFF293C4F))
                             }
                         }
+                        if (provider.optBoolean("truncated")) Text(AppLanguage.t("فهرست این منبع به سقف نتایج فعلی رسیده و ممکن است دارایی‌های بیشتری وجود داشته باشد."), color = Warn, fontSize = 8.sp)
                         if (provider.optString("feeNote").isNotBlank()) Text(provider.optString("feeNote"), color = TextMuted, fontSize = 8.sp)
                         if (provider.optString("note").isNotBlank()) Text(provider.optString("note"), color = TextMuted, fontSize = 8.sp, lineHeight = 12.sp)
                         if (provider.optString("error").isNotBlank()) Text(provider.optString("error"), color = Warn, fontSize = 9.sp)
