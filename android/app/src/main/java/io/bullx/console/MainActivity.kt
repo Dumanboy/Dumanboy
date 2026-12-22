@@ -1163,6 +1163,44 @@ private fun SettingsScreen(
                 Text(AppLanguage.t("اشتراک ماهانه: ۱۰۰ دلار آمریکا · ۳۰ روز · هر مجوز فقط برای یک دستگاه"), color = Mint, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                 Text(AppLanguage.purchaseMessage(deviceId), color = TextMuted, fontSize = 10.sp)
                 OutlinedButton(onClick = onRequestActivation, modifier = Modifier.fillMaxWidth()) { Text(AppLanguage.t("خرید و دریافت کد از تلگرام @teltel")) }
+                Divider(color = Color(0xFF293C4F))
+                Text(AppLanguage.t("روش دوم: پرداخت مستقیم ۱۰۰ USDT روی شبکه TRON (TRC20)"), color = Mint, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Text(AppLanguage.t("فقط USDT رسمی TRC20 در شبکه TRON ارسال کن؛ انتقال روی شبکه یا توکن دیگری قابل فعال‌سازی نیست."), color = TextMuted, fontSize = 10.sp)
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    Text("TTSUzPQ5z17KPk9pPHrWUHFu4cJTo62W1m", color = TextMain, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                }
+                OutlinedButton(onClick = onCopyPaymentWallet, modifier = Modifier.fillMaxWidth()) {
+                    Text(AppLanguage.t("کپی آدرس کیف پول TRON"))
+                }
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    OutlinedTextField(
+                        value = paymentTxHash,
+                        onValueChange = onPaymentTxHash,
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        maxLines = 1,
+                        placeholder = { Text("64-character TRON transaction ID") },
+                        label = { Text(AppLanguage.t("هش تراکنش (TXID)")) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, autoCorrect = false)
+                    )
+                }
+                Text(AppLanguage.t("پس از ارسال ۱۰۰ USDT، TXID را از کیف پول کپی کن. سیستم رسید نهایی بلاکچین را بررسی می‌کند؛ تأیید اولیه کافی نیست."), color = TextMuted, fontSize = 10.sp)
+                Button(
+                    onClick = onVerifyPayment,
+                    enabled = paymentTxHash.length == 64 && !paymentVerifying,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = Mint)
+                ) {
+                    if (paymentVerifying) CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Night, strokeWidth = 2.dp)
+                    else Text(AppLanguage.t("تأیید خودکار پرداخت و فعال‌سازی"))
+                }
+                OutlinedButton(
+                    onClick = onSendPaymentHashToTelegram,
+                    enabled = paymentTxHash.length == 64,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(AppLanguage.t("ارسال هش تراکنش به تلگرام @teltel"))
+                }
                 Button(onClick = onSave, enabled = codeInput.isNotBlank(), modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Mint)) {
                     Text(AppLanguage.t("فعال‌سازی کد"), color = Night, fontWeight = FontWeight.Bold)
                 }
