@@ -4,8 +4,8 @@ A native multilingual Android companion for the BULLX multichain read-only monit
 
 ## Android app
 
-- Application ID: `io.bullx.console.v17` (side-by-side install; the older package is preserved)
-- Version: `1.7.0` (versionCode 14)
+- Application ID: `io.bullx.console.v18` (side-by-side install; the older package is preserved)
+- Version: `1.8.0` (versionCode 15)
 - Minimum Android version: Android 8.0 / API 26
 - Compile SDK: Android 37.1 (minor API 1); target SDK: Android 36
 - UI: Kotlin + Jetpack Compose
@@ -32,7 +32,7 @@ The same files are attached to a public GitHub Release after a successful build 
 2. Bind Workers AI as `AI` and the D1 database `bullx-license-store` as `DB`; store the SHA-256 hash of the operator-only bearer key in the private D1 `admin_access` table. The plaintext admin key is not a Worker binding or public file.
 3. Buyers contact [@teltel on Telegram](https://t.me/teltel), agree payment with the operator at the fixed monthly price of **100 USDT on TRON (TRC20) for 30 days per device**, then receive a personal `BX1_...` activation code.
 4. Enter the code in Settings. The server validates it and binds it to the installation's device ID; codes can expire, be revoked, and be reset by the operator.
-5. The one-time activation code is redeemed once, then retained encrypted locally with Android Keystore for subsequent API calls on that same device. The admin credential and database are never included in the APK.
+5. Buyers may either enter a one-time `BX1_...` code or pay exactly 100 USDT to the fixed TRON-TRC20 wallet, submit the TXID for automatic solidified-receipt verification, and receive a device-bound 30-day code. TXIDs are unique and cannot be reused. Codes are retained encrypted locally with Android Keystore. The admin credential and database are never included in the APK.
 6. To analyze scanner output, import a JSON report produced by the BULLX Node scanner.
 
 ## Security and capability boundaries
@@ -67,3 +67,13 @@ The Android app reads health and service status and can send a limited report su
 - Results are read-only capability and liquidity indicators. They do not prove a specific wallet can borrow: collateral value, LTV, health factor, user-level restrictions, caps, oracle status, fees, gas and transaction simulation still apply.
 
 - The Morpho collateral flag means a listed market has a positive LLTV; it does not mean the user's position is liquid or that the market has enough immediately available loan liquidity. Morpho loan liquidity and reallocatable liquidity are reported separately.
+
+
+### TRON USDT payment
+
+- Network: TRON mainnet, TRC20 only.
+- Asset: official USDT contract `TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t` (6 decimals).
+- Receiver: `TTSUzPQ5z17KPk9pPHrWUHFu4cJTo62W1m`.
+- Amount: exactly 100 USDT for 30 days on one device.
+- The API checks the solidified TRON receipt, transfer event contract, recipient, amount and execution status. Each transaction hash can activate only one license.
+- If automatic verification is unavailable or still pending, send the TXID and device ID to `@teltel` for manual assistance. Wait for the app's success message before assuming activation.
