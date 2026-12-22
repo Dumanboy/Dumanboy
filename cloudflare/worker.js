@@ -25,7 +25,7 @@ function pct(n,d){const x=n*1000000n/d,s=x<0n?'-':'',a=x<0n?-x:x;return s+(a/100
 function hex(bytes){return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('')}
 async function sha256Hex(value){return hex(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))))}
 function equalSecret(a,b){const x=new TextEncoder().encode(a),y=new TextEncoder().encode(b);if(x.length!==y.length)return false;let mismatch=0;for(let i=0;i<x.length;i++)mismatch|=x[i]^y[i];return mismatch===0}
-async function adminAuthorized(req,env){if(!env.DB)return false;const auth=req.headers.get('authorization')||'';const provided=auth.startsWith('Bearer ')?auth.slice(7):'';if(!/^[a-f0-9]{64}$/i.test(provided))return false;const hash=await sha256Hex(provided);const row=await env.DB.prepare(\"SELECT secret_hash FROM admin_access WHERE id='primary' LIMIT 1\").first();return Boolean(row&&equalSecret(hash,row.secret_hash))}
+async function adminAuthorized(req,env){if(!env.DB)return false;const auth=req.headers.get('authorization')||'';const provided=auth.startsWith('Bearer ')?auth.slice(7):'';if(!/^[a-f0-9]{64}$/i.test(provided))return false;const hash=await sha256Hex(provided);const row=await env.DB.prepare("SELECT secret_hash FROM admin_access WHERE id='primary' LIMIT 1").first();return Boolean(row&&equalSecret(hash,row.secret_hash))}
 function randomLicense(){const bytes=crypto.getRandomValues(new Uint8Array(32));return 'BX1_'+btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 async function authorizeLicense(req,env){
  if(!env.DB)return{ok:false,status:503,error:'License database is unavailable'};
