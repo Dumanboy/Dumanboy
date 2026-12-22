@@ -233,9 +233,15 @@ object TradeExecutionEngine {
         }
         require(balanceOf(net, quote.tokenIn, owner) >= quote.amountInRaw) { "موجودی توکن مبدأ برای این معامله کافی نیست." }
 
-        val allowance = allowance(net, quote.tokenIn, owner, net.router)
+        val currentAllowance = allowance(net, quote.tokenIn, owner, net.router)
         var approvalHash: String? = null
-        if (allowance < quote.amountInRaw) {
+        if (currentAllowance != quote.amountInRaw) {
+            // ERC-20 tokens such as USDT may require setting an existing allowance to zero first.
+            if (currentAllowance > BigInteger.ZERO) {
+                val resetData = "0x095ea7b3" + wordAddress(net.router) + word(BigInteger.ZERO)
+                simulate(net, quote.tokenIn, owner, resetData)
+                approvalHash = submitAndWait(net, credentials, owner, quote.tokenIn, resetData)
+            }
             val approveData = "0x095ea7b3" + wordAddress(net.router) + word(quote.amountInRaw)
             simulate(net, quote.tokenIn, owner, approveData)
             approvalHash = submitAndWait(net, credentials, owner, quote.tokenIn, approveData)
