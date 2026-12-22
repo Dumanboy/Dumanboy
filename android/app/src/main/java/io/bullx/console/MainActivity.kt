@@ -155,6 +155,7 @@ private enum class Page(val title: String) {
 @Composable
 private fun BullxApp() {
     val context = LocalContext.current
+    var selectedLanguage by remember { mutableStateOf(AppLanguage.initialize(context)) }
     val scope = rememberCoroutineScope()
     val deviceId = remember { SecurePrefs.deviceId(context) }
     var page by remember { mutableStateOf(Page.HOME) }
@@ -303,7 +304,7 @@ private fun BullxApp() {
         }
     }
 
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+    CompositionLocalProvider(LocalLayoutDirection provides if (selectedLanguage == "fa") LayoutDirection.Rtl else LayoutDirection.Ltr) {
         Scaffold(
             containerColor = Night,
             topBar = {
@@ -337,8 +338,8 @@ private fun BullxApp() {
                         NavigationBarItem(
                             selected = page == item,
                             onClick = { page = item },
-                            icon = { Icon(icon, contentDescription = item.title) },
-                            label = { Text(item.title, fontSize = 10.sp) },
+                            icon = { Icon(icon, contentDescription = AppLanguage.t(item.title)) },
+                            label = { Text(AppLanguage.t(item.title), fontSize = 10.sp) },
                             alwaysShowLabel = true
                         )
                     }
@@ -460,6 +461,7 @@ private fun BullxApp() {
                         codeLength = accessCode.length,
                         codeInput = draftCode,
                         deviceId = deviceId,
+                        language = selectedLanguage,
                         onUrl = { draftUrl = it },
                         onCode = { draftCode = it },
                         onSave = {
