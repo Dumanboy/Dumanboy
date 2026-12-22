@@ -1419,7 +1419,7 @@ private fun SettingsScreen(
             }
         }
         InfoBanner(AppLanguage.t("آدرس پیش‌فرض سرور ابری BULLX تنظیم شده است. APIهای /api/health، /api/status، /api/scan-options، /api/scan و /api/ai روی HTTPS در دسترس‌اند."), TextMuted)
-        InfoBanner(AppLanguage.t("کلید خصوصی اختیاری کیف پول با Android Keystore فقط روی دستگاه رمزگذاری می‌شود و به سرور ارسال نمی‌شود. عبارت بازیابی را وارد نکن. در این نسخه معامله، Flash Loan یا امضای تراکنش اجرا نمی‌شود."), Warn)
+        InfoBanner(AppLanguage.t("کلید خصوصی اختیاری کیف پول با Android Keystore فقط روی دستگاه رمزگذاری می‌شود و برای امضای معاملات Spot فقط پس از تأیید تو استفاده می‌شود؛ هرگز به سرور ارسال نمی‌شود. عبارت بازیابی را وارد نکن. اجرای خودکار Flash Loan/آربیتراژ تا استقرار قرارداد Executor ممیزی‌شده فعال نیست."), Warn)
     }
 }
 
