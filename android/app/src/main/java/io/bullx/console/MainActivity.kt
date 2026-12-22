@@ -9,6 +9,9 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,6 +31,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.Description
@@ -144,7 +148,7 @@ private fun BullxTheme(content: @Composable () -> Unit) {
 }
 
 private enum class Page(val title: String) {
-    HOME("داشبورد"), NETWORKS("شبکه‌ها"), SCAN("اسکن"), REPORTS("گزارش‌ها"), AI("دستیار AI"), SETTINGS("تنظیمات")
+    HOME("داشبورد"), NETWORKS("شبکه‌ها"), SCAN("اسکن"), FINANCE("وام و کیف پول"), REPORTS("گزارش‌ها"), AI("دستیار AI"), SETTINGS("تنظیمات")
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -169,6 +173,17 @@ private fun BullxApp() {
     var scanTokenOut by remember { mutableStateOf("USDC") }
     var scanAmount by remember { mutableStateOf("100") }
     var scanning by remember { mutableStateOf(false) }
+    var loanData by remember { mutableStateOf<JSONObject?>(null) }
+    var loanLoading by remember { mutableStateOf(false) }
+    var loanError by remember { mutableStateOf<String?>(null) }
+    var selectedLoanAsset by remember { mutableStateOf("") }
+    var loanUsdTarget by remember { mutableStateOf("100") }
+    var walletKeyInput by remember { mutableStateOf("") }
+    var walletAddress by remember { mutableStateOf("") }
+    var walletSaving by remember { mutableStateOf(false) }
+    var gasBalance by remember { mutableStateOf<String?>(null) }
+    var gasBalanceError by remember { mutableStateOf<String?>(null) }
+    var gasBalanceLoading by remember { mutableStateOf(false) }
     val messages = remember { mutableStateListOf<ChatMessage>() }
     var chatInput by remember { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
@@ -211,6 +226,43 @@ private fun BullxApp() {
         }
     }
 
+    LaunchedEffect(Unit) {
+        val storedKey = withContext(Dispatchers.IO) { SecurePrefs.walletPrivateKey(context) }
+        if (storedKey.isNotBlank()) {
+            runCatching { LocalWallet.address(storedKey) }.onSuccess { walletAddress = it }
+        }
+    }
+
+    val refreshFinance: () -> Unit = {
+        if (!loanLoading) scope.launch {
+            loanLoading = true
+            loanError = null
+            gasBalanceError = null
+            val capacity = withContext(Dispatchers.IO) { runCatching { BullxApi.fetchFlashLoanLiquidity(serverUrl, loanChain) } }
+            capacity.onSuccess { data ->
+                loanData = data
+                val assets = data.optJSONArray("assets")
+                if (assets != null && (selectedLoanAsset.isBlank() || (0 until assets.length()).none { assets.optJSONObject(it)?.optString("symbol") == selectedLoanAsset })) {
+                    selectedLoanAsset = (0 until assets.length()).mapNotNull { assets.optJSONObject(it) }.firstOrNull { it.optBoolean("eligible") }?.optString("symbol").orEmpty()
+                }
+            }.onFailure { loanError = it.message ?: "دریافت ظرفیت وام ناموفق بود."; loanData = null }
+            if (walletAddress.isNotBlank()) {
+                gasBalanceLoading = true
+                val balance = withContext(Dispatchers.IO) { runCatching { BullxApi.fetchNativeBalance(loanChain, walletAddress) } }
+                balance.onSuccess { gasBalance = it }.onFailure { gasBalanceError = it.message ?: "موجودی گس دریافت نشد."; gasBalance = null }
+                gasBalanceLoading = false
+            } else {
+                gasBalance = null
+                gasBalanceError = null
+            }
+            loanLoading = false
+        }
+    }
+
+    LaunchedEffect(page, serverUrl, loanChain, walletAddress) {
+        if (page == Page.FINANCE) refreshFinance()
+    }
+
     LaunchedEffect(serverUrl, accessCode) {
         refresh()
         if (serverUrl.isNotBlank() && accessCode.length >= 24) {
@@ -231,7 +283,7 @@ private fun BullxApp() {
                     title = {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text("BULLX", fontWeight = FontWeight.Black, letterSpacing = 2.sp, color = TextMain)
-                            Text("MULTICHAIN CONSOLE · 1.3.1", fontSize = 9.sp, color = TextMuted, letterSpacing = 1.2.sp)
+                            Text("MULTICHAIN CONSOLE · 1.4.0", fontSize = 9.sp, color = TextMuted, letterSpacing = 1.2.sp)
                         }
                     },
                     actions = {
@@ -249,6 +301,7 @@ private fun BullxApp() {
                             Page.HOME -> Icons.Filled.Dashboard
                             Page.NETWORKS -> Icons.Filled.Lan
                             Page.SCAN -> Icons.Filled.Search
+                            Page.FINANCE -> Icons.Filled.AccountBalanceWallet
                             Page.REPORTS -> Icons.Filled.Description
                             Page.AI -> Icons.Filled.SmartToy
                             Page.SETTINGS -> Icons.Filled.Settings
@@ -295,6 +348,41 @@ private fun BullxApp() {
                                 } catch (error: Exception) { scanResult = JSONObject().put("error", error.message ?: "اسکن ناموفق بود") }
                                 finally { scanning = false }
                             }
+                        }
+                    )
+                    Page.FINANCE -> FinanceScreen(
+                        chain = loanChain, loanData = loanData, loanLoading = loanLoading, loanError = loanError,
+                        selectedAsset = selectedLoanAsset, loanUsdTarget = loanUsdTarget,
+                        walletKeyInput = walletKeyInput, walletAddress = walletAddress,
+                        gasBalance = gasBalance, gasBalanceError = gasBalanceError, gasBalanceLoading = gasBalanceLoading,
+                        onChain = { loanChain = it }, onSelectAsset = { selectedLoanAsset = it },
+                        onLoanUsd = { loanUsdTarget = it }, onRefresh = refreshFinance,
+                        onWalletKey = { walletKeyInput = it },
+                        onSaveWallet = {
+                            if (!walletSaving) scope.launch {
+                                walletSaving = true
+                                val result = withContext(Dispatchers.IO) {
+                                    runCatching {
+                                        val clean = LocalWallet.normalizePrivateKey(walletKeyInput)
+                                        val address = LocalWallet.address(clean)
+                                        SecurePrefs.saveWalletPrivateKey(context, clean)
+                                        address
+                                    }
+                                }
+                                result.onSuccess { address ->
+                                    walletAddress = address
+                                    walletKeyInput = ""
+                                    toastText = "کیف پول روی همین گوشی به‌صورت رمزنگاری‌شده ذخیره شد."
+                                }.onFailure { toastText = it.message ?: "ذخیره کیف پول ناموفق بود." }
+                                walletSaving = false
+                            }
+                        },
+                        onClearWallet = {
+                            SecurePrefs.clearWalletPrivateKey(context)
+                            walletAddress = ""
+                            gasBalance = null
+                            walletKeyInput = ""
+                            toastText = "کلید خصوصی از حافظهٔ رمزنگاری‌شدهٔ اپ پاک شد."
                         }
                     )
                     Page.REPORTS -> ReportsScreen(report, onImport = { reportPicker.launch(arrayOf("application/json", "text/json", "text/plain")) }, onAnalyze = { page = Page.AI })
@@ -530,6 +618,183 @@ private fun ScanScreen(
             }
         }
         InfoBanner("مقادیر فقط از فهرست مجاز سرور پذیرفته می‌شوند. Quote ناخالص، تضمین سود نیست و معاملات، Flash Loan یا امضای کیف پول در این نسخه فعال نیست.", Warn)
+    }
+}
+
+
+@Composable
+private fun FinanceScreen(
+    chain: String,
+    loanData: JSONObject?,
+    loanLoading: Boolean,
+    loanError: String?,
+    selectedAsset: String,
+    loanUsdTarget: String,
+    walletKeyInput: String,
+    walletAddress: String,
+    gasBalance: String?,
+    gasBalanceError: String?,
+    gasBalanceLoading: Boolean,
+    onChain: (String) -> Unit,
+    onSelectAsset: (String) -> Unit,
+    onLoanUsd: (String) -> Unit,
+    onRefresh: () -> Unit,
+    onWalletKey: (String) -> Unit,
+    onSaveWallet: () -> Unit,
+    onClearWallet: () -> Unit
+) {
+    val networkKeys = listOf("bsc", "ethereum", "polygon", "arbitrum", "optimism", "base")
+    val assets = loanData?.optJSONArray("assets")
+    val rows = buildList {
+        if (assets != null) for (index in 0 until assets.length()) {
+            val item = assets.optJSONObject(index) ?: continue
+            add(item)
+        }
+    }
+    val selected = rows.firstOrNull { it.optString("symbol") == selectedAsset }
+        ?: rows.firstOrNull { it.optBoolean("eligible") }
+    val usd = loanUsdTarget.trim().toBigDecimalOrNull()
+    val maxUsd = selected?.optString("maxLoanUsd")?.toBigDecimalOrNull()
+    val price = selected?.optString("priceUsd")?.toBigDecimalOrNull()
+    val decimals = selected?.optInt("decimals", 18)?.coerceIn(0, 36) ?: 18
+    val isLoanRangeValid = usd != null && usd >= java.math.BigDecimal("100") && maxUsd != null && usd <= maxUsd
+    val estimatedTokenAmount = if (isLoanRangeValid && price != null && price > java.math.BigDecimal.ZERO) {
+        runCatching { usd!!.divide(price, decimals, java.math.RoundingMode.DOWN).stripTrailingZeros().toPlainString() }.getOrNull()
+    } else null
+
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        SectionTitle("وام فلش و کیف پول", "ظرفیت زنده Aave V3 · کلید خصوصی فقط روی دستگاه")
+        Text("شبکهٔ بازار و موجودی گس", color = TextMain, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            networkKeys.forEach { key ->
+                if (key == chain) {
+                    Button(onClick = { onChain(key) }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 7.dp), colors = ButtonDefaults.buttonColors(containerColor = Mint)) {
+                        Text(key.uppercase(Locale.ROOT), color = Night, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    }
+                } else {
+                    TextButton(onClick = { onChain(key) }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 7.dp)) {
+                        Text(key.uppercase(Locale.ROOT), color = TextMuted, fontSize = 10.sp)
+                    }
+                }
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("ظرفیت فلش‌لون در Aave V3", color = TextMain, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Text("حداقل ۱۰۰ دلار تا موجودی لحظه‌ای هر دارایی", color = TextMuted, fontSize = 10.sp)
+            }
+            IconButton(onClick = onRefresh, enabled = !loanLoading) {
+                if (loanLoading) CircularProgressIndicator(Modifier.size(19.dp), strokeWidth = 2.dp, color = Mint)
+                else Icon(Icons.Filled.Refresh, contentDescription = "به‌روزرسانی ظرفیت", tint = Mint)
+            }
+        }
+        if (loanError != null) InfoBanner(loanError, Warn)
+        if (loanData == null && loanLoading) {
+            Box(Modifier.fillMaxWidth().padding(20.dp), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(color = Mint)
+            }
+        }
+        if (rows.isEmpty() && loanData != null) {
+            EmptyState("دارایی قابل وام پیدا نشد", "در این لحظه دارایی فعال و واجد شرایط با حداقل ۱۰۰ دلار در بازار انتخابی پیدا نشد.")
+        }
+        rows.forEach { item ->
+            val symbol = item.optString("symbol")
+            val eligible = item.optBoolean("eligible")
+            Card(
+                onClick = { if (eligible) onSelectAsset(symbol) },
+                colors = CardDefaults.cardColors(containerColor = if (symbol == selected?.optString("symbol")) Color(0xFF173B3D) else Panel),
+                border = BorderStroke(1.dp, if (symbol == selected?.optString("symbol")) Mint.copy(alpha = 0.65f) else Color(0xFF293C4F)),
+                shape = RoundedCornerShape(15.dp)
+            ) {
+                Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(symbol, color = TextMain, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        Text("موجودی قابل وام: ${item.optString("availableLiquidity")} $symbol", color = TextMuted, fontSize = 10.sp)
+                        Text("سقف تقریبی: ${item.optString("maxLoanUsd")}", color = Mint, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    }
+                    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(if (eligible) "قابل وام" else item.optString("status"), color = if (eligible) Good else Warn, fontSize = 9.sp)
+                        Text("کارمزد ${item.optString("feePercent")}% ", color = TextMuted, fontSize = 9.sp)
+                    }
+                }
+            }
+        }
+        if (selected != null) {
+            Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
+                Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("برنامه‌ریزی مبلغ وام · ${selected.optString("symbol")}", color = Mint, fontWeight = FontWeight.Bold)
+                    OutlinedTextField(
+                        value = loanUsdTarget,
+                        onValueChange = { onLoanUsd(it.filter { c -> c.isDigit() || c == '.' }.take(18)) },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        label = { Text("مبلغ موردنظر به دلار آمریکا") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+                    )
+                    Text("محدوده مجاز: $100 تا ${selected.optString("maxLoanUsd")}", color = TextMuted, fontSize = 10.sp)
+                    if (estimatedTokenAmount != null) {
+                        Text("مقدار تقریبی: $estimatedTokenAmount ${selected.optString("symbol")}", color = Mint, fontWeight = FontWeight.Bold)
+                    } else if (usd != null) {
+                        Text("مبلغ باید حداقل ۱۰۰ دلار و حداکثر برابر ظرفیت فعلی استخر باشد.", color = Warn, fontSize = 10.sp)
+                    }
+                    Text("حداقل توکن برای ۱۰۰ دلار: ${selected.optString("minLoanAmount")} ${selected.optString("symbol")}", color = TextMuted, fontSize = 10.sp)
+                    Text("کارمزد اعلام‌شدهٔ Aave: ${selected.optString("feePercent")}% · پیش از گس و هزینه‌های دیگر", color = TextMuted, fontSize = 10.sp)
+                    Text("این محاسبه فقط پیش‌نمایش است. رزرو یا دریافت وام انجام نمی‌شود و ظرفیت هنگام تراکنش ممکن است تغییر کند.", color = Warn, fontSize = 10.sp)
+                }
+            }
+        }
+        val block = loanData?.optLong("blockNumber") ?: 0L
+        if (block > 0) Text("بلاک مبنای خواندن ظرفیت: $block · ${loanData.optString("observedAt")}", color = TextMuted, fontSize = 9.sp)
+
+        Divider(color = Color(0xFF293C4F))
+        SectionTitle("کیف پول پرداخت گس و دریافت سود", "کلید در گوشی می‌ماند؛ هیچ‌وقت به سرور ارسال نمی‌شود")
+        Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
+            Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (walletAddress.isBlank()) {
+                    OutlinedTextField(
+                        value = walletKeyInput,
+                        onValueChange = onWalletKey,
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        label = { Text("کلید خصوصی EVM") },
+                        placeholder = { Text("۶۴ رقم هگزادسیمال؛ با یا بدون 0x") }
+                    )
+                    Button(onClick = onSaveWallet, modifier = Modifier.fillMaxWidth(), enabled = walletKeyInput.isNotBlank(), colors = ButtonDefaults.buttonColors(containerColor = Mint)) {
+                        if (walletSaving) CircularProgressIndicator(Modifier.size(16.dp), color = Night, strokeWidth = 2.dp)
+                        else Icon(Icons.Filled.Security, contentDescription = null, tint = Night)
+                        Spacer(Modifier.width(8.dp))
+                        Text("ذخیره امن کیف پول", color = Night, fontWeight = FontWeight.Bold)
+                    }
+                } else {
+                    Text("کیف پول متصل روی دستگاه", color = Good, fontWeight = FontWeight.Bold)
+                    Text(walletAddress, color = TextMain, fontSize = 11.sp)
+                    Text("همین آدرس برای دریافت سود در تنظیمات محلی آماده است.", color = TextMuted, fontSize = 10.sp)
+                    Divider(color = Color(0xFF293C4F))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("موجودی گس در ${chain.uppercase(Locale.ROOT)}", color = TextMuted, fontSize = 10.sp)
+                            Text(gasBalance?.let { "$it ${when(chain){"bsc"->"BNB";"polygon"->"POL";else->"ETH"}}" } ?: if (gasBalanceLoading) "در حال بررسی…" else "—", color = Mint, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                        }
+                        if (gasBalanceLoading) CircularProgressIndicator(Modifier.size(18.dp), color = Mint, strokeWidth = 2.dp)
+                    }
+                    if (gasBalanceError != null) Text(gasBalanceError, color = Warn, fontSize = 10.sp)
+                    OutlinedButton(onClick = onClearWallet, modifier = Modifier.fillMaxWidth()) { Text("حذف کیف پول از این دستگاه") }
+                }
+            }
+        }
+        InfoBanner(
+            "امنیت: کلید خصوصی با AES/GCM و Android Keystore فقط در حافظهٔ خصوصی همین اپ رمزنگاری می‌شود. از کیف پول تازه و کم‌موجودی استفاده کن؛ کلید اصلی یا عبارت بازیابی کیف پول شخصی‌ات را وارد نکن.",
+            Warn
+        )
+        InfoBanner(
+            "محدودیت فعلی: ظرفیت وام و موجودی گس واقعی خوانده می‌شوند و آدرس دریافت سود از کیف پول استخراج می‌شود؛ اما قرارداد اختصاصی Flash Loan Receiver هنوز پیاده‌سازی، ممیزی و روی شبکه‌ها مستقر نشده است. بنابراین این نسخه هنوز وام نمی‌گیرد، تراکنش امضا نمی‌کند و سودی منتقل نمی‌کند.",
+            TextMuted
+        )
     }
 }
 
