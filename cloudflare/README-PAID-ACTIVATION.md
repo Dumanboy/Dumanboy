@@ -1,6 +1,6 @@
 # BULLX Paid Activation (Cloudflare Worker)
 
-The public Android app never contains a shared API secret. Every buyer receives a unique activation code from the operator after paying the fixed monthly price of **100 USD for 30 days** through the payment method agreed with [@teltel](https://t.me/teltel).
+The public Android app never contains a shared API secret. Every buyer receives a unique activation code from the operator after paying the fixed monthly price of **100 USDT on TRON (TRC20) for 30 days** through the payment method agreed with [@teltel](https://t.me/teltel).
 
 ## Bindings and secrets
 
@@ -40,3 +40,15 @@ All admin routes require `Authorization: Bearer <BULLX_ADMIN_SECRET>`.
 5. The Android app keeps the license encrypted using Android Keystore AES/GCM.
 
 No payment provider or automated payment verification is integrated in this version. Device ID is a pseudonymous installation identifier, not a wallet key. User wallet private keys must never be sent to Telegram or the Worker.
+
+
+## Automatic TRON USDT payment
+
+- Network: TRON mainnet, TRC20.
+- Token contract: `TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t` (official Tether TRC20 USDT).
+- Exact amount: `100000000` base units = 100 USDT (6 token decimals).
+- Recipient: `TTSUzPQ5z17KPk9pPHrWUHFu4cJTo62W1m`.
+- Endpoint: `POST /api/payments/verify`, header `x-bullx-device-id`, JSON `{\"transactionId\":\"<64-hex-txid>\"}`.
+- The Worker checks `GET /v1/transactions/{txid}/events?only_confirmed=true` and `POST /walletsolidity/gettransactioninfobyid`; only a matching solidified successful transfer is accepted.
+- Transaction IDs are unique in D1. A transaction cannot issue licenses for multiple devices. The generated activation key is encrypted with `BULLX_PAYMENT_ENCRYPTION_KEY` at rest so same-device retries can recover the same code.
+- Payment confirmations are not inferred from screenshots or Telegram messages. Only TRON chain data can issue the license automatically.
