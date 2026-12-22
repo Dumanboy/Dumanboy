@@ -316,7 +316,7 @@ private fun BullxApp() {
                     title = {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text("BULLX", fontWeight = FontWeight.Black, letterSpacing = 2.sp, color = TextMain)
-                            Text("MULTICHAIN CONSOLE · 1.7.0", fontSize = 9.sp, color = TextMuted, letterSpacing = 1.2.sp)
+                            Text("MULTICHAIN CONSOLE · 1.8.0", fontSize = 9.sp, color = TextMuted, letterSpacing = 1.2.sp)
                         }
                     },
                     actions = {
