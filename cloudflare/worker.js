@@ -422,9 +422,10 @@ async function reserveCapacity(c,key,asset,block,market,baseUnit,premiumBps){
  const minRaw=price>0n?(100n*baseUnit*(10n**BigInt(decimals))+price-1n)/price:0n;
  const maxUsdCents=baseUnit>0n?(available*price*100n)/(10n**BigInt(decimals)*baseUnit):0n;
  const maxUsd=(maxUsdCents/100n).toString()+"."+(maxUsdCents%100n).toString().padStart(2,"0");
- const flashEligible=canFlashLoan&&available>=minRaw;
+ const flashEligible=canFlashLoan&&available>0n;
+ const meetsApplicationMinimum=canFlashLoan&&available>=minRaw;
  const borrowEligible=canBorrow&&available>=minRaw;
- return {asset,symbol,decimals,aToken,flashLoanEnabled:flashEnabled,borrowingEnabled,isActive:active,isFrozen:frozen,isPaused:paused,ltvBps:Number(ltvBps),canBorrow,canFlashLoan,canUseAsCollateral,availableLiquidity:fmt(available,decimals),availableLiquidityRaw:available.toString(),priceUsd:baseUnit>0n?(price/baseUnit).toString()+"."+(price%baseUnit).toString().padStart(8,"0"):"0",maxLoanAmount:fmt(available,decimals),maxLoanUsd:maxUsd,minLoanAmount:fmt(minRaw,decimals),minimumUsd:100,eligible:flashEligible,borrowEligible,feeBps:Number(premiumBps),feePercent:(Number(premiumBps)/100).toFixed(2),status:!active?"INACTIVE":paused?"PAUSED":frozen?"FROZEN":!flashEnabled&&!borrowingEnabled?"BORROW_AND_FLASH_DISABLED":!canFlashLoan&&!canBorrow?"NO_LIQUIDITY":flashEligible?"FLASH_AVAILABLE":borrowEligible?"BORROW_AVAILABLE":"BELOW_MINIMUM"};
+ return {asset,symbol,decimals,aToken,flashLoanEnabled:flashEnabled,borrowingEnabled,isActive:active,isFrozen:frozen,isPaused:paused,ltvBps:Number(ltvBps),canBorrow,canFlashLoan,canUseAsCollateral,availableLiquidity:fmt(available,decimals),availableLiquidityRaw:available.toString(),priceUsd:baseUnit>0n?(price/baseUnit).toString()+"."+(price%baseUnit).toString().padStart(8,"0"):"0",maxLoanAmount:fmt(available,decimals),maxLoanUsd:maxUsd,minLoanAmount:fmt(minRaw,decimals),minimumUsd:100,eligible:flashEligible,meetsApplicationMinimum,borrowEligible,feeBps:Number(premiumBps),feePercent:(Number(premiumBps)/100).toFixed(2),status:!active?"INACTIVE":paused?"PAUSED":frozen?"FROZEN":!flashEnabled&&!borrowingEnabled?"BORROW_AND_FLASH_DISABLED":!canFlashLoan&&!canBorrow?"NO_LIQUIDITY":flashEligible?(meetsApplicationMinimum?"FLASH_AVAILABLE":"FLASH_AVAILABLE_BELOW_100_USD"):borrowEligible?"BORROW_AVAILABLE":"BELOW_MINIMUM"};
 }
 async function getFlashLoanLiquidity(key){
  const c=C[key],market=AAVE[key];
