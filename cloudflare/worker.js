@@ -524,7 +524,7 @@ const DODO_FACTORIES={
  bsc:{DVM:"0x790b4a80fb1094589a3c0efc8740aa9b0c1733fb",DPP:"0xd9cac3d964327e47399aebd8e1e6dcc4c251daae",DSP:"0x0fb9815938ad069bf90e14fe6c596c514bede767"},
  polygon:{DVM:"0x79887f65f83bdf15bcc8736b5e5bcdb48fb8fe13",DPP:"0xd24153244066f0afa9415563bfc7ba248bfb7a51",DSP:"0x43c49f8dd240e1545f147211ec9f917376ac1e87"},
  arbitrum:{DVM:"0xda4c4411c55b0785e501332354a036c04833b72b",DPP:"0xa6cf3d163358af376ec5e8b7cc5e102a05fde63d",DSP:"0xc8fe2440744dcd733246a4db14093664defd5a53"},
- optimism:{DVM:"0x2b800dc6270726f7e2266ce8cd5a3f8436fe0b40",DPP:"0xdb9c53f2ced34875685b607c97a61a65da2f30a8",DSP:"0x1f83858cd6d0ae7a08ab1fd977c06dabec e6d711".replace(/ /g,"")},
+ optimism:{DVM:"0x2b800dc6270726f7e2266ce8cd5a3f8436fe0b40",DPP:"0xdb9c53f2ced34875685b607c97a61a65da2f30a8",DSP:"0x1f83858cd6d0ae7a08ab1fd977c06dabece6d711"},
  base:{DPP:"0xc0f9553df63de5a97fe64422c8578d0657c360f7",DSP:"0x200d866edf41070de251ef92715a6ea825a5eb80"}
 };
 async function getDodoFlashAssets(key){
@@ -586,7 +586,7 @@ async function getDodoFlashAssets(key){
    }catch{}
   }
  }
- return {protocol:"DODO V2",status:assets.length?"AVAILABLE":"NO_CONFIGURED_POOL_LIQUIDITY",assets,checkedPools:pools.length,totalTokenPairs:queries.length/6,truncated:false,blockNumber:block,source:"ONCHAIN_DODO_FACTORIES",feeModel:"POOL_PREVIEW",note:"DODO V2 DVM/DPP/DSP pools are discovered directly from official factory getDODOPool registries for BULLX-configured token pairs. Token balances and decimals are verified on-chain at the reported block. The fee is pool-specific and must be obtained from a same-pool execution preview."};
+ return {protocol:"DODO V2",status:assets.length?"AVAILABLE":"NO_CONFIGURED_POOL_LIQUIDITY",assets,checkedPools:pools.length,totalTokenPairs:tokens.length*(tokens.length-1)/2,truncated:false,blockNumber:block,source:"ONCHAIN_DODO_FACTORIES",feeModel:"POOL_PREVIEW",note:"DODO V2 DVM/DPP/DSP pools are discovered directly from official factory getDODOPool registries for BULLX-configured token pairs. Token balances and decimals are verified on-chain at the reported block. The fee is pool-specific and must be obtained from a same-pool execution preview."};
 }
 async function getFlashLoanLiquidityBatch(c,key,market,protocol){
  const [chainHex,blockHex]=await Promise.all([rpc(c.rpc,"eth_chainId"),rpc(c.rpc,"eth_blockNumber")]);
