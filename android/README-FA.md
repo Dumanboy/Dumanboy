@@ -9,7 +9,7 @@ Pinned toolchain:
 - Android Gradle Plugin 9.4.1
 - Gradle 9.8.1
 - Kotlin Compose plugin 2.5.0
-- Android SDK Platform 36
+- Android SDK Platform 37.1
 - Android Build Tools 36.0.0
 - Jetpack Compose BOM 2026.12.00
 
