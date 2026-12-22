@@ -58,7 +58,9 @@ jobs:
           PRICING="$(curl --fail --silent --show-error "$BASE_URL/api/pricing")"
           echo "$PRICING" | grep -q '"amount":100'
           echo "$PRICING" | grep -q '"currency":"USDT"'
-          echo "$PRICING" | grep -q '"network":"TRON-TRC20"'
+          echo "$PRICING" | grep -q '"network":"TRON"'
+          echo "$PRICING" | grep -q '"tokenStandard":"TRC20"'
+          echo "$PRICING" | grep -q '"automaticVerification":true'
           STATUS="$(curl --silent --show-error -o /tmp/bullx-payment-test.json -w '%{http_code}' \
             -X POST "$BASE_URL/api/payments/verify" \
             -H 'Content-Type: application/json' \
