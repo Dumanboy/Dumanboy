@@ -40,3 +40,14 @@ All admin routes require `Authorization: Bearer <BULLX_ADMIN_SECRET>`.
 5. The Android app keeps the license encrypted using Android Keystore AES/GCM.
 
 No payment provider or automated payment verification is integrated in this version. Device ID is a pseudonymous installation identifier, not a wallet key. User wallet private keys must never be sent to Telegram or the Worker.
+
+
+## Automatic TRON USDT payment verification
+
+- Fixed monthly price: **100 USDT**, TRON mainnet, official TRC20 contract.
+- Payment receiver: `TTSUzPQ5z17KPk9pPHrWUHFu4cJTo62W1m`.
+- The app submits `POST /api/payments/tron-usdt/verify` with `txHash` and `deviceId`.
+- The Worker checks the **solidified** TRON receipt using `/walletsolidity/gettransactioninfobyid`, verifies a successful TRC20 Transfer event from the official Tether contract, exact recipient and at least 100 USDT (6 decimals), then atomically consumes the unique TXID and creates a 30-day device-bound license.
+- One TXID can only be used once. Pending/not-yet-solidified transactions are not activated; the app can retry later.
+- Optional Cloudflare Worker secret `TRON_PRO_API_KEY` may be configured to raise TronGrid rate limits. Without it, public TronGrid limits apply.
+- Manual fallback: the app can send the TXID and device ID to `@teltel` via Telegram. Manual Telegram review does not bypass the on-chain payment checks for the automatic route.
