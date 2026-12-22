@@ -50,6 +50,22 @@ jobs:
           sdkmanager --licenses >/dev/null
           sdkmanager 'platform-tools' 'platforms;android-37.1' 'build-tools;36.0.0'
 
+      - name: Smoke-test public TRON payment API and pricing
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE_URL="https://bullx-ai-console.bullx-console.workers.dev"
+          PRICING="$(curl --fail --silent --show-error "$BASE_URL/api/pricing")"
+          echo "$PRICING" | grep -q '"currency":"USDT"'
+          echo "$PRICING" | grep -q '"network":"TRON-TRC20"'
+          echo "$PRICING" | grep -q '"automaticPaymentVerification":true'
+          STATUS="$(curl --silent --show-error -o /tmp/bullx-payment-test.json -w '%{http_code}' \
+            -X POST "$BASE_URL/api/payments/tron-usdt/verify" \
+            -H 'Content-Type: application/json' \
+            --data '{"txHash":"not-a-valid-transaction-id","deviceId":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}')"
+          test "$STATUS" = "400"
+          grep -q '64 hexadecimal characters' /tmp/bullx-payment-test.json
+
       - name: Build installable debug APK
         working-directory: android
         run: gradle --no-daemon --stacktrace clean :app:assembleDebug
