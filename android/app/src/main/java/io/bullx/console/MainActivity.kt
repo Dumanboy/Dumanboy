@@ -464,6 +464,16 @@ private fun BullxApp() {
                         language = selectedLanguage,
                         onUrl = { draftUrl = it },
                         onCode = { draftCode = it },
+                        onLanguage = { code ->
+                            selectedLanguage = code
+                            AppLanguage.set(context, code)
+                        },
+                        onPasteCode = {
+                            val clipboard = context.getSystemService(android.content.ClipboardManager::class.java)
+                            val raw = runCatching { clipboard?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty() }.getOrDefault("")
+                            draftCode = raw.trim().filter { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' || it == '_' || it == '-' }.take(47)
+                            toastText = if (draftCode.isNotBlank()) AppLanguage.t("کد از حافظه کپی شد.") else AppLanguage.t("کد فعال‌سازی معتبری در حافظه پیدا نشد.")
+                        },
                         onSave = {
                             try {
                                 val validated = BullxApi.validateBaseUrl(draftUrl)
@@ -504,7 +514,7 @@ private fun BullxApp() {
                             toastText = AppLanguage.t("کد فعال‌سازی پاک شد.")
                         },
                         onRequestActivation = {
-                            val message = AppLanguage.t("سلام، برای خرید اشتراک ماهانه BULLX به‌مدت ۳۰ روز با هزینهٔ ۱۰۰ دلار آمریکا و دریافت یک کد فعال‌سازی یک‌بارمصرف مخصوص یک دستگاه درخواست دارم. شناسه دستگاه: ") + deviceId + AppLanguage.t(" لطفاً قیمت و روش پرداخت را ارسال کنید.")
+                            val message = AppLanguage.purchaseMessage(deviceId)
                             val telegram = "https://t.me/teltel?text=" + Uri.encode(message)
                             runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(telegram))) }
                         },
