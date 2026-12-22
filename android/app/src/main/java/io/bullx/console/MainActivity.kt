@@ -738,7 +738,7 @@ private fun HomeScreen(
                                 Text(AppLanguage.t("پایش شبکه · گزارش اسکن · دستیار تحلیلی"), color = TextMuted, fontSize = 11.sp)
                             }
                             Surface(color = Color(0xFF12352F), shape = CircleShape) {
-                                Text("READ ONLY", color = Mint, fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
+                                Text("SPOT TRADING", color = Mint, fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
                             }
                         }
                         Divider(color = Color(0xFF24384B))
@@ -766,7 +766,7 @@ private fun HomeScreen(
             }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    QuickAction(AppLanguage.t("اسکن ابری"), AppLanguage.t("V3 · فقط خواندنی"), Icons.Filled.Search, Modifier.weight(1f)) { onGo(Page.SCAN) }
+                    QuickAction(AppLanguage.t("اسکن ابری"), AppLanguage.t("V3 · Quote زنده"), Icons.Filled.Search, Modifier.weight(1f)) { onGo(Page.SCAN) }
                     QuickAction(AppLanguage.t("دستیار هوشمند"), AppLanguage.t("تحلیل ریسک"), Icons.Filled.AutoAwesome, Modifier.weight(1f)) { onGo(Page.AI) }
                     QuickAction(AppLanguage.t("وب‌سایت پروژه"), AppLanguage.t("باز کردن داشبورد"), Icons.Filled.Language, Modifier.weight(1f), onOpenWebsite)
                 }
@@ -778,13 +778,14 @@ private fun HomeScreen(
                         CapabilityRow("EVM · BNB / ETH / Polygon / Arbitrum / Optimism / Base", "Quote scanner", Good)
                         CapabilityRow("Solana", "Jupiter quote-only", Good)
                         CapabilityRow("TRON / TON", "RPC health only", Warn)
-                        CapabilityRow(AppLanguage.t("اسکن ابری V3"), AppLanguage.t("Quote زنده و فقط خواندنی در ۶ شبکه EVM"), Good)
-                        CapabilityRow(AppLanguage.t("امضای تراکنش و برداشت"), AppLanguage.t("در اپ وجود ندارد"), Good)
+                        CapabilityRow(AppLanguage.t("اسکن ابری V3"), AppLanguage.t("Quote زنده در ۶ شبکه EVM"), Good)
+                        CapabilityRow(AppLanguage.t("امضای معاملات Spot"), AppLanguage.t("فعال با تأیید کاربر"), Good)
+                        CapabilityRow(AppLanguage.t("Flash Loan و آربیتراژ خودکار"), AppLanguage.t("نیازمند قرارداد Executor ممیزی‌شده"), Warn)
                     }
                 }
             }
             item {
-                InfoBanner(AppLanguage.t("سود خالص در اسکن به‌صورت تخمینی و با ذخیره هزینه‌های گس، وام، لغزش و MEV گزارش می‌شود؛ بعضی هزینه‌های لایه دوم ممکن است خارج از برآورد باشند. هیچ معامله‌ای ارسال نمی‌شود."), TextMuted)
+                InfoBanner(AppLanguage.t("اسکن Quote و سود احتمالی را تخمین می‌زند؛ معامله Spot از پنل وام و کیف پول و فقط پس از تأیید جداگانه ارسال می‌شود. کارمزد Gas، لغزش و ریسک MEV را پیش از امضا بررسی کن."), TextMuted)
             }
         }
     }
