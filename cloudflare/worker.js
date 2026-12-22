@@ -212,12 +212,14 @@ async function morphoCapabilities(c,tokenAddress,block){
  collateralUrl.searchParams.set("chain_id",String(c.chainId));collateralUrl.searchParams.set("limit","1000");collateralUrl.searchParams.set("collateral_token",tokenAddress);
  const [loanList,collateralList]=await Promise.all([externalJson(loanUrl.toString()),externalJson(collateralUrl.toString())]);
  const loanMarkets=(loanList.data||[]).slice(0,3),collateralMarkets=(collateralList.data||[]).slice(0,3);
+ const tokenMetaCache=new Map();
+ const morphoMeta=async address=>{const key=address.toLowerCase();if(tokenMetaCache.has(key))return tokenMetaCache.get(key);const data=await externalJson('https://api.morpho.org/v0/tokens/'+c.chainId+':'+address);const t=data.data||data;const decimals=Number(t.decimals);if(!Number.isInteger(decimals)||decimals<0||decimals>36)throw Error('Morpho token metadata unavailable');const meta={address:t.address||address,symbol:t.symbol||'UNKNOWN',decimals};tokenMetaCache.set(key,meta);return meta;};
  const loans=await Promise.all(loanMarkets.map(async market=>{
   const selector=c.chainId+":"+market.market_id;
   try{
    const [liquidity,meta]=await Promise.all([
     externalJson("https://api.morpho.org/v0/blue/markets/"+selector+"/liquidity"),
-    erc20Metadata(c,market.loan_token,block)
+    morphoMeta(market.loan_token)
    ]);
    const raw=BigInt(liquidity.data?.market_liquidity||"0");
    const realloc=BigInt(liquidity.data?.reallocatable_liquidity||"0");
@@ -269,18 +271,20 @@ async function compoundCapabilities(key,c,tokenAddress,block){
    call(c.rpc,baseToken,"0x70a08231"+addr(comet),block)
   ]);
   const available= num(baseBalance,0);
-  const collateralRows=[];
-  for(let index=0;index<10;index++){
-   try{
-    const data=await call(c.rpc,comet,"0xc8c7fe6b"+word(index),block);
-    if(!data||data==="0x"||data.length<2+8*64)break;
-    const asset=get(data,1),borrowFactor=num(data,4),supplyCap=num(data,7);
-    if(asset.toLowerCase()===tokenAddress.toLowerCase()){
-     collateralRows.push({asset,borrowCollateralFactorBps:Number(borrowFactor/100000000000000n),supplyCapRaw:supplyCap.toString(),collateralEligible:borrowFactor>0n&&supplyCap>0n});
-    }
-   }catch{break}
-  }
   const baseMatches=baseToken.toLowerCase()===tokenAddress.toLowerCase();
+  const collateralRows=[];
+  if(!baseMatches){
+   for(let index=0;index<10;index++){
+    try{
+     const data=await call(c.rpc,comet,"0xc8c7fe6b"+word(index),block);
+     if(!data||data==="0x"||data.length<2+8*64)break;
+     const asset=get(data,1),borrowFactor=num(data,4),supplyCap=num(data,7);
+     if(asset.toLowerCase()===tokenAddress.toLowerCase()){
+      collateralRows.push({asset,borrowCollateralFactorBps:Number(borrowFactor/100000000000000n),supplyCapRaw:supplyCap.toString(),collateralEligible:borrowFactor>0n&&supplyCap>0n});
+     }
+    }catch{break}
+   }
+  }
   const collateral=collateralRows[0]||null;
   return {protocol:"Compound III",status:baseMatches?(available>0n?"AVAILABLE":"NO_LIQUIDITY"):collateral?"COLLATERAL_ONLY":"NOT_SUPPORTED_AS_MARKET_ASSET",borrowAsset:baseMeta,borrowable:baseMatches&&available>0n,collateralEligible:Boolean(collateral?.collateralEligible),availableLiquidity:baseMatches?fmt(available,baseMeta.decimals):null,availableLiquidityRaw:baseMatches?available.toString():null,market:comet,collateral};
  }catch(e){return {protocol:"Compound III",status:"READ_ERROR",borrowable:false,error:String(e?.message||e).slice(0,160)}}
