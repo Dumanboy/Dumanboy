@@ -1,0 +1,245 @@
+package io.bullx.console
+
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.ByteArrayOutputStream
+import java.net.HttpURLConnection
+import java.net.URI
+import java.net.URL
+
+data class NetworkItem(
+    val id: String,
+    val label: String,
+    val family: String,
+    val status: String,
+    val chainId: Long? = null,
+    val blockNumber: Long? = null,
+    val capability: String? = null,
+    val message: String? = null
+)
+
+data class ServiceStatus(
+    val service: String,
+    val version: String,
+    val aiAvailable: Boolean,
+    val model: String,
+    val mode: String
+)
+
+data class DashboardData(
+    val networks: List<NetworkItem>,
+    val service: ServiceStatus?,
+    val generatedAt: String,
+    val healthError: String? = null,
+    val statusError: String? = null
+)
+
+data class ChatMessage(val role: String, val content: String)
+
+data class ImportedReport(
+    val name: String,
+    val chain: String,
+    val mode: String,
+    val opportunityCount: Int,
+    val detail: String,
+    val context: JSONObject
+)
+
+object BullxApi {
+    private const val CONNECT_TIMEOUT = 12_000
+    private const val READ_TIMEOUT = 24_000
+
+    fun validateBaseUrl(raw: String): String {
+        val clean = raw.trim().trimEnd('/')
+        require(clean.isNotEmpty() && clean.length <= 240) { "آدرس سرور خالی یا بیش از حد طولانی است." }
+        val uri = try { URI(clean).normalize() } catch (_: Exception) {
+            throw IllegalArgumentException("آدرس سرور معتبر نیست.")
+        }
+        require(uri.scheme.equals("https", true)) { "فقط آدرس HTTPS مجاز است." }
+        require(!uri.host.isNullOrBlank()) { "دامنهٔ سرور معتبر نیست." }
+        require(uri.userInfo == null) { "قرار دادن نام کاربری یا رمز در URL مجاز نیست." }
+        require(uri.rawQuery == null && uri.rawFragment == null) { "آدرس سرور نباید Query یا Fragment داشته باشد." }
+        require(uri.port == -1 || uri.port == 443) { "فقط پورت استاندارد HTTPS مجاز است." }
+        require(uri.rawPath.isNullOrEmpty() || uri.rawPath == "/") { "آدرس پایه نباید شامل مسیر API باشد." }
+        return "https://${uri.rawAuthority}"
+    }
+
+    fun fetchDashboard(baseUrl: String): DashboardData {
+        var networks = emptyList<NetworkItem>()
+        var service: ServiceStatus? = null
+        var generatedAt = ""
+        var healthError: String? = null
+        var statusError: String? = null
+
+        try {
+            val health = requestJson(baseUrl, "/api/health")
+            generatedAt = health.optString("generatedAt", "")
+            val list = health.optJSONArray("results") ?: JSONArray()
+            networks = buildList {
+                for (index in 0 until list.length()) {
+                    val item = list.optJSONObject(index) ?: continue
+                    add(
+                        NetworkItem(
+                            id = item.optString("id"),
+                            label = item.optString("label", item.optString("id")),
+                            family = item.optString("family", "Unknown"),
+                            status = item.optString("status", "UNKNOWN"),
+                            chainId = item.optLongOrNull("chainId"),
+                            blockNumber = item.optLongOrNull("blockNumber"),
+                            capability = item.optString("capability").takeIf { it.isNotBlank() },
+                            message = item.optString("message").takeIf { it.isNotBlank() }
+                        )
+                    )
+                }
+            }
+        } catch (error: Exception) {
+            healthError = error.message ?: "خطا در دریافت سلامت شبکه‌ها"
+        }
+
+        try {
+            val status = requestJson(baseUrl, "/api/status")
+            service = ServiceStatus(
+                service = status.optString("service", "BULLX AI"),
+                version = status.optString("version", "—"),
+                aiAvailable = status.optBoolean("aiAvailable", false),
+                model = status.optString("model", "—"),
+                mode = status.optString("mode", "READ_ONLY")
+            )
+        } catch (error: Exception) {
+            statusError = error.message ?: "خطا در دریافت وضعیت سرویس"
+        }
+        return DashboardData(networks, service, generatedAt, healthError, statusError)
+    }
+
+    fun askAi(
+        baseUrl: String,
+        accessCode: String,
+        messages: List<ChatMessage>,
+        reportContext: JSONObject?
+    ): String {
+        require(accessCode.length >= 24) { "کد دسترسی باید حداقل ۲۴ نویسه داشته باشد." }
+        val body = JSONObject().apply {
+            put("messages", JSONArray().apply {
+                messages.takeLast(8).forEach { message ->
+                    put(JSONObject().put("role", message.role).put("content", message.content.take(1_600)))
+                }
+            })
+            if (reportContext != null) put("context", reportContext)
+        }
+        val response = requestJson(
+            baseUrl,
+            "/api/ai",
+            method = "POST",
+            body = body.toString(),
+            extraHeaders = mapOf("x-bullx-access-code" to accessCode)
+        )
+        return response.optString("answer").takeIf { it.isNotBlank() }
+            ?: throw IllegalStateException("پاسخ متنی از AI دریافت نشد.")
+    }
+
+    private fun requestJson(
+        baseUrl: String,
+        path: String,
+        method: String = "GET",
+        body: String? = null,
+        extraHeaders: Map<String, String> = emptyMap()
+    ): JSONObject {
+        val safeBase = validateBaseUrl(baseUrl)
+        require(path.startsWith("/") && !path.contains("..") && !path.contains("\\")) { "مسیر API نامعتبر است." }
+        val connection = (URL(safeBase + path).openConnection() as HttpURLConnection).apply {
+            requestMethod = method
+            instanceFollowRedirects = false
+            connectTimeout = CONNECT_TIMEOUT
+            readTimeout = READ_TIMEOUT
+            useCaches = false
+            setRequestProperty("Accept", "application/json")
+            setRequestProperty("Cache-Control", "no-store")
+            extraHeaders.forEach { (key, value) -> setRequestProperty(key, value) }
+            if (body != null) {
+                doOutput = true
+                setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            }
+        }
+        try {
+            if (body != null) connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+            val code = connection.responseCode
+            val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+            val bytes = stream?.use { input ->
+                val output = ByteArrayOutputStream()
+                val buffer = ByteArray(4096)
+                var total = 0
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    total += count
+                    if (total > 1_000_000) throw IllegalStateException("پاسخ سرور بیش از حد بزرگ است.")
+                    output.write(buffer, 0, count)
+                }
+                output.toByteArray()
+            } ?: ByteArray(0)
+            val text = String(bytes, Charsets.UTF_8)
+            val json = try { JSONObject(text) } catch (_: Exception) { JSONObject() }
+            if (code !in 200..299) {
+                throw IllegalStateException(json.optString("error").ifBlank { "خطای سرور: HTTP $code" })
+            }
+            return json
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    fun parseReport(name: String, text: String): ImportedReport {
+        require(text.toByteArray(Charsets.UTF_8).size <= 2_000_000) { "حداکثر حجم گزارش ۲ مگابایت است." }
+        val json = JSONObject(text)
+        val results = json.optJSONArray("results")
+        val opportunities = json.optJSONArray("opportunities")
+        val chainsCount = results?.length() ?: 0
+        val count = when {
+            json.has("opportunityCount") -> json.optInt("opportunityCount", opportunities?.length() ?: 0)
+            opportunities != null -> opportunities.length()
+            else -> 0
+        }
+        val chain = json.optString("chain", json.optString("chainKey", if (chainsCount > 0) "Multi-chain" else name))
+        val mode = json.optString("mode", "UNKNOWN")
+        val detail = when {
+            chainsCount > 0 -> buildString {
+                append("$chainsCount وضعیت زنجیره در گزارش ثبت شده است. ")
+                for (index in 0 until minOf(chainsCount, 9)) {
+                    val item = results?.optJSONObject(index) ?: continue
+                    if (isNotEmpty()) append(" · ")
+                    append(item.optString("chain", item.optString("label", "Chain")))
+                    append(": ")
+                    append(item.optString("status", "UNKNOWN"))
+                }
+            }
+            opportunities != null -> "$count مسیر در گزارش این زنجیره یافت شد."
+            else -> "فایل JSON معتبر است، اما الگوی شناخته‌شدهٔ گزارش BullX را ندارد."
+        }
+        val safeContext = JSONObject().apply {
+            put("fileName", name.take(100))
+            put("chain", chain.take(60))
+            put("mode", mode.take(30))
+            put("opportunityCount", count.coerceAtLeast(0))
+            put("summary", detail.take(1_000))
+            if (opportunities != null) {
+                val safe = JSONArray()
+                for (index in 0 until minOf(opportunities.length(), 12)) {
+                    val item = opportunities.optJSONObject(index) ?: continue
+                    safe.put(JSONObject().apply {
+                        put("pair", item.optString("pair").take(60))
+                        put("netProfit", item.optString("netProfit").take(40))
+                        put("netProfitPercent", item.optString("netProfitPercent").take(25))
+                        put("grossProfitPercent", item.optString("grossProfitPercent").take(25))
+                        put("profitability", item.optString("profitability").take(25))
+                        put("gasConfidence", item.optString("gasConfidence").take(30))
+                    })
+                }
+                put("opportunities", safe)
+            }
+        }
+        return ImportedReport(name, chain, mode, count.coerceAtLeast(0), detail, safeContext)
+    }
+
+    private fun JSONObject.optLongOrNull(key: String): Long? =
+        if (has(key) && !isNull(key)) optLong(key).takeIf { it >= 0L } else null
+}
