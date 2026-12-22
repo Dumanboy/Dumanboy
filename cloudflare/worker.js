@@ -15,7 +15,27 @@ const word=n=>BigInt(n).toString(16).padStart(64,'0');
 const addr=a=>a.slice(2).toLowerCase().padStart(64,'0');
 const get=(d,i=0)=>'0x'+d.slice(2+i*64+24,2+(i+1)*64);
 const num=(d,i=0)=>BigInt('0x'+d.slice(2+i*64,2+(i+1)*64));
-async function rpc(url,method,params=[]){const r=await fetch(url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params}),signal:AbortSignal.timeout(9000)});if(!r.ok)throw Error('RPC HTTP '+r.status);const j=await r.json();if(j.error)throw Error(j.error.message||'RPC error');return j.result}
+const RPC_FALLBACKS={
+ "https://base-rpc.publicnode.com":["https://public.1rpc.io/base","https://base-mainnet.g.alchemy.com/public","https://mainnet.base.org"],
+ "https://ethereum-rpc.publicnode.com":["https://cloudflare-eth.com","https://eth.llamarpc.com"],
+ "https://bsc-dataseed.binance.org/":["https://bsc-rpc.publicnode.com","https://bsc-dataseed1.binance.org"],
+ "https://polygon-bor-rpc.publicnode.com":["https://polygon-rpc.com","https://polygon.drpc.org"],
+ "https://arbitrum-one-rpc.publicnode.com":["https://arb1.arbitrum.io/rpc","https://arbitrum.drpc.org"],
+ "https://optimism-rpc.publicnode.com":["https://mainnet.optimism.io","https://optimism.drpc.org"]
+};
+async function rpc(url,method,params=[]){
+ const endpoints=[url,...(RPC_FALLBACKS[url]||[])];let last;
+ for(const endpoint of endpoints){
+  try{
+   const r=await fetch(endpoint,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params}),signal:AbortSignal.timeout(7000)});
+   if(!r.ok)throw Error('RPC HTTP '+r.status);
+   const j=await r.json();
+   if(j.error)throw Error(j.error.message||'RPC error');
+   return j.result;
+  }catch(e){last=e}
+ }
+ throw last||Error('All RPC providers failed');
+}
 const call=(url,to,data,block)=>rpc(url,'eth_call',[{to,data},'0x'+BigInt(block).toString(16)]);
 async function code(url,a,block){if(await rpc(url,'eth_getCode',[a,'0x'+BigInt(block).toString(16)])==='0x')throw Error('Contract bytecode missing: '+a)}
 function units(s,d){if(!/^\d+(\.\d+)?$/.test(s))throw Error('Invalid amount');const [a,b='']=s.split('.');if(b.length>d)throw Error('Too many decimals');return BigInt(a)*10n**BigInt(d)+BigInt((b+'0'.repeat(d)).slice(0,d)||'0')}
