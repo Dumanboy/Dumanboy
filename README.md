@@ -42,7 +42,7 @@ This public repository contains no private key, seed phrase, wallet access token
 The Android app reads health and service status and can send a limited report summary to the configured AI API. It does **not** hold wallets, sign transactions, submit swaps, withdraw assets, or run the Node scanner remotely. The APK built by CI is a debug-signed sideload/test package; Google Play publication requires a separate private release-signing key and release build configuration.
 
 
-## Finance and wallet (Android 1.5.0)
+## Finance and wallet (Android 1.7.0)
 
 - Aave V3 flash-loan capacity is read live from reserve configuration and the aToken's available underlying balance; the planner enforces a USD 100 minimum and shows the current maximum per eligible asset.
 - EVM private keys are validated and encrypted locally with a dedicated Android Keystore AES-GCM key. The key is never sent to the Worker or GitHub. The derived address is displayed and native gas balance is read from public RPC endpoints.
