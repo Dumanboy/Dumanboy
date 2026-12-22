@@ -156,6 +156,7 @@ private enum class Page(val title: String) {
 private fun BullxApp() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val deviceId = remember { SecurePrefs.deviceId(context) }
     var page by remember { mutableStateOf(Page.HOME) }
     var serverUrl by remember { mutableStateOf(SecurePrefs.serverUrl(context)) }
     var accessCode by remember { mutableStateOf(SecurePrefs.accessCode(context)) }
@@ -268,7 +269,7 @@ private fun BullxApp() {
         refresh()
         if (serverUrl.isNotBlank() && accessCode.length >= 24) {
             runCatching {
-                withContext(Dispatchers.IO) { BullxApi.fetchScanOptions(serverUrl, accessCode) }
+                withContext(Dispatchers.IO) { BullxApi.fetchScanOptions(serverUrl, accessCode, deviceId) }
             }.onSuccess { scanOptions = it }
              .onFailure { scanOptions = null; errorMessage = it.message }
         } else {
@@ -344,7 +345,7 @@ private fun BullxApp() {
                                 scanning = true; scanResult = null
                                 try {
                                     scanResult = withContext(Dispatchers.IO) {
-                                        BullxApi.runCloudScan(serverUrl, accessCode, scanChain, scanTokenIn, scanTokenOut, scanAmount)
+                                        BullxApi.runCloudScan(serverUrl, accessCode, scanChain, scanTokenIn, scanTokenOut, scanAmount, deviceId)
                                     }
                                 } catch (error: Exception) { scanResult = JSONObject().put("error", error.message ?: "اسکن ناموفق بود") }
                                 finally { scanning = false }
@@ -410,7 +411,7 @@ private fun BullxApp() {
                                     scope.launch {
                                         try {
                                             val answer = withContext(Dispatchers.IO) {
-                                                BullxApi.askAi(serverUrl, accessCode, messages.toList(), report?.context)
+                                                BullxApi.askAi(serverUrl, accessCode, messages.toList(), report?.context, deviceId)
                                             }
                                             messages.add(ChatMessage("assistant", answer))
                                             while (messages.size > 8) messages.removeAt(0)
@@ -429,24 +430,38 @@ private fun BullxApp() {
                         currentUrl = draftUrl,
                         codeLength = accessCode.length,
                         codeInput = draftCode,
+                        deviceId = deviceId,
                         onUrl = { draftUrl = it },
                         onCode = { draftCode = it },
                         onSave = {
                             try {
                                 val validated = BullxApi.validateBaseUrl(draftUrl)
                                 val cleanCode = draftCode.trim()
-                                require(cleanCode.isEmpty() || cleanCode.length >= 24) {
-                                    "کد دسترسی باید حداقل ۲۴ نویسه داشته باشد."
+                                require(cleanCode.isEmpty() || (cleanCode.startsWith("BX1_") && cleanCode.length == 47)) {
+                                    "کد فعال‌سازی BULLX معتبر نیست."
                                 }
-                                SecurePrefs.saveSettings(context, validated, cleanCode.takeIf { it.isNotEmpty() })
-                                serverUrl = validated
-                                draftUrl = validated
                                 if (cleanCode.isNotEmpty()) {
-                                    accessCode = cleanCode
-                                    draftCode = ""
+                                    scope.launch {
+                                        try {
+                                            val activation = withContext(Dispatchers.IO) { BullxApi.activateLicense(validated, cleanCode, deviceId) }
+                                            SecurePrefs.saveSettings(context, validated, cleanCode)
+                                            serverUrl = validated
+                                            draftUrl = validated
+                                            accessCode = cleanCode
+                                            draftCode = ""
+                                            toastText = "فعال‌سازی موفق بود · پلن " + activation.optString("plan", "BULLX")
+                                            refresh()
+                                        } catch (error: Exception) {
+                                            toastText = error.message ?: "فعال‌سازی کد ناموفق بود."
+                                        }
+                                    }
+                                } else {
+                                    SecurePrefs.saveSettings(context, validated, null)
+                                    serverUrl = validated
+                                    draftUrl = validated
+                                    toastText = "آدرس سرور ذخیره شد."
+                                    refresh()
                                 }
-                                toastText = "تنظیمات ذخیره شد؛ اتصال در حال بررسی است."
-                                refresh()
                             } catch (error: Exception) {
                                 toastText = error.message ?: "ذخیره تنظیمات ناموفق بود."
                             }
@@ -455,7 +470,12 @@ private fun BullxApp() {
                             SecurePrefs.clearAccessCode(context)
                             accessCode = ""
                             draftCode = ""
-                            toastText = "کد دسترسی پاک شد."
+                            toastText = "کد فعال‌سازی پاک شد."
+                        },
+                        onRequestActivation = {
+                            val message = "سلام، برای خرید و فعال‌سازی BULLX درخواست دارم. شناسه دستگاه: " + deviceId + " لطفاً قیمت و روش پرداخت را ارسال کنید."
+                            val telegram = "https://t.me/teltel?text=" + Uri.encode(message)
+                            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(telegram))) }
                         },
                         onOpenWebsite = {
                             runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(serverUrl))) }
@@ -914,10 +934,12 @@ private fun SettingsScreen(
     currentUrl: String,
     codeLength: Int,
     codeInput: String,
+    deviceId: String,
     onUrl: (String) -> Unit,
     onCode: (String) -> Unit,
     onSave: () -> Unit,
     onClearCode: () -> Unit,
+    onRequestActivation: () -> Unit,
     onOpenWebsite: () -> Unit
 ) {
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -936,8 +958,8 @@ private fun SettingsScreen(
                 Divider(color = Color(0xFF293C4F))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("کد خصوصی BULLX AI", color = TextMain, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                        Text(if (codeLength >= 24) "کد ذخیره شده است · ${codeLength} نویسه" else "هنوز کدی ذخیره نشده", color = if (codeLength >= 24) Good else Warn, fontSize = 10.sp)
+                        Text("کد فعال‌سازی اختصاصی BULLX", color = TextMain, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text(if (codeLength >= 24) "کد فعال شده · ${codeLength} نویسه" else "هنوز کد فعالی وارد نشده", color = if (codeLength >= 24) Good else Warn, fontSize = 10.sp)
                     }
                     Icon(Icons.Filled.Security, contentDescription = null, tint = Mint)
                 }
@@ -947,14 +969,16 @@ private fun SettingsScreen(
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
-                    placeholder = { Text("Secret با نام BULLX_ACCESS_CODE") },
+                    placeholder = { Text("کد خریدار با قالب BX1_...") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)
                 )
-                Text("کد در Android Keystore با AES/GCM رمزنگاری می‌شود و به‌صورت متن ساده ذخیره نمی‌شود.", color = TextMuted, fontSize = 10.sp)
+                Text("کد اختصاصی در Android Keystore با AES/GCM رمزنگاری می‌شود. هر کد فقط روی یک دستگاه فعال می‌شود.", color = TextMuted, fontSize = 10.sp)
+                Text("برای خرید یا تمدید اشتراک، به @teltel در تلگرام پیام بده. شناسه دستگاه: $deviceId", color = TextMuted, fontSize = 10.sp)
+                OutlinedButton(onClick = onRequestActivation, modifier = Modifier.fillMaxWidth()) { Text("خرید و دریافت کد از تلگرام @teltel") }
                 Button(onClick = onSave, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Mint)) {
                     Text("ذخیره و اتصال", color = Night, fontWeight = FontWeight.Bold)
                 }
-                OutlinedButton(onClick = onClearCode, modifier = Modifier.fillMaxWidth()) { Text("پاک کردن کد AI") }
+                OutlinedButton(onClick = onClearCode, modifier = Modifier.fillMaxWidth()) { Text("پاک کردن کد فعال‌سازی") }
                 TextButton(onClick = onOpenWebsite, modifier = Modifier.align(Alignment.CenterHorizontally)) {
                     Icon(Icons.Filled.Language, contentDescription = null)
                     Spacer(Modifier.width(5.dp))
