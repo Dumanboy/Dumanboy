@@ -1,16 +1,17 @@
 # BULLX Android Console
 
-A native Persian RTL Android companion for the BULLX multichain read-only monitoring stack.
+A native multilingual Android companion for the BULLX multichain read-only monitoring stack.
 
 ## Android app
 
-- Application ID: `io.bullx.console.v16` (side-by-side install; the older package is preserved)
-- Version: `1.6.3` (versionCode 13)
+- Application ID: `io.bullx.console.v17` (side-by-side install; the older package is preserved)
+- Version: `1.7.0` (versionCode 14)
 - Minimum Android version: Android 8.0 / API 26
 - Compile SDK: Android 37.1 (minor API 1); target SDK: Android 36
 - UI: Kotlin + Jetpack Compose
+- Languages: Persian, English, Russian, and Simplified Chinese, selectable in Settings
 - Customer license storage: Android Keystore, AES/GCM
-- Activation: unique paid license per buyer, bound to the first Android installation
+- Activation: one-time activation code per device; first redemption binds the license to that device for 30 days
 - Network transport: HTTPS only; redirects are not followed for API calls
 
 The app provides a multichain health dashboard, RPC status details, local JSON scan-report import, and a cloud AI chat client for the existing BULLX website API.
@@ -29,9 +30,9 @@ The same files are attached to a public GitHub Release after a successful build 
 
 1. Deploy the BULLX website/API to an HTTPS host that serves `/api/health`, `/api/status`, and `/api/ai`.
 2. Bind Workers AI as `AI` and the D1 database `bullx-license-store` as `DB`; store the SHA-256 hash of the operator-only bearer key in the private D1 `admin_access` table. The plaintext admin key is not a Worker binding or public file.
-3. Buyers contact [@teltel on Telegram](https://t.me/teltel), agree payment with the operator at the fixed monthly price of **100 USDT for 30 days**, then receive a personal `BX1_...` activation code.
+3. Buyers contact [@teltel on Telegram](https://t.me/teltel), agree payment with the operator at the fixed monthly price of **USD 100 for 30 days per device**, then receive a personal `BX1_...` activation code.
 4. Enter the code in Settings. The server validates it and binds it to the installation's device ID; codes can expire, be revoked, and be reset by the operator.
-5. The app encrypts the buyer code locally with Android Keystore. The admin credential and database are never included in the APK.
+5. The one-time activation code is redeemed once, then retained encrypted locally with Android Keystore for subsequent API calls on that same device. The admin credential and database are never included in the APK.
 6. To analyze scanner output, import a JSON report produced by the BULLX Node scanner.
 
 ## Security and capability boundaries
@@ -41,7 +42,7 @@ This public repository contains no private key, seed phrase, wallet access token
 The Android app reads health and service status and can send a limited report summary to the configured AI API. It does **not** hold wallets, sign transactions, submit swaps, withdraw assets, or run the Node scanner remotely. The APK built by CI is a debug-signed sideload/test package; Google Play publication requires a separate private release-signing key and release build configuration.
 
 
-## Finance and wallet (Android 1.5.0)
+## Finance and wallet (Android 1.7.0)
 
 - Aave V3 flash-loan capacity is read live from reserve configuration and the aToken's available underlying balance; the planner enforces a USD 100 minimum and shows the current maximum per eligible asset.
 - EVM private keys are validated and encrypted locally with a dedicated Android Keystore AES-GCM key. The key is never sent to the Worker or GitHub. The derived address is displayed and native gas balance is read from public RPC endpoints.
