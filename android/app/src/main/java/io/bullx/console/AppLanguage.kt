@@ -241,9 +241,65 @@ object AppLanguage {
         "ابتدا آدرس سرور را ذخیره کن." to "请先保存服务器地址。", "ابتدا کد دسترسی را ذخیره کن." to "请先保存激活码。"
     )
 
+
+    private val extraTranslations: Map<String, Map<String, String>> = mapOf(
+        "en" to mapOf(
+            "به‌روزرسانی" to "Refresh", "ابتدا کد دسترسی را در تنظیمات ذخیره کن." to "Save your activation code in Settings first.",
+            "اسکن ناموفق بود" to "Scan failed", "کد از حافظه کپی شد." to "Code pasted from clipboard.",
+            "کد فعال‌سازی معتبری در حافظه پیدا نشد." to "No valid activation code found in clipboard.",
+            "06 شبکه" to "6 networks", "۶ شبکه EVM" to "6 EVM networks",
+            "آدرس وب‌سایت را در تنظیمات وارد کن و اتصال را بررسی کن." to "Enter the server URL in Settings and test the connection.",
+            "شناسه شبکه (bsc / ethereum / polygon / arbitrum / optimism / base)" to "Network ID (bsc / ethereum / polygon / arbitrum / optimism / base)",
+            "به‌روزرسانی ظرفیت" to "Refresh capacity", "کد فعال‌سازی" to "Activation code",
+            "فایل‌های scan-all-latest.json یا scan-[chain]-latest.json" to "Files: scan-all-latest.json or scan-[chain]-latest.json",
+            "پس از اجرای اسکنر در محیط Node، فایل JSON خروجی را اینجا انتخاب کن." to "After running the Node scanner, select its JSON output file here.",
+            "برای گفت‌وگو، کد دسترسی خصوصی AI را در تنظیمات ثبت کن." to "Enter your personal AI activation code in Settings to chat.",
+            "سرویس AI در سرور آماده نیست؛ Binding و Secret را بررسی کن." to "AI is unavailable on the server; check its binding and configuration.",
+            "دربارهٔ گزارش اسکن، گس، اسلیپیج، MEV، سلامت RPC یا ریسک قرارداد سؤال بپرس." to "Ask about scan reports, gas, slippage, MEV, RPC health, or contract risk.",
+            "حداکثر ۱۶۰۰ نویسه · از ارسال کلید خصوصی یا عبارت بازیابی خودداری کن." to "Maximum 1,600 characters · never send a private key or recovery phrase.",
+            "آدرس پیش‌فرض سرور ابری BULLX تنظیم شده است. APIهای /api/health، /api/status، /api/scan-options، /api/scan و /api/ai روی HTTPS در دسترس‌اند." to "The default BULLX cloud server is configured. The /api/health, /api/status, /api/scan-options, /api/scan and /api/ai endpoints use HTTPS.",
+            "این اپ کلید خصوصی یا عبارت بازیابی نمی‌گیرد. اسکن فقط Quote ناخالص است؛ اجرای معامله و Flash Loan هنوز غیرفعال‌اند." to "This app does not collect private keys or recovery phrases. Scans show gross quotes only; trading and flash-loan execution are disabled."
+        ),
+        "ru" to mapOf(
+            "به‌روزرسانی" to "Обновить", "ابتدا کد دسترسی را در تنظیمات ذخیره کن." to "Сначала сохраните код активации в настройках.",
+            "اسکن ناموفق بود" to "Сканирование не удалось", "کد از حافظه کپی شد." to "Код вставлен из буфера обмена.",
+            "کد فعال‌سازی معتبری در حافظه پیدا نشد." to "В буфере обмена не найден действительный код активации.",
+            "06 شبکه" to "6 сетей", "۶ شبکه EVM" to "6 сетей EVM",
+            "آدرس وب‌سایت را در تنظیمات وارد کن و اتصال را بررسی کن." to "Введите адрес сервера в настройках и проверьте соединение.",
+            "شناسه شبکه (bsc / ethereum / polygon / arbitrum / optimism / base)" to "ID сети (bsc / ethereum / polygon / arbitrum / optimism / base)",
+            "به‌روزرسانی ظرفیت" to "Обновить ликвидность", "کد فعال‌سازی" to "Код активации",
+            "فایل‌های scan-all-latest.json یا scan-[chain]-latest.json" to "Файлы: scan-all-latest.json или scan-[chain]-latest.json",
+            "پس از اجرای اسکنر در محیط Node، فایل JSON خروجی را اینجا انتخاب کن." to "После запуска сканера Node выберите здесь файл JSON.",
+            "برای گفت‌وگو، کد دسترسی خصوصی AI را در تنظیمات ثبت کن." to "Введите персональный код ИИ в настройках, чтобы начать диалог.",
+            "سرویس AI در سرور آماده نیست؛ Binding و Secret را بررسی کن." to "ИИ-сервис на сервере недоступен; проверьте binding и конфигурацию.",
+            "دربارهٔ گزارش اسکن، گس، اسلیپیج، MEV، سلامت RPC یا ریسک قرارداد سؤال بپرس." to "Задайте вопрос об отчётах, gas, slippage, MEV, RPC или рисках контракта.",
+            "حداکثر ۱۶۰۰ نویسه · از ارسال کلید خصوصی یا عبارت بازیابی خودداری کن." to "Не более 1600 символов · не отправляйте приватный ключ или seed-фразу.",
+            "آدرس پیش‌فرض سرور ابری BULLX تنظیم شده است. APIهای /api/health، /api/status، /api/scan-options، /api/scan و /api/ai روی HTTPS در دسترس‌اند." to "Настроен облачный сервер BULLX. API /api/health, /api/status, /api/scan-options, /api/scan и /api/ai доступны по HTTPS.",
+            "این اپ کلید خصوصی یا عبارت بازیابی نمی‌گیرد. اسکن فقط Quote ناخالص است؛ اجرای معامله و Flash Loan هنوز غیرفعال‌اند." to "Приложение не запрашивает приватный ключ или seed-фразу. Сканирование показывает только валовые котировки; сделки и флеш-займы отключены."
+        ),
+        "zh" to mapOf(
+            "به‌روزرسانی" to "刷新", "ابتدا کد دسترسی را در تنظیمات ذخیره کن." to "请先在设置中保存激活码。",
+            "اسکن ناموفق بود" to "扫描失败", "کد از حافظه کپی شد." to "已从剪贴板粘贴代码。",
+            "کد فعال‌سازی معتبری در حافظه پیدا نشد." to "剪贴板中未找到有效激活码。",
+            "06 شبکه" to "6 个网络", "۶ شبکه EVM" to "6 个 EVM 网络",
+            "آدرس وب‌سایت را در تنظیمات وارد کن و اتصال را بررسی کن." to "请在设置中输入服务器地址并检查连接。",
+            "شناسه شبکه (bsc / ethereum / polygon / arbitrum / optimism / base)" to "网络 ID (bsc / ethereum / polygon / arbitrum / optimism / base)",
+            "به‌روزرسانی ظرفیت" to "刷新额度", "کد فعال‌سازی" to "激活码",
+            "فایل‌های scan-all-latest.json یا scan-[chain]-latest.json" to "文件：scan-all-latest.json 或 scan-[chain]-latest.json",
+            "پس از اجرای اسکنر در محیط Node، فایل JSON خروجی را اینجا انتخاب کن." to "运行 Node 扫描器后，在此选择其 JSON 输出文件。",
+            "برای گفت‌وگو، کد دسترسی خصوصی AI را در تنظیمات ثبت کن." to "请先在设置中输入个人 AI 激活码，然后开始聊天。",
+            "سرویس AI در سرور آماده نیست؛ Binding و Secret را بررسی کن." to "服务器上的 AI 服务不可用；请检查绑定和配置。",
+            "دربارهٔ گزارش اسکن، گس، اسلیپیج، MEV، سلامت RPC یا ریسک قرارداد سؤال بپرس." to "可询问扫描报告、Gas、滑点、MEV、RPC 状态或合约风险。",
+            "حداکثر ۱۶۰۰ نویسه · از ارسال کلید خصوصی یا عبارت بازیابی خودداری کن." to "最多 1600 个字符 · 请勿发送私钥或助记词。",
+            "آدرس پیش‌فرض سرور ابری BULLX تنظیم شده است. APIهای /api/health، /api/status، /api/scan-options، /api/scan و /api/ai روی HTTPS در دسترس‌اند." to "已配置 BULLX 云服务器。/api/health、/api/status、/api/scan-options、/api/scan 和 /api/ai 通过 HTTPS 提供服务。",
+            "این اپ کلید خصوصی یا عبارت بازیابی نمی‌گیرد. اسکن فقط Quote ناخالص است؛ اجرای معامله و Flash Loan هنوز غیرفعال‌اند." to "应用不会收集私钥或助记词。扫描仅显示毛报价；交易和闪电贷执行尚未启用。"
+        )
+    )
+
     fun t(value: String): String {
         if (current == "fa") return value
-        val dict = when (current) { "ru" -> russian; "zh" -> chinese; else -> english }
+        val base = when (current) { "ru" -> russian; "zh" -> chinese; else -> english }
+        val dict = base + (extraTranslations[current] ?: emptyMap())
         dict[value]?.let { return it }
         var result = value
         dict.entries.sortedByDescending { it.key.length }.forEach { (fa, translated) ->
