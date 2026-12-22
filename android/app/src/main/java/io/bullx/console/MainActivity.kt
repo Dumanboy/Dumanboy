@@ -660,7 +660,7 @@ private fun ScanScreen(
                 add("${c.optString("id")} — ${c.optString("label")}")
             }
         }
-        Text(if (options == null) AppLanguage.t("ابتدا آدرس سرور و کد دسترسی را در تنظیمات ذخیره کن.") else "شبکه‌های فعال: ${available.joinToString(" · ")}", color = TextMuted, fontSize = 10.sp)
+        Text(if (options == null) AppLanguage.t("ابتدا آدرس سرور و کد دسترسی را در تنظیمات ذخیره کن.") else AppLanguage.t("شبکه‌های فعال: ") + available.joinToString(" · "), color = TextMuted, fontSize = 10.sp)
         OutlinedTextField(value = chain, onValueChange = onChain, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text(AppLanguage.t("شناسه شبکه (bsc / ethereum / polygon / arbitrum / optimism / base)")) })
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(value = tokenIn, onValueChange = onTokenIn, modifier = Modifier.weight(1f), singleLine = true, label = { Text(AppLanguage.t("توکن ورودی")) })
@@ -824,7 +824,7 @@ private fun FinanceScreen(
                         }
                         val collateralMarkets = provider.optJSONArray("collateralMarkets")
                         if (collateralMarkets != null && collateralMarkets.length() > 0) {
-                            Text("در Morpho به‌عنوان وثیقه در ${collateralMarkets.length()} بازار پیدا شد.", color = Mint, fontSize = 9.sp)
+                            Text(AppLanguage.t("در Morpho به‌عنوان وثیقه در ") + collateralMarkets.length() + AppLanguage.t(" بازار پیدا شد."), color = Mint, fontSize = 9.sp)
                         }
                         if (provider.optString("error").isNotBlank()) Text(provider.optString("error"), color = Warn, fontSize = 9.sp)
                     }
@@ -1090,7 +1090,7 @@ private fun SettingsScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(AppLanguage.t("کد فعال‌سازی اختصاصی BULLX"), color = TextMain, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                        Text(if (codeLength >= 24) "کد فعال شده · ${codeLength} نویسه" else AppLanguage.t("هنوز کد فعالی وارد نشده"), color = if (codeLength >= 24) Good else Warn, fontSize = 10.sp)
+                        Text(if (codeLength >= 24) AppLanguage.t("کد فعال شده · ") + codeLength + AppLanguage.t(" نویسه") else AppLanguage.t("هنوز کد فعالی وارد نشده"), color = if (codeLength >= 24) Good else Warn, fontSize = 10.sp)
                     }
                     Icon(Icons.Filled.Security, contentDescription = null, tint = Mint)
                 }
