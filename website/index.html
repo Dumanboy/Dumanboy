@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#07111e"><title>BULLX · Multichain Console</title>
+<style>
+:root{color-scheme:dark;--bg:#07111e;--panel:#101f30;--mint:#45e2cf;--muted:#91a6b8;--text:#e9f2f8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.8 system-ui,sans-serif}
+main{max-width:980px;margin:auto;padding:32px 18px}.hero{padding:32px;border:1px solid #20364b;border-radius:24px;background:linear-gradient(135deg,#10263a,#0b1826)}
+h1{font-size:36px;letter-spacing:4px;margin:0;color:var(--mint)}p{color:var(--muted)}.tag{display:inline-block;border:1px solid #31576a;border-radius:99px;padding:2px 12px;color:var(--mint);font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:18px}.card{background:var(--panel);border:1px solid #20364b;border-radius:18px;padding:18px}.value{font-size:22px;font-weight:700}.ok{color:var(--mint)}.warn{color:#f2bb62}button{border:0;border-radius:99px;background:var(--mint);color:#07111e;font-weight:700;padding:12px 20px;font-size:15px;cursor:pointer}small{color:var(--muted)}a{color:var(--mint)}
+</style></head>
+<body><main>
+<section class="hero"><span class="tag">READ ONLY · API v8.3.0</span><h1>BULLX</h1><h2>کنسول چندزنجیره‌ای</h2><p>پایش سلامت RPC، اسکن خواندنی V3 و دستیار تحلیلی ابری. هیچ تراکنشی از این وب‌سایت یا اپ امضا یا ارسال نمی‌شود.</p><button id="refresh">بررسی وضعیت زنده</button></section>
+<section class="grid">
+<div class="card"><small>سلامت شبکه‌ها</small><div class="value" id="health">در حال بررسی…</div><div id="networks"></div></div>
+<div class="card"><small>سرویس</small><div class="value" id="service">در حال بررسی…</div><div id="ai"></div></div>
+<div class="card"><small>اسکن زنده</small><div class="value ok">V3 Quote API</div><p>شش شبکه EVM · انتخاب دستی · فقط سود ناخالص</p></div>
+</section><p><small>این نتیجه‌ها دادهٔ لحظه‌ای RPC هستند؛ وضعیت OK سلامت endpoint را نشان می‌دهد، نه تضمین نقدینگی، ایمنی قرارداد یا سود معامله.</small></p>
+</main><script>
+const el=id=>document.getElementById(id);
+async function refresh(){el('health').textContent='در حال بررسی…';el('service').textContent='در حال بررسی…';
+try{const r=await fetch('/api/health',{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);const d=await r.json();el('health').textContent=d.ok+' / '+d.total+' آنلاین';el('networks').innerHTML=d.results.map(x=>'<div><small>'+x.label+'</small> · <b class="'+(x.status==='OK'?'ok':'warn')+'">'+x.status+'</b></div>').join('');}catch(e){el('health').textContent='خطا: '+e.message}
+try{const r=await fetch('/api/status',{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);const d=await r.json();el('service').textContent=d.version;el('ai').textContent=d.aiAvailable?'Workers AI آماده':'AI پیکربندی نشده';}catch(e){el('service').textContent='خطا: '+e.message}
+}
+el('refresh').addEventListener('click',refresh);refresh();
+</script></body></html>
