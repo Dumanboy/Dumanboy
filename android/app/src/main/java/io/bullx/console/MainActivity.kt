@@ -153,7 +153,7 @@ private fun BullxTheme(content: @Composable () -> Unit) {
 }
 
 private enum class Page(val title: String) {
-    HOME("داشبورد"), NETWORKS("شبکه‌ها"), SCAN("اسکن"), FINANCE("وام و کیف پول"), REPORTS("گزارش‌ها"), AI("دستیار AI"), SETTINGS("تنظیمات")
+    HOME("داشبورد"), NETWORKS("شبکه‌ها"), SCAN("اسکن"), FINANCE("Finance · وام"), REPORTS("گزارش‌ها"), AI("دستیار AI"), SETTINGS("تنظیمات")
 }
 
 private fun pageEducation(page: Page): Pair<String, String> = when (page) {
@@ -387,10 +387,13 @@ private fun BullxApp() {
                     title = {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text("BULLX", fontWeight = FontWeight.Black, letterSpacing = 2.sp, color = TextMain)
-                            Text("MULTICHAIN CONSOLE · 1.9.0", fontSize = 9.sp, color = TextMuted, letterSpacing = 1.2.sp)
+                            Text("MULTICHAIN CONSOLE · 1.10.2", fontSize = 9.sp, color = TextMuted, letterSpacing = 1.2.sp)
                         }
                     },
                     actions = {
+                        IconButton(onClick = { page = Page.FINANCE }) {
+                            Icon(Icons.Filled.AccountBalanceWallet, contentDescription = AppLanguage.t("Finance · وام و کیف پول"), tint = Mint)
+                        }
                         IconButton(onClick = refresh, enabled = !loading) {
                             if (loading) CircularProgressIndicator(Modifier.size(20.dp), color = Mint, strokeWidth = 2.dp)
                             else Icon(Icons.Filled.Refresh, contentDescription = AppLanguage.t("به‌روزرسانی"), tint = Mint)
@@ -765,6 +768,20 @@ private fun HomeScreen(
                             else Icon(Icons.Filled.CloudSync, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
                             Text(if (loading) AppLanguage.t("در حال دریافت داده...") else AppLanguage.t("بررسی زنده و همگام‌سازی"), color = Night, fontWeight = FontWeight.Bold)
+                        }
+                        Button(
+                            onClick = { onGo(Page.FINANCE) },
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF17483F))
+                        ) {
+                            Icon(Icons.Filled.AccountBalanceWallet, contentDescription = null, tint = Mint, modifier = Modifier.size(19.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                AppLanguage.t("Finance · وام، کیف پول و فهرست Flash Loan"),
+                                color = TextMain,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.sp
+                            )
                         }
                     }
                 }

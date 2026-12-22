@@ -1,8 +1,8 @@
-# راهنمای BULLX Console — اندروید ۱.۱۰.۰
+# راهنمای BULLX Console — اندروید ۱.۱۰.۲
 
 ## نسخه و نصب
 
-- نسخه: **1.10.0**، شماره ساخت: **19**
+- نسخه: **1.10.2**، شماره ساخت: **21**
 - شناسه بسته: `io.bullx.console.v18`
 - حداقل سیستم‌عامل: Android 8.0 / API 26
 - رابط: Kotlin و Jetpack Compose
@@ -10,13 +10,13 @@
 - ارتباط سرویس: HTTPS
 - کلید مجوز و کلید کیف پول اختیاری: رمزنگاری محلی با Android Keystore و AES-GCM
 
-**نسخه Release امضاشده:** [BULLX Android v1.8.2 — Build 75](https://github.com/Dumanboy/Dumanboy/releases/tag/android-v1.8.2-build-75)
+**نسخه Release امضاشده:** [BULLX Android v1.8.2 — Build 75](https://github.com/Dumanboy/Dumanboy/releases/latest)
 
 فایل نصب مستقیم:
-[دانلود app-release.apk](https://github.com/Dumanboy/Dumanboy/releases/download/android-v1.8.2-build-75/app-release.apk)
+[دانلود app-release.apk](https://github.com/Dumanboy/Dumanboy/releases/latest/download/app-release.apk)
 
 فایل SHA-256:
-[app-release.apk.sha256](https://github.com/Dumanboy/Dumanboy/releases/download/android-v1.8.2-build-75/app-release.apk.sha256)
+[app-release.apk.sha256](https://github.com/Dumanboy/Dumanboy/releases/latest/download/app-release.apk.sha256)
 
 این نسخه با کلید Release پایدار پروژه امضا شده است. نسخه‌های قدیمی‌تر ممکن است با گواهی متفاوت امضا شده باشند؛ در اولین انتقال به امضای پایدار، اندروید ممکن است نصب روی نسخه قبلی را نپذیرد. **قبل از حذف نسخه قبلی، از اطلاعات لازم نسخه پشتیبان تهیه کن و برای انتقال مجوز دستگاه با پشتیبانی `@teltel` هماهنگ کن.** پس از نصب نسخه پایدار، به‌روزرسانی‌های بعدی باید با همان کلید انجام شوند.
 
