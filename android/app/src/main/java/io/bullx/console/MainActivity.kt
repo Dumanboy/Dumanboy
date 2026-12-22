@@ -173,6 +173,7 @@ private fun BullxApp() {
     var scanTokenOut by remember { mutableStateOf("USDC") }
     var scanAmount by remember { mutableStateOf("100") }
     var scanning by remember { mutableStateOf(false) }
+    var loanChain by remember { mutableStateOf("bsc") }
     var loanData by remember { mutableStateOf<JSONObject?>(null) }
     var loanLoading by remember { mutableStateOf(false) }
     var loanError by remember { mutableStateOf<String?>(null) }
