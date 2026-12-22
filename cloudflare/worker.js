@@ -150,9 +150,10 @@ async function verifyTronUsdtTransfer(txid,env){
  if(!matching){
   const hasUsdtTransfer=events.some(e=>e.event_name==='Transfer'&&String(e.contract_address||'')===TRON_PAYMENT.usdtContract);
   if(hasUsdtTransfer)return{verified:false,terminal:true,error:'The transaction is not an exact 100 USDT transfer to the BULLX payment wallet.'};
-  return{verified:false,terminal:false,error:'The 100 USDT TRC20 transfer is not confirmed yet, or no matching transfer was found. Wait for confirmation and retry.'};
+  if(receipt&&receipt.id&&Number(receipt.blockNumber||0))return{verified:false,terminal:true,error:'This confirmed TRON transaction does not contain the required 100 USDT transfer to the BULLX payment wallet.'};
+  return{verified:false,terminal:false,error:'The 100 USDT TRC20 transfer is not confirmed yet. Wait for solidification and retry.'};
  }
- if(!receipt||!receipt.id||!Number(receipt.blockNumber||0))return{verified:false,terminal:false,error:'The transaction event is indexed but its solidified receipt is not available yet. Retry shortly.'};
+ if(!receipt||!receipt.id||!Number(receipt.blockNumber||0))return{verified:false,terminal:false,error:'The transfer event is indexed but its solidified receipt is not available yet. Retry shortly.'};
  if(String(receipt.result||'').toUpperCase()==='FAILED'||String(receipt.receipt?.result||'').toUpperCase()!=='SUCCESS')return{verified:false,terminal:true,error:'The TRON transaction execution did not succeed.'};
  return{verified:true,blockNumber:Number(receipt.blockNumber),from:String(matching.result?.from||''),eventIndex:Number(matching.event_index||0)};
 }
