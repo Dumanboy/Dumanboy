@@ -316,7 +316,7 @@ private fun BullxApp() {
                     title = {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text("BULLX", fontWeight = FontWeight.Black, letterSpacing = 2.sp, color = TextMain)
-                            Text("MULTICHAIN CONSOLE · 1.7.0", fontSize = 9.sp, color = TextMuted, letterSpacing = 1.2.sp)
+                            Text("MULTICHAIN CONSOLE · 1.8.0", fontSize = 9.sp, color = TextMuted, letterSpacing = 1.2.sp)
                         }
                     },
                     actions = {
@@ -1160,7 +1160,7 @@ private fun SettingsScreen(
                     OutlinedButton(onClick = onPasteCode) { Text(AppLanguage.t("Paste")) }
                 }
                 Text(AppLanguage.t("کد را با قالب BX1_ وارد کن یا از پیام تلگرام کپی و جای‌گذاری کن. کد پس از اولین فعال‌سازی به همین دستگاه قفل می‌شود و روی دستگاه دیگر قابل استفاده نیست."), color = TextMuted, fontSize = 10.sp)
-                Text(AppLanguage.t("اشتراک ماهانه: ۱۰۰ دلار آمریکا · ۳۰ روز · هر مجوز فقط برای یک دستگاه"), color = Mint, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                Text(AppLanguage.t("اشتراک ماهانه: ۱۰۰ USDT روی TRON · ۳۰ روز · هر مجوز فقط برای یک دستگاه"), color = Mint, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                 Text(AppLanguage.purchaseMessage(deviceId), color = TextMuted, fontSize = 10.sp)
                 OutlinedButton(onClick = onRequestActivation, modifier = Modifier.fillMaxWidth()) { Text(AppLanguage.t("خرید و دریافت کد از تلگرام @teltel")) }
                 Divider(color = Color(0xFF293C4F))
