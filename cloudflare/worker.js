@@ -427,12 +427,12 @@ async function verifyTronUsdtPayment(req,env){
   const amount=BigInt('0x'+raw);
   if(amount===100000000n){matched={amount:amount.toString(),from:String(topics[1]||'').slice(-40),log};break}
  }
- if(!matched)return json({error:'No confirmed official TRON USDT transfer of at least 100 USDT to the BULLX payment wallet was found. Check the network, token and destination.',pending:false},400);
+ if(!matched)return json({error:'No confirmed official TRON USDT transfer of exactly 100 USDT to the BULLX payment wallet was found. Check the network, token and destination.',pending:false},400);
  const licenseKey=randomLicense(),licenseId=crypto.randomUUID(),created=Math.floor(Date.now()/1000),expires=created+30*86400;
  const keyHash=await sha256Hex(licenseKey);
  try{
   await env.DB.batch([
-   env.DB.prepare("INSERT INTO licenses (id,key_hash,plan,status,created_at,expires_at,revoked_at,bound_device_id,label,last_used_at) VALUES (?,?,?,'active',?,?,NULL,?,?,NULL)").bind(licenseId,keyHash,'monthly',created,expires,deviceId,'TRON USDT tx:'+txHash)
+   env.DB.prepare("INSERT INTO licenses (id,key_hash,plan,status,created_at,expires_at,revoked_at,bound_device_id,label,last_used_at) VALUES (?,?,?,'active',?,?,NULL,?,?,NULL)").bind(licenseId,keyHash,'monthly',created,expires,deviceId,'TRON USDT tx:'+txHash),
    env.DB.prepare("INSERT INTO payment_orders (tx_hash,device_id,amount_raw,token_contract,recipient,block_number,created_at,license_id) VALUES (?,?,?,?,?,?,?,?)").bind(txHash,deviceId,matched.amount,TRON_USDT_CONTRACT,TRON_PAYMENT_WALLET,Number(info.blockNumber),created,licenseId),
   ]);
  }catch(e){
