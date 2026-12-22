@@ -256,7 +256,7 @@ object AppLanguage {
             "آدرس کیف پول TRON کپی شد." to "TRON wallet address copied.",
             "برای فعال‌سازی، کد BX1 معتبر وارد کن یا با USDT پرداخت کن." to "Enter a valid BX1 code or pay with USDT to activate.",
             "اشتراک ماهانه: ۱۰۰ دلار آمریکا · ۳۰ روز · هر مجوز فقط برای یک دستگاه" to "Monthly subscription: 100 USDT on TRON · 30 days · one license per device",
-            "فقط یک تراکنش موفق TRC20 USDT به مبلغ حداقل ۱۰۰ USDT به کیف پول BULLX برای هر دستگاه پذیرفته می‌شود." to "Only one successful TRC20 USDT transfer of at least 100 USDT to the BULLX wallet is accepted per device."
+            "فقط یک تراکنش موفق TRC20 USDT به مبلغ حداقل ۱۰۰ USDT به کیف پول BULLX برای هر دستگاه پذیرفته می‌شود." to "Only one successful TRC20 USDT transfer of at least 100 USDT to the BULLX wallet is accepted per device.",
 
 
             "Paste" to "Paste", "کارمزد " to "Fee ", "کارمزد اعلام‌شدهٔ Aave: " to "Aave-reported fee: ",
@@ -300,7 +300,7 @@ object AppLanguage {
             "آدرس کیف پول TRON کپی شد." to "Адрес кошелька TRON скопирован.",
             "برای فعال‌سازی، کد BX1 معتبر وارد کن یا با USDT پرداخت کن." to "Введите действительный код BX1 или оплатите USDT для активации.",
             "اشتراک ماهانه: ۱۰۰ دلار آمریکا · ۳۰ روز · هر مجوز فقط برای یک دستگاه" to "Подписка: 100 USDT в сети TRON · 30 дней · одна лицензия на устройство",
-            "فقط یک تراکنش موفق TRC20 USDT به مبلغ حداقل ۱۰۰ USDT به کیف پول BULLX برای هر دستگاه پذیرفته می‌شود." to "Для каждого устройства принимается один успешный перевод не менее 100 USDT TRC20 на кошелёк BULLX."
+            "فقط یک تراکنش موفق TRC20 USDT به مبلغ حداقل ۱۰۰ USDT به کیف پول BULLX برای هر دستگاه پذیرفته می‌شود." to "Для каждого устройства принимается один успешный перевод не менее 100 USDT TRC20 на кошелёк BULLX.",
 
 
             "Paste" to "Вставить", "کارمزد " to "Комиссия ", "کارمزد اعلام‌شدهٔ Aave: " to "Комиссия Aave: ",
@@ -344,7 +344,7 @@ object AppLanguage {
             "آدرس کیف پول TRON کپی شد." to "已复制 TRON 钱包地址。",
             "برای فعال‌سازی، کد BX1 معتبر وارد کن یا با USDT پرداخت کن." to "请输入有效的 BX1 激活码，或使用 USDT 付款以激活。",
             "اشتراک ماهانه: ۱۰۰ دلار آمریکا · ۳۰ روز · هر مجوز فقط برای یک دستگاه" to "月度订阅：TRON 网络 100 USDT · 30 天 · 每台设备一个许可证",
-            "فقط یک تراکنش موفق TRC20 USDT به مبلغ حداقل ۱۰۰ USDT به کیف پول BULLX برای هر دستگاه پذیرفته می‌شود." to "每台设备仅接受一笔成功的 TRC20 USDT 转账，金额至少为 100 USDT，且必须发送至 BULLX 钱包。"
+            "فقط یک تراکنش موفق TRC20 USDT به مبلغ حداقل ۱۰۰ USDT به کیف پول BULLX برای هر دستگاه پذیرفته می‌شود." to "每台设备仅接受一笔成功的 TRC20 USDT 转账，金额至少为 100 USDT，且必须发送至 BULLX 钱包。",
 
 
             "Paste" to "粘贴", "کارمزد " to "费用 ", "کارمزد اعلام‌شدهٔ Aave: " to "Aave 报告费用：",
