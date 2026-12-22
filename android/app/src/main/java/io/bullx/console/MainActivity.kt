@@ -1,6 +1,7 @@
 package io.bullx.console
 
 import android.content.Intent
+import android.content.ClipData
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -165,6 +166,7 @@ private fun BullxApp() {
     var accessCode by remember { mutableStateOf(SecurePrefs.accessCode(context)) }
     var draftUrl by remember { mutableStateOf(serverUrl) }
     var draftCode by remember { mutableStateOf("") }
+    var paymentTxHash by remember { mutableStateOf("") }
     var dashboard by remember { mutableStateOf<DashboardData?>(null) }
     var loading by remember { mutableStateOf(false) }
     var refreshing by remember { mutableStateOf(false) }
@@ -314,7 +316,7 @@ private fun BullxApp() {
                     title = {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text("BULLX", fontWeight = FontWeight.Black, letterSpacing = 2.sp, color = TextMain)
-                            Text("MULTICHAIN CONSOLE · 1.7.0", fontSize = 9.sp, color = TextMuted, letterSpacing = 1.2.sp)
+                            Text("MULTICHAIN CONSOLE · 1.8.0", fontSize = 9.sp, color = TextMuted, letterSpacing = 1.2.sp)
                         }
                     },
                     actions = {
@@ -463,9 +465,11 @@ private fun BullxApp() {
                         codeLength = accessCode.length,
                         codeInput = draftCode,
                         deviceId = deviceId,
+                        paymentTxHash = paymentTxHash,
                         language = selectedLanguage,
                         onUrl = { draftUrl = it },
                         onCode = { draftCode = it },
+                        onPaymentTxHash = { paymentTxHash = it },
                         onLanguage = { code ->
                             selectedLanguage = code
                             AppLanguage.set(context, code)
@@ -475,6 +479,45 @@ private fun BullxApp() {
                             val raw = runCatching { clipboard?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty() }.getOrDefault("")
                             draftCode = raw.trim().filter { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' || it == '_' || it == '-' }.take(47)
                             toastText = if (draftCode.isNotBlank()) AppLanguage.t("کد از حافظه کپی شد.") else AppLanguage.t("کد فعال‌سازی معتبری در حافظه پیدا نشد.")
+                        },
+                        onCopyPaymentWallet = {
+                            val clipboard = context.getSystemService(android.content.ClipboardManager::class.java)
+                            clipboard?.setPrimaryClip(ClipData.newPlainText("BULLX TRON USDT wallet", "TTSUzPQ5z17KPk9pPHrWUHFu4cJTo62W1m"))
+                            toastText = AppLanguage.t("آدرس کیف پول پرداخت کپی شد.")
+                        },
+                        onVerifyPayment = {
+                            val tx = paymentTxHash.trim().removePrefix("0x").removePrefix("0X").lowercase()
+                            if (!tx.matches(Regex("[a-f0-9]{64}"))) {
+                                toastText = AppLanguage.t("هش تراکنش TRON معتبر نیست؛ ۶۴ رقم هگزادسیمال وارد کن.")
+                            } else {
+                                scope.launch {
+                                    try {
+                                        val validated = BullxApi.validateBaseUrl(draftUrl)
+                                        toastText = AppLanguage.t("در حال بررسی تراکنش روی شبکه TRON…")
+                                        val payment = withContext(Dispatchers.IO) { BullxApi.verifyUsdtPayment(validated, tx, deviceId) }
+                                        require(payment.optBoolean("paid")) { payment.optString("error").ifBlank { AppLanguage.t("پرداخت هنوز تأیید نشده است؛ بعداً دوباره بررسی کن.") } }
+                                        val issuedKey = payment.optString("licenseKey")
+                                        require(issuedKey.startsWith("BX1_") && issuedKey.length == 47) { AppLanguage.t("کد فعال‌سازی از سرور دریافت نشد؛ با پشتیبانی تماس بگیر.") }
+                                        withContext(Dispatchers.IO) { BullxApi.activateLicense(validated, issuedKey, deviceId) }
+                                        SecurePrefs.saveSettings(context, validated, issuedKey)
+                                        serverUrl = validated
+                                        draftUrl = validated
+                                        accessCode = issuedKey
+                                        draftCode = ""
+                                        paymentTxHash = ""
+                                        toastText = AppLanguage.t("پرداخت ۱۰۰ USDT تأیید و اشتراک این دستگاه فعال شد.")
+                                        refresh()
+                                    } catch (error: Exception) {
+                                        toastText = error.message ?: AppLanguage.t("بررسی پرداخت ناموفق بود.")
+                                    }
+                                }
+                            }
+                        },
+                        onSendPaymentHashTelegram = {
+                            val tx = paymentTxHash.trim().removePrefix("0x").removePrefix("0X").lowercase()
+                            val message = AppLanguage.purchaseMessage(deviceId) + "\nTRON USDT TXID: " + tx + "\nPayment wallet: TTSUzPQ5z17KPk9pPHrWUHFu4cJTo62W1m"
+                            val telegram = "https://t.me/teltel?text=" + Uri.encode(message)
+                            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(telegram))) }
                         },
                         onSave = {
                             try {
@@ -1047,17 +1090,22 @@ private fun SettingsScreen(
     codeInput: String,
     deviceId: String,
     language: String,
+    paymentTxHash: String,
     onUrl: (String) -> Unit,
     onCode: (String) -> Unit,
+    onPaymentTxHash: (String) -> Unit,
     onLanguage: (String) -> Unit,
     onPasteCode: () -> Unit,
+    onCopyPaymentWallet: () -> Unit,
+    onVerifyPayment: () -> Unit,
+    onSendPaymentHashTelegram: () -> Unit,
     onSave: () -> Unit,
     onClearCode: () -> Unit,
     onRequestActivation: () -> Unit,
     onOpenWebsite: () -> Unit
 ) {
     var languageExpanded by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(AppLanguage.t("زبان برنامه"), color = TextMain, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             Box {
@@ -1111,11 +1159,24 @@ private fun SettingsScreen(
                     OutlinedButton(onClick = onPasteCode) { Text(AppLanguage.t("Paste")) }
                 }
                 Text(AppLanguage.t("کد را با قالب BX1_ وارد کن یا از پیام تلگرام کپی و جای‌گذاری کن. کد پس از اولین فعال‌سازی به همین دستگاه قفل می‌شود و روی دستگاه دیگر قابل استفاده نیست."), color = TextMuted, fontSize = 10.sp)
-                Text(AppLanguage.t("اشتراک ماهانه: ۱۰۰ دلار آمریکا · ۳۰ روز · هر مجوز فقط برای یک دستگاه"), color = Mint, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                Text(AppLanguage.purchaseMessage(deviceId), color = TextMuted, fontSize = 10.sp)
-                OutlinedButton(onClick = onRequestActivation, modifier = Modifier.fillMaxWidth()) { Text(AppLanguage.t("خرید و دریافت کد از تلگرام @teltel")) }
+                Text(AppLanguage.t("اشتراک ماهانه: ۱۰۰ USDT · شبکه TRON (TRC20) · ۳۰ روز · هر مجوز فقط برای یک دستگاه"), color = Mint, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                Text(AppLanguage.t("۱) دقیقاً ۱۰۰ تتر TRC20 به آدرس زیر بفرست. ۲) هش تراکنش را وارد کن. ۳) دکمه تأیید خودکار را بزن؛ پس از تأیید شبکه، کد همان دستگاه ساخته و فعال می‌شود."), color = TextMuted, fontSize = 10.sp)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                        OutlinedTextField(value = "TTSUzPQ5z17KPk9pPHrWUHFu4cJTo62W1m", onValueChange = {}, readOnly = true, singleLine = true, modifier = Modifier.weight(1f), label = { Text(AppLanguage.t("کیف پول USDT روی شبکه TRON")) })
+                    }
+                    OutlinedButton(onClick = onCopyPaymentWallet) { Text(AppLanguage.t("کپی آدرس")) }
+                }
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    OutlinedTextField(value = paymentTxHash, onValueChange = { value -> onPaymentTxHash(value.filter { it in 'a'..'f' || it in 'A'..'F' || it in '0'..'9' }.take(64)) }, modifier = Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, autoCorrect = false), placeholder = { Text(AppLanguage.t("هش ۶۴ رقمی تراکنش TRON")) }, label = { Text(AppLanguage.t("هش تراکنش پرداخت")) })
+                }
+                Button(onClick = onVerifyPayment, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Mint)) {
+                    Text(AppLanguage.t("تأیید خودکار پرداخت و فعال‌سازی"), color = Night, fontWeight = FontWeight.Bold)
+                }
+                OutlinedButton(onClick = onSendPaymentHashTelegram, modifier = Modifier.fillMaxWidth()) { Text(AppLanguage.t("ارسال هش به تلگرام @teltel")) }
+                OutlinedButton(onClick = onRequestActivation, modifier = Modifier.fillMaxWidth()) { Text(AppLanguage.t("گفت‌وگو با پشتیبانی @teltel")) }
                 Button(onClick = onSave, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Mint)) {
-                    Text(AppLanguage.t("ذخیره و اتصال"), color = Night, fontWeight = FontWeight.Bold)
+                    Text(AppLanguage.t(if (codeInput.isBlank()) "ذخیره آدرس سرور" else "فعال‌سازی کد"), color = Night, fontWeight = FontWeight.Bold)
                 }
                 OutlinedButton(onClick = onClearCode, modifier = Modifier.fillMaxWidth()) { Text(AppLanguage.t("پاک کردن کد فعال‌سازی")) }
                 TextButton(onClick = onOpenWebsite, modifier = Modifier.align(Alignment.CenterHorizontally)) {
