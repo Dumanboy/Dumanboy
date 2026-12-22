@@ -258,16 +258,19 @@ async function eulerCapabilities(chainId,tokenAddress){
  }));
  return {protocol:"Euler V2",status:markets.some(x=>x.borrowable)?"MARKETS_FOUND":markets.length?"NO_AVAILABLE_LIQUIDITY":"NO_MARKET_FOUND",borrowable:markets.some(x=>x.borrowable),truncatedMarkets:allCandidates.length>candidates.length,markets};
 }
-async function compoundCapabilities(key,c,tokenAddress,block){
+async function compoundCapabilities(key,c,tokenAddress,block,env){
  const comet=COMPOUND_COMETS[key];
  if(!comet)return {protocol:"Compound III",status:"NOT_DEPLOYED_ON_CHAIN",borrowable:false,collateralEligible:false};
+ const dedicatedRpc=env["COMPOUND_RPC_"+key.toUpperCase()];
+ if(typeof dedicatedRpc!=="string"||!/^https:\/\//i.test(dedicatedRpc))return {protocol:"Compound III",status:"RPC_ENDPOINT_REQUIRED",borrowable:false,collateralEligible:false,note:"A dedicated per-chain RPC endpoint is required to stay within the Cloudflare standard subrequest budget."};
+ const chainRpc={...c,rpc:dedicatedRpc};
  try{
-  const baseToken=get(await call(c.rpc,comet,"0x80500d20",block));
+  const baseToken=get(await call(chainRpc.rpc,comet,"0x80500d20",block));
   const baseMatches=baseToken.toLowerCase()===tokenAddress.toLowerCase();
   if(baseMatches){
    const [baseMeta,baseBalance]=await Promise.all([
-    erc20Metadata(c,baseToken,block),
-    call(c.rpc,baseToken,"0x70a08231"+addr(comet),block)
+    erc20Metadata(chainRpc,baseToken,block),
+    call(chainRpc.rpc,baseToken,"0x70a08231"+addr(comet),block)
    ]);
    const available=num(baseBalance,0);
    return {protocol:"Compound III",status:available>0n?"AVAILABLE":"NO_LIQUIDITY",borrowAsset:baseMeta,borrowable:available>0n,collateralEligible:false,availableLiquidity:fmt(available,baseMeta.decimals),availableLiquidityRaw:available.toString(),market:comet};
@@ -275,7 +278,7 @@ async function compoundCapabilities(key,c,tokenAddress,block){
   const collateralRows=[];
   for(let index=0;index<10;index++){
    try{
-    const data=await call(c.rpc,comet,"0xc8c7fe6b"+word(index),block);
+    const data=await call(chainRpc.rpc,comet,"0xc8c7fe6b"+word(index),block);
     if(!data||data==="0x"||data.length<2+8*64)break;
     const asset=get(data,1),borrowFactor=num(data,4),supplyCap=num(data,7);
     if(asset.toLowerCase()===tokenAddress.toLowerCase()){
@@ -286,7 +289,7 @@ async function compoundCapabilities(key,c,tokenAddress,block){
   const collateral=collateralRows[0]||null;
   let baseMeta=null,available=null;
   if(collateral?.collateralEligible){
-   const [meta,balance]=await Promise.all([erc20Metadata(c,baseToken,block),call(c.rpc,baseToken,"0x70a08231"+addr(comet),block)]);
+   const [meta,balance]=await Promise.all([erc20Metadata(chainRpc,baseToken,block),call(chainRpc.rpc,baseToken,"0x70a08231"+addr(comet),block)]);
    baseMeta=meta;available=num(balance,0);
   }
   return {protocol:"Compound III",status:collateral?"COLLATERAL_ONLY":"NOT_SUPPORTED_AS_MARKET_ASSET",borrowAsset:baseMeta,borrowable:false,collateralEligible:Boolean(collateral?.collateralEligible),availableLiquidity:available!==null&&baseMeta?fmt(available,baseMeta.decimals):null,market:comet,collateral};
@@ -339,7 +342,7 @@ async function checkBorrowability(key,tokenInput){
  const tasks=await Promise.allSettled([
   morphoCapabilities(c,tokenAddress,block,meta),
   eulerCapabilities(c.chainId,tokenAddress),
-  compoundCapabilities(key,c,tokenAddress,block)
+  compoundCapabilities(key,c,tokenAddress,block,env)
  ]);
  const labels=["Morpho Blue","Euler V2","Compound III"];
  tasks.forEach((result,index)=>providers.push(result.status==="fulfilled"?result.value:{protocol:labels[index],status:"READ_ERROR",borrowable:false,error:String(result.reason?.message||result.reason).slice(0,160)}));
