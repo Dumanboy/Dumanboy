@@ -123,8 +123,8 @@ async function paymentApi(req,env,path){
  if(path==='/api/payments/order'){
   if(now-(limiter.get('pay-order:'+ip)||0)<5)return json({error:'Wait before creating another payment order'},429);
   limiter.set('pay-order:'+ip,now);
-  const recent=await env.DB.prepare("SELECT id FROM payment_orders WHERE device_id=? AND status='pending' AND expires_at>? ORDER BY created_at DESC LIMIT 1").bind(deviceId,now).first();
-  if(recent)return json({orderId:recent.id,wallet:PAYMENT_WALLET,network:'TRON (TRC20)',token:'USDT',tokenContract:TRON_USDT_CONTRACT,amount:'100',currency:'USDT',expiresAt:now+3600,existing:true});
+  const recent=await env.DB.prepare("SELECT id,expires_at FROM payment_orders WHERE device_id=? AND status='pending' AND expires_at>? ORDER BY created_at DESC LIMIT 1").bind(deviceId,now).first();
+  if(recent)return json({orderId:recent.id,wallet:PAYMENT_WALLET,network:'TRON (TRC20)',token:'USDT',tokenContract:TRON_USDT_CONTRACT,amount:'100',currency:'USDT',expiresAt:Number(recent.expires_at),existing:true});
   const orderId=crypto.randomUUID();
   await env.DB.prepare("INSERT INTO payment_orders (id,device_id,amount_atomic,currency,network,status,created_at,expires_at,tx_hash,license_id,processed_at) VALUES (?,?,?,'USDT','TRON','pending',?,?,NULL,NULL,NULL)").bind(orderId,deviceId,PAYMENT_AMOUNT_ATOMIC,now,now+3600).run();
   return json({orderId,wallet:PAYMENT_WALLET,network:'TRON (TRC20)',token:'USDT',tokenContract:TRON_USDT_CONTRACT,amount:'100',currency:'USDT',expiresAt:now+3600,existing:false},201);
