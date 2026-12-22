@@ -735,7 +735,7 @@ private fun FinanceScreen(
                         label = { Text("مبلغ موردنظر به دلار آمریکا") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
                     )
-                    Text("محدوده مجاز: $100 تا ${selected.optString("maxLoanUsd")}", color = TextMuted, fontSize = 10.sp)
+                    Text("محدوده مجاز: \\$100 تا \\${selected.optString("maxLoanUsd")}", color = TextMuted, fontSize = 10.sp)
                     if (estimatedTokenAmount != null) {
                         Text("مقدار تقریبی: $estimatedTokenAmount ${selected.optString("symbol")}", color = Mint, fontWeight = FontWeight.Bold)
                     } else if (usd != null) {
@@ -774,7 +774,7 @@ private fun FinanceScreen(
                 } else {
                     Text("کیف پول متصل روی دستگاه", color = Good, fontWeight = FontWeight.Bold)
                     Text(walletAddress, color = TextMain, fontSize = 11.sp)
-                    Text("همین آدرس برای دریافت سود در تنظیمات محلی آماده است.", color = TextMuted, fontSize = 10.sp)
+                    Text("این آدرس مقصد دریافت سود پیشنهادی اپ است؛ تا استقرار Executor، انتقال خودکار انجام نمی‌شود.", color = TextMuted, fontSize = 10.sp)
                     Divider(color = Color(0xFF293C4F))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
