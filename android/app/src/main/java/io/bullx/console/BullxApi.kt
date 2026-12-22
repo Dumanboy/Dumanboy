@@ -46,6 +46,7 @@ data class ImportedReport(
 )
 
 object BullxApi {
+    // Customer activation keys are validated by the BULLX API service.
     private const val CONNECT_TIMEOUT = 12_000
     private const val READ_TIMEOUT = 24_000
 
