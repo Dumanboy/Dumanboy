@@ -1294,6 +1294,7 @@ private fun SettingsScreen(
     onOpenSupport: () -> Unit,
     onOpenWebsite: () -> Unit
 ) {
+    var languageExpanded by remember { mutableStateOf(false) }
     if (licenseActive) {
         Column(
             Modifier.fillMaxSize().padding(16.dp),
@@ -1313,7 +1314,6 @@ private fun SettingsScreen(
         }
         return
     }
-    var languageExpanded by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (!activationError.isNullOrBlank()) {
             InfoBanner(AppLanguage.t(activationError), Warn)
