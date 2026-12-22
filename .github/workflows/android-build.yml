@@ -137,7 +137,7 @@ jobs:
           export BULLX_RELEASE_KEY_ALIAS="$KEY_ALIAS"
           export BULLX_RELEASE_KEY_PASSWORD="$KEY_PASSWORD"
 
-          gradle --no-daemon --stacktrace clean :app:assembleRelease
+          gradle --project-dir android --no-daemon --stacktrace clean :app:assembleRelease
 
           APK=android/app/build/outputs/apk/release/app-release.apk
           test -s "$APK"
