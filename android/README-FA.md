@@ -1,4 +1,4 @@
-# BULLX Console — Android 1.2.1
+# BULLX Console — Android 1.3.1
 
 ## Build
 
