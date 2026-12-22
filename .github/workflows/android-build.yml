@@ -1,6 +1,11 @@
 name: BULLX Android APK
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - '.github/workflows/android-build.yml'
   push:
     branches: [main]
     paths:
