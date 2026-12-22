@@ -311,7 +311,7 @@ private fun BullxApp() {
                     title = {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text("BULLX", fontWeight = FontWeight.Black, letterSpacing = 2.sp, color = TextMain)
-                            Text("MULTICHAIN CONSOLE · 1.5.1", fontSize = 9.sp, color = TextMuted, letterSpacing = 1.2.sp)
+                            Text("MULTICHAIN CONSOLE · 1.6.0", fontSize = 9.sp, color = TextMuted, letterSpacing = 1.2.sp)
                         }
                     },
                     actions = {
@@ -502,7 +502,7 @@ private fun BullxApp() {
                             toastText = "کد فعال‌سازی پاک شد."
                         },
                         onRequestActivation = {
-                            val message = "سلام، برای خرید و فعال‌سازی BULLX درخواست دارم. شناسه دستگاه: " + deviceId + " لطفاً قیمت و روش پرداخت را ارسال کنید."
+                            val message = "سلام، برای خرید پلن ماهانه BULLX به‌مدت ۳۰ روز با هزینهٔ ۱۰۰ USDT و فعال‌سازی درخواست دارم. شناسه دستگاه: " + deviceId + " لطفاً قیمت و روش پرداخت را ارسال کنید."
                             val telegram = "https://t.me/teltel?text=" + Uri.encode(message)
                             runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(telegram))) }
                         },
@@ -1070,6 +1070,7 @@ private fun SettingsScreen(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)
                 )
                 Text("کد اختصاصی در Android Keystore با AES/GCM رمزنگاری می‌شود. هر کد فقط روی یک دستگاه فعال می‌شود.", color = TextMuted, fontSize = 10.sp)
+                Text("هزینه اشتراک ماهانه: ۱۰۰ USDT · اعتبار ۳۰ روز · پرداخت پس از هماهنگی در تلگرام @teltel", color = Mint, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                 Text("برای خرید یا تمدید اشتراک، به @teltel در تلگرام پیام بده. شناسه دستگاه: $deviceId", color = TextMuted, fontSize = 10.sp)
                 OutlinedButton(onClick = onRequestActivation, modifier = Modifier.fillMaxWidth()) { Text("خرید و دریافت کد از تلگرام @teltel") }
                 Button(onClick = onSave, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Mint)) {
