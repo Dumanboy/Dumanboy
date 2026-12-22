@@ -5,7 +5,7 @@ A native multilingual Android console for BULLX multichain market analysis and u
 ## Android app
 
 - Application ID: `io.bullx.console.v18` (side-by-side install; the older package is preserved)
-- Version: `1.9.0` (versionCode 18)
+- Version: `1.10.0` (versionCode 18)
 - Minimum Android version: Android 8.0 / API 26
 - Compile SDK: Android 37.1 (minor API 1); target SDK: Android 36
 - UI: Kotlin + Jetpack Compose
@@ -13,6 +13,8 @@ A native multilingual Android console for BULLX multichain market analysis and u
 - Customer license storage: Android Keystore, AES/GCM
 - Activation: one-time activation code per device; first redemption binds the license to that device for 30 days
 - Network transport: HTTPS only; redirects are not followed for API calls
+
+The Android Finance screen includes a multi-provider flash liquidity directory for Aave V3, Aave GHO FlashMinter, Morpho Blue, DODO V2, SparkLend, Curve crvUSD FlashLender, and configured Uniswap V3 / PancakeSwap V3 flash pools. This is a market-discovery view only; it does not submit flash loans. Coverage is limited to the configured chains, tokens and indexed sources.
 
 The app provides a multichain health dashboard, live V3 quotes, local JSON scan-report import, cloud AI analysis, and user-confirmed ERC-20 spot swaps signed locally on the Android device.
 
