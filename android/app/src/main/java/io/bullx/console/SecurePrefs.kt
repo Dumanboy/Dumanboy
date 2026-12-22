@@ -18,7 +18,7 @@ object SecurePrefs {
 
     fun serverUrl(context: Context): String =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .getString(URL_KEY, "") ?: ""
+            .getString(URL_KEY, "https://bullx-ai-console.bullx-console.workers.dev") ?: "https://bullx-ai-console.bullx-console.workers.dev"
 
     fun saveSettings(context: Context, serverUrl: String, accessCode: String?) {
         val cleanCode = accessCode?.trim()?.takeIf { it.isNotEmpty() }
