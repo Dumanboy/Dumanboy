@@ -140,6 +140,76 @@ object BullxApi {
         )
     }
 
+
+    fun fetchFlashLoanLiquidity(baseUrl: String, chain: String): JSONObject {
+        val key = chain.trim().lowercase()
+        require(key in setOf("bsc", "ethereum", "polygon", "arbitrum", "optimism", "base")) {
+            "بازار Aave V3 برای این شبکه در اپ پیکربندی نشده است."
+        }
+        return requestJson(baseUrl, "/api/flash-loans/liquidity?chain=$key")
+    }
+
+    fun fetchNativeBalance(chain: String, address: String): String {
+        require(address.matches(Regex("^0x[0-9a-fA-F]{40}$"))) { "آدرس کیف پول EVM معتبر نیست." }
+        val candidates = when (chain.trim().lowercase()) {
+            "bsc" -> listOf("https://bsc-dataseed.binance.org/", "https://bsc-rpc.publicnode.com")
+            "ethereum" -> listOf("https://ethereum-rpc.publicnode.com", "https://cloudflare-eth.com")
+            "polygon" -> listOf("https://polygon-bor-rpc.publicnode.com", "https://polygon-rpc.com")
+            "arbitrum" -> listOf("https://arbitrum-one-rpc.publicnode.com", "https://arbitrum.drpc.org", "https://arb1.arbitrum.io/rpc")
+            "optimism" -> listOf("https://optimism-rpc.publicnode.com", "https://mainnet.optimism.io")
+            "base" -> listOf("https://base-rpc.publicnode.com", "https://mainnet.base.org")
+            else -> throw IllegalArgumentException("شبکهٔ EVM پشتیبانی نمی‌شود.")
+        }
+        var lastError: Exception? = null
+        for (endpoint in candidates) {
+            try {
+                val body = JSONObject().apply {
+                    put("jsonrpc", "2.0")
+                    put("id", 1)
+                    put("method", "eth_getBalance")
+                    put("params", JSONArray().put(address).put("latest"))
+                }
+                val result = postRpc(endpoint, body)
+                val hex = result.optString("result")
+                require(hex.startsWith("0x")) { "پاسخ RPC موجودی معتبر نیست." }
+                val wei = java.math.BigInteger(hex.removePrefix("0x").ifBlank { "0" }, 16)
+                return java.math.BigDecimal(wei)
+                    .divide(java.math.BigDecimal("1000000000000000000"), 8, java.math.RoundingMode.DOWN)
+                    .stripTrailingZeros()
+                    .toPlainString()
+            } catch (error: Exception) {
+                lastError = error
+            }
+        }
+        throw IllegalStateException(lastError?.message ?: "RPC موجودی کیف پول در دسترس نیست.")
+    }
+
+    private fun postRpc(endpoint: String, body: JSONObject): JSONObject {
+        val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            instanceFollowRedirects = false
+            connectTimeout = 10_000
+            readTimeout = 15_000
+            useCaches = false
+            doOutput = true
+            setRequestProperty("Accept", "application/json")
+            setRequestProperty("Content-Type", "application/json")
+            setRequestProperty("Cache-Control", "no-store")
+        }
+        try {
+            connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+            val code = connection.responseCode
+            val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+            val text = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText().take(200_000) } ?: ""
+            if (code !in 200..299) throw IllegalStateException("RPC HTTP $code")
+            val json = JSONObject(text)
+            if (json.has("error")) throw IllegalStateException(json.optJSONObject("error")?.optString("message") ?: "RPC error")
+            return json
+        } finally {
+            connection.disconnect()
+        }
+    }
+
     fun askAi(
         baseUrl: String,
         accessCode: String,
