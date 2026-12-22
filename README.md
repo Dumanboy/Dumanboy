@@ -31,7 +31,7 @@ The same files are attached to a public GitHub Release after a successful build 
 2. Bind Workers AI as `AI` and the D1 database `bullx-license-store` as `DB`; configure the server-only secret `BULLX_ADMIN_SECRET`.
 3. Buyers contact [@teltel on Telegram](https://t.me/teltel), agree the price and payment method with the operator, then receive a personal `BX1_...` activation code.
 4. Enter the code in Settings. The server validates it and binds it to the installation's device ID; codes can expire, be revoked, and be reset by the operator.
-5. The app encrypts the buyer code locally with Android Keystore. The admin secret and database are never included in the APK.
+5. The app encrypts the buyer code locally with Android Keystore. The admin credential and database are never included in the APK.
 6. To analyze scanner output, import a JSON report produced by the BULLX Node scanner.
 
 ## Security and capability boundaries
