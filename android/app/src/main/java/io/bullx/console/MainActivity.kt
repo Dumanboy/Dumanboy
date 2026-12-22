@@ -231,7 +231,7 @@ private fun BullxApp() {
                     title = {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text("BULLX", fontWeight = FontWeight.Black, letterSpacing = 2.sp, color = TextMain)
-                            Text("MULTICHAIN CONSOLE · 1.3.0", fontSize = 9.sp, color = TextMuted, letterSpacing = 1.2.sp)
+                            Text("MULTICHAIN CONSOLE · 1.3.1", fontSize = 9.sp, color = TextMuted, letterSpacing = 1.2.sp)
                         }
                     },
                     actions = {
@@ -449,7 +449,7 @@ private fun HomeScreen(
                         CapabilityRow("EVM · BNB / ETH / Polygon / Arbitrum / Optimism / Base", "Quote scanner", Good)
                         CapabilityRow("Solana", "Jupiter quote-only", Good)
                         CapabilityRow("TRON / TON", "RPC health only", Warn)
-                        CapabilityRow("اجرای اسکن از راه دور", "در API ابری فعلی ارائه نشده", Warn)
+                        CapabilityRow("اسکن ابری V3", "Quote زنده و فقط خواندنی در ۶ شبکه EVM", Good)
                         CapabilityRow("امضای تراکنش و برداشت", "در اپ وجود ندارد", Good)
                     }
                 }
@@ -654,7 +654,7 @@ private fun SettingsScreen(
     onOpenWebsite: () -> Unit
 ) {
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SectionTitle("اتصال امن به سرور", "تنظیم وب‌سایت Cloudflare Pages یا دامنهٔ خودت")
+        SectionTitle("اتصال امن به سرور", "Cloudflare Worker API · HTTPS")
         Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(20.dp)) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("آدرس API وب‌سایت", color = TextMain, fontWeight = FontWeight.Bold, fontSize = 13.sp)
@@ -695,8 +695,8 @@ private fun SettingsScreen(
                 }
             }
         }
-        InfoBanner("از HTTPS استفاده کن. URL باید به سایتی اشاره کند که مسیرهای /api/health، /api/status و /api/ai را منتشر کرده باشد.", TextMuted)
-        InfoBanner("این اپ کیف پول یا کلید خصوصی نمی‌گیرد و هیچ تراکنشی را امضا یا ارسال نمی‌کند. برای اسکن از راه دور، API اجرایی جداگانه هنوز لازم است.", Warn)
+        InfoBanner("آدرس پیش‌فرض سرور ابری BULLX تنظیم شده است. APIهای /api/health، /api/status، /api/scan-options، /api/scan و /api/ai روی HTTPS در دسترس‌اند.", TextMuted)
+        InfoBanner("این اپ کلید خصوصی یا عبارت بازیابی نمی‌گیرد. اسکن فقط Quote ناخالص است؛ اجرای معامله و Flash Loan هنوز غیرفعال‌اند.", Warn)
     }
 }
 
