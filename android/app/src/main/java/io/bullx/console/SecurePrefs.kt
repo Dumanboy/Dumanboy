@@ -15,6 +15,8 @@ object SecurePrefs {
     private const val KEY_ALIAS = "bullx_console_ai_access_v1"
     private const val URL_KEY = "server_url"
     private const val SECRET_KEY = "ai_access_code_enc"
+    private const val WALLET_KEY = "wallet_private_key_enc"
+    private const val WALLET_ALIAS = "bullx_console_wallet_store_v1"
 
     fun serverUrl(context: Context): String =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -75,13 +77,50 @@ object SecurePrefs {
             .edit().remove(SECRET_KEY).apply()
     }
 
-    private fun getOrCreateKey(): SecretKey {
+
+    fun saveWalletPrivateKey(context: Context, privateKey: String) {
+        val clean = LocalWallet.normalizePrivateKey(privateKey)
+        val encrypted = encryptWalletValue(clean)
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putString(WALLET_KEY, encrypted).apply()
+    }
+
+    fun walletPrivateKey(context: Context): String {
+        val encoded = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString(WALLET_KEY, null) ?: return ""
+        return try {
+            val payload = Base64.decode(encoded, Base64.NO_WRAP)
+            require(payload.size > 12) { "ذخیرهٔ کیف پول خراب است." }
+            val iv = payload.copyOfRange(0, 12)
+            val ciphertext = payload.copyOfRange(12, payload.size)
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(WALLET_ALIAS), GCMParameterSpec(128, iv))
+            LocalWallet.normalizePrivateKey(String(cipher.doFinal(ciphertext), Charsets.UTF_8))
+        } catch (_: Exception) {
+            clearWalletPrivateKey(context)
+            ""
+        }
+    }
+
+    fun clearWalletPrivateKey(context: Context) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().remove(WALLET_KEY).apply()
+    }
+
+    private fun encryptWalletValue(value: String): String {
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey(WALLET_ALIAS))
+        val encrypted = cipher.doFinal(value.toByteArray(Charsets.UTF_8))
+        return Base64.encodeToString(cipher.iv + encrypted, Base64.NO_WRAP)
+    }
+
+    private fun getOrCreateKey(alias: String = KEY_ALIAS): SecretKey {
         val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        (store.getKey(KEY_ALIAS, null) as? SecretKey)?.let { return it }
+        (store.getKey(alias, null) as? SecretKey)?.let { return it }
         val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
         generator.init(
             KeyGenParameterSpec.Builder(
-                KEY_ALIAS,
+                alias,
                 KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
             )
                 .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
