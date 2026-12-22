@@ -311,7 +311,7 @@ private fun BullxApp() {
                     title = {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text("BULLX", fontWeight = FontWeight.Black, letterSpacing = 2.sp, color = TextMain)
-                            Text("MULTICHAIN CONSOLE · 1.6.0", fontSize = 9.sp, color = TextMuted, letterSpacing = 1.2.sp)
+                            Text("MULTICHAIN CONSOLE · ${BuildConfig.VERSION_NAME}", fontSize = 9.sp, color = TextMuted, letterSpacing = 1.2.sp)
                         }
                     },
                     actions = {
@@ -1044,14 +1044,16 @@ private fun SettingsScreen(
         Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(20.dp)) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("آدرس API وب‌سایت", color = TextMain, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                OutlinedTextField(
-                    value = currentUrl,
-                    onValueChange = onUrl,
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    placeholder = { Text("https://your-site.pages.dev") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri)
-                )
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    OutlinedTextField(
+                        value = currentUrl,
+                        onValueChange = onUrl,
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        placeholder = { Text("https://bullx-ai-console.bullx-console.workers.dev") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrect = false)
+                    )
+                }
                 Divider(color = Color(0xFF293C4F))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
