@@ -1,11 +1,11 @@
 const C={"bsc":{"label":"BNB Smart Chain","chainId":56,"native":"BNB","rpc":"https://bsc-dataseed.binance.org/","pair":["USDT","USDC"],"amount":"100","tokens":{"USDT":{"address":"0x55d398326f99059fF775485246999027B3197955","amounts":["100","1000"]},"USDC":{"address":"0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d","amounts":["100","1000"]},"WBNB":{"address":"0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c","amounts":["0.1","1"]},"BTCB":{"address":"0x7130d2A12B9BCbFAe4f2634d864A1Ee1Ce3Ead9c","amounts":["0.001","0.01"]},"ETH":{"address":"0x2170Ed0880ac9A755fd29B2688956BD959F933F8","amounts":["0.1","1"]}},"dex":[{"name":"Uniswap V3 (BSC)","factory":"0xdB1d10011AD0Ff90774D0C6Bb92e5C5c8b4461F7","quoter":"0x78D78E420Da98ad378D7799bE8f4AF69033EB077","fees":[100,500,3000,10000]},{"name":"PancakeSwap V3 (BSC)","factory":"0x0BFbCF9fa4f9C56B0F40a671Ad40E0805A091865","quoter":"0xB048Bbc1Ee6b733FFfCFb9e9CeF7375518e25997","fees":[100,500,2500,10000]}]},"ethereum":{"label":"Ethereum","chainId":1,"native":"ETH","rpc":"https://ethereum-rpc.publicnode.com","pair":["USDC","WETH"],"amount":"100","tokens":{"USDC":{"address":"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48","amounts":["100","1000"]},"WETH":{"address":"0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2","amounts":["0.05","0.5"]}},"dex":[{"name":"Uniswap V3 (Ethereum)","factory":"0x1F98431c8aD98523631AE4a59f267346ea31F984","quoter":"0x61fFE014bA17989E743c5F6cB21bF9697530B21e","fees":[100,500,3000,10000]},{"name":"PancakeSwap V3 (Ethereum)","factory":"0x0BFbCF9fa4f9C56B0F40a671Ad40E0805A091865","quoter":"0xB048Bbc1Ee6b733FFfCFb9e9CeF7375518e25997","fees":[100,500,2500,10000]}]},"polygon":{"label":"Polygon PoS","chainId":137,"native":"POL","rpc":"https://polygon-bor-rpc.publicnode.com","pair":["USDC","WPOL"],"amount":"100","tokens":{"USDC":{"address":"0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359","amounts":["100","1000"]},"WPOL":{"address":"0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270","amounts":["100","1000"]}},"dex":[{"name":"Uniswap V3 (Polygon)","factory":"0x1F98431c8aD98523631AE4a59f267346ea31F984","quoter":"0x61fFE014bA17989E743c5F6cB21bF9697530B21e","fees":[100,500,3000,10000]}]},"arbitrum":{"label":"Arbitrum One","chainId":42161,"native":"ETH","rpc":"https://arbitrum-one-rpc.publicnode.com","pair":["USDC","WETH"],"amount":"100","tokens":{"USDC":{"address":"0xaf88d065e77c8cC2239327C5EDb3A432268e5831","amounts":["100","1000"]},"WETH":{"address":"0x82aF49447D8a07e3bd95BD0d56f35241523fBab1","amounts":["0.05","0.5"]}},"dex":[{"name":"Uniswap V3 (Arbitrum)","factory":"0x1F98431c8aD98523631AE4a59f267346ea31F984","quoter":"0x61fFE014bA17989E743c5F6cB21bF9697530B21e","fees":[100,500,3000,10000]},{"name":"PancakeSwap V3 (Arbitrum)","factory":"0x0BFbCF9fa4f9C56B0F40a671Ad40E0805A091865","quoter":"0xB048Bbc1Ee6b733FFfCFb9e9CeF7375518e25997","fees":[100,500,2500,10000]}]},"optimism":{"label":"Optimism","chainId":10,"native":"ETH","rpc":"https://optimism-rpc.publicnode.com","pair":["USDC","WETH"],"amount":"100","tokens":{"USDC":{"address":"0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85","amounts":["100","1000"]},"WETH":{"address":"0x4200000000000000000000000000000000000006","amounts":["0.05","0.5"]}},"dex":[{"name":"Uniswap V3 (Optimism)","factory":"0x1F98431c8aD98523631AE4a59f267346ea31F984","quoter":"0x61fFE014bA17989E743c5F6cB21bF9697530B21e","fees":[100,500,3000,10000]}]},"base":{"label":"Base","chainId":8453,"native":"ETH","rpc":"https://base-rpc.publicnode.com","pair":["USDC","WETH"],"amount":"100","tokens":{"USDC":{"address":"0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913","amounts":["100","1000"]},"WETH":{"address":"0x4200000000000000000000000000000000000006","amounts":["0.05","0.5"]}},"dex":[{"name":"Uniswap V3 (Base)","factory":"0x33128a8fC17869897dcE68Ed026d694621f6FDfD","quoter":"0x3d4e44Eb1374240CE5F1B871ab261CD16335B76a","fees":[100,500,3000,10000]},{"name":"PancakeSwap V3 (Base)","factory":"0x0BFbCF9fa4f9C56B0F40a671Ad40E0805A091865","quoter":"0xB048Bbc1Ee6b733FFfCFb9e9CeF7375518e25997","fees":[100,500,2500,10000]}]}};
 const AAVE={
- bsc:{pool:"0x6807dc923806fE8Fd134338EABCA509979a7e0cB",dataProvider:"0xc90Df74A7c16245c5F5C5870327Ceb38Fe5d5328",oracle:"0x39bc1bfDa2130d6Bb6DBEfd366939b4c7aa7C697"},
- ethereum:{pool:"0x87870Bca3F3fD6335C3F4ce8392D69350B4fA4E2",dataProvider:"0x0a16f2FCC0D44FaE41cc54e079281D84A363bECD",oracle:"0x54586bE62E3c3580375aE3723C145253060Ca0C2"},
- polygon:{pool:"0x794a61358D6845594F94dc1DB02A252b5b4814aD",dataProvider:"0x243Aa95cAC2a25651eda86e80bEe66114413c43b",oracle:"0xb023e699F5A33916Ea823A16485e259257cA8Bd1"},
- arbitrum:{pool:"0x794a61358D6845594F94dc1DB02A252b5b4814aD",dataProvider:"0x243Aa95cAC2a25651eda86e80bEe66114413c43b",oracle:"0xb56c2F0B653B2e0b10C9b928C8580Ac5Df02C7C7"},
- optimism:{pool:"0x794a61358D6845594F94dc1DB02A252b5b4814aD",dataProvider:"0x243Aa95cAC2a25651eda86e80bEe66114413c43b",oracle:"0xD81eb3728a631871a7eBBaD631b5f424909f0c77"},
- base:{pool:"0xA238Dd80C259a72e81d7e4664a9801593F98d1c5",dataProvider:"0x0F43731EB8d45A581f4a36DD74F5f358bc90C73A",oracle:"0x2Cc0Fc26eD4563A5ce5e8bdcfe1A2878676Ae156"}
+ bsc:{pool:"0x6807dc923806fE8Fd134338EABCA509979a7e0cB",dataProvider:"0xc90Df74A7c16245c5F5C5870327Ceb38Fe5d5328",rpcFallback:["https://bsc-rpc.publicnode.com"],oracle:"0x39bc1bfDa2130d6Bb6DBEfd366939b4c7aa7C697"},
+ ethereum:{pool:"0x87870Bca3F3fD6335C3F4ce8392D69350B4fA4E2",dataProvider:"0x0a16f2FCC0D44FaE41cc54e079281D84A363bECD",rpcFallback:["https://cloudflare-eth.com","https://eth.llamarpc.com"],oracle:"0x54586bE62E3c3580375aE3723C145253060Ca0C2"},
+ polygon:{pool:"0x794a61358D6845594F94dc1DB02A252b5b4814aD",dataProvider:"0x243Aa95cAC2a25651eda86e80bEe66114413c43b",rpcFallback:["https://polygon-rpc.com"],oracle:"0xb023e699F5A33916Ea823A16485e259257cA8Bd1"},
+ arbitrum:{pool:"0x794a61358D6845594F94dc1DB02A252b5b4814aD",dataProvider:"0x243Aa95cAC2a25651eda86e80bEe66114413c43b",rpcFallback:["https://arb1.arbitrum.io/rpc"],oracle:"0xb56c2F0B653B2e0b10C9b928C8580Ac5Df02C7C7"},
+ optimism:{pool:"0x794a61358D6845594F94dc1DB02A252b5b4814aD",dataProvider:"0x243Aa95cAC2a25651eda86e80bEe66114413c43b",rpcFallback:["https://mainnet.optimism.io"],oracle:"0xD81eb3728a631871a7eBBaD631b5f424909f0c77"},
+ base:{pool:"0xA238Dd80C259a72e81d7e4664a9801593F98d1c5",dataProvider:"0x0F43731EB8d45A581f4a36DD74F5f358bc90C73A",rpcFallback:["https://mainnet.base.org"],oracle:"0x2Cc0Fc26eD4563A5ce5e8bdcfe1A2878676Ae156"}
 };
 const MODEL='@cf/google/gemma-4-26b-a4b-it';
 const SELECT={pool:'0x1698ee82',factory:'0xc45a0155',token0:'0x0dfe1681',token1:'0xd21220a7',fee:'0xddca3f43',liquidity:'0x1a686502',decimals:'0x313ce567',quote:'0xc6a5026a'};
@@ -79,6 +79,13 @@ async function reserveCapacity(c,key,asset,block,market,baseUnit,premiumBps){
 async function getFlashLoanLiquidity(key){
  const c=C[key],market=AAVE[key];
  if(!c||!market)throw Object.assign(Error("Aave V3 market is not configured for this network"),{status:404});
+ const urls=[c.rpc,...(market.rpcFallback||[])];let last;
+ for(const rpcUrl of urls){
+  try{return await getFlashLoanLiquidityOnRpc({...c,rpc:rpcUrl},key,market)}catch(e){last=e}
+ }
+ throw last||Error("Aave RPC unavailable");
+}
+async function getFlashLoanLiquidityOnRpc(c,key,market){
  const [chainHex,blockHex]=await Promise.all([rpc(c.rpc,"eth_chainId"),rpc(c.rpc,"eth_blockNumber")]);
  const chainId=Number(BigInt(chainHex));
  if(chainId!==c.chainId)throw Error("RPC chain ID mismatch");
@@ -91,8 +98,8 @@ async function getFlashLoanLiquidity(key){
  const baseUnit=num(unitData,0),premiumBps=num(premiumData,0);
  if(baseUnit<=0n||baseUnit>10n**30n)throw Error("Aave oracle base currency unit unavailable");
  const reserves=decodeAddressArray(reserveData),items=[];
- for(let i=0;i<reserves.length;i+=4){
-  const group=reserves.slice(i,i+4);
+ for(let i=0;i<reserves.length;i+=2){
+  const group=reserves.slice(i,i+2);
   const rows=await Promise.all(group.map(async asset=>{try{return await reserveCapacity(c,key,asset,block,market,baseUnit,premiumBps)}catch(e){return{asset,eligible:false,status:"READ_ERROR",error:String(e?.message||e).slice(0,120)}}}));
   items.push(...rows);
  }
