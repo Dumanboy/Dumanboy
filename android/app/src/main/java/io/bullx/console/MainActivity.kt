@@ -329,11 +329,24 @@ private fun BullxApp() {
             }.onFailure { error ->
                 licenseActive = false
                 scanOptions = null
-                val message = error.message ?: AppLanguage.t("اعتبارسنجی مجدد کد فعال‌سازی انجام نشد.")
-                activationError = message
+                val rawMessage = error.message ?: ""
+                val messageKey = when {
+                    rawMessage.contains("already bound to another device", ignoreCase = true) ->
+                        "این کد قبلاً به دستگاه دیگری متصل شده است. برای انتقال مجوز با پشتیبانی @teltel تماس بگیر."
+                    rawMessage.contains("invalid or revoked", ignoreCase = true) ||
+                        rawMessage.contains("Invalid activation code", ignoreCase = true) ->
+                        "کد فعال‌سازی نامعتبر یا لغوشده است."
+                    rawMessage.contains("has expired", ignoreCase = true) ||
+                        rawMessage.contains("Activation code has expired", ignoreCase = true) ->
+                        "کد فعال‌سازی منقضی شده است."
+                    rawMessage.isBlank() -> "اعتبارسنجی مجدد کد فعال‌سازی انجام نشد."
+                    else -> rawMessage
+                }
+                activationError = messageKey
                 draftCode = accessCode
-                val permanentFailure = listOf("invalid or revoked", "has expired", "Invalid activation code", "Activation code has expired")
-                    .any { message.contains(it, ignoreCase = true) }
+                val permanentFailure = rawMessage.contains("invalid or revoked", ignoreCase = true) ||
+                    rawMessage.contains("has expired", ignoreCase = true) ||
+                    rawMessage.contains("Invalid activation code", ignoreCase = true)
                 if (permanentFailure) {
                     SecurePrefs.clearAccessCode(context)
                     accessCode = ""
