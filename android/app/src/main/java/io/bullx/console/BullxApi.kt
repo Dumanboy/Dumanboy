@@ -111,6 +111,35 @@ object BullxApi {
         return DashboardData(networks, service, generatedAt, healthError, statusError)
     }
 
+    fun fetchScanOptions(baseUrl: String, accessCode: String): JSONObject {
+        require(accessCode.length >= 24) { "کد دسترسی باید حداقل ۲۴ نویسه داشته باشد." }
+        return requestJson(
+            baseUrl, "/api/scan-options",
+            extraHeaders = mapOf("x-bullx-access-code" to accessCode)
+        )
+    }
+
+    fun runCloudScan(
+        baseUrl: String,
+        accessCode: String,
+        chain: String,
+        tokenIn: String,
+        tokenOut: String,
+        amount: String
+    ): JSONObject {
+        require(accessCode.length >= 24) { "ابتدا کد دسترسی را ذخیره کن." }
+        val body = JSONObject().apply {
+            put("chain", chain.trim().lowercase())
+            put("tokenIn", tokenIn.trim().uppercase())
+            put("tokenOut", tokenOut.trim().uppercase())
+            put("amount", amount.trim())
+        }
+        return requestJson(
+            baseUrl, "/api/scan", method = "POST", body = body.toString(),
+            extraHeaders = mapOf("x-bullx-access-code" to accessCode)
+        )
+    }
+
     fun askAi(
         baseUrl: String,
         accessCode: String,
