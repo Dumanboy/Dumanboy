@@ -8,7 +8,7 @@ const AAVE={
  base:{pool:"0xA238Dd80C259a72e81d7e4664a9801593F98d1c5",dataProvider:"0x0F43731EB8d45A581f4a36DD74F5f358bc90C73A",rpcFallback:["https://base.drpc.org","https://1rpc.io/base","https://mainnet.base.org"],oracle:"0x2Cc0Fc26eD4563A5ce5e8bdcfe1A2878676Ae156"}
 };
 const MODEL='@cf/google/gemma-4-26b-a4b-it';
-const PRICING={plan:'monthly',amount:100,currency:'USD',periodDays:30,contact:'https://t.me/teltel'};
+const PRICING={plan:'monthly',amount:100,currency:'USDT',network:'TRON-TRC20',periodDays:30,contact:'https://t.me/teltel',wallet:'TTSUzPQ5z17KPk9pPHrWUHFu4cJTo62W1m'};
 const SELECT={pool:'0x1698ee82',factory:'0xc45a0155',token0:'0x0dfe1681',token1:'0xd21220a7',fee:'0xddca3f43',liquidity:'0x1a686502',decimals:'0x313ce567',quote:'0xc6a5026a'};
 const limiter=new Map();
 const json=(data,status=200,headers={})=>Response.json(data,{status,headers:{'cache-control':'no-store','x-content-type-options':'nosniff',...headers}});
@@ -79,7 +79,7 @@ async function adminApi(req,env,path){
   const days=data.days===undefined?30:Number(data.days);
   if(!Number.isInteger(days)||days<0||days>3650)return json({error:'days must be an integer from 0 to 3650; 0 means no expiry'},400);
   const plan=String(data.plan||'monthly').trim().slice(0,40)||'monthly';
-  if(plan==='monthly'&&days!==30)return json({error:'Monthly BULLX access is fixed at 100 USD for 30 days'},400);
+  if(plan==='monthly'&&days!==30)return json({error:'Monthly BULLX access is fixed at 100 USDT on TRON-TRC20 for 30 days'},400);
   const label=String(data.label||'').trim().slice(0,100);
   const now=Math.floor(Date.now()/1000),expires=days===0?null:now+days*86400;
   const licenseKey=randomLicense(),id=crypto.randomUUID(),hash=await sha256Hex(licenseKey);
