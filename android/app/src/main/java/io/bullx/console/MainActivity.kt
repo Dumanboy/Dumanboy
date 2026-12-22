@@ -448,7 +448,7 @@ private fun BullxApp() {
                                             messages.add(ChatMessage("assistant", answer))
                                             while (messages.size > 8) messages.removeAt(0)
                                         } catch (error: Exception) {
-                                            messages.add(ChatMessage("assistant", "خطا: ${error.message ?: "سرویس AI پاسخ نداد."}"))
+                                messages.add(ChatMessage("assistant", AppLanguage.t("خطا: ") + (error.message ?: AppLanguage.t("سرویس AI پاسخ نداد."))))
                                         } finally {
                                             sending = false
                                         }
@@ -846,7 +846,7 @@ private fun FinanceScreen(
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(symbol, color = TextMain, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                         Text(AppLanguage.t("موجودی قابل وام: ${item.optString("availableLiquidity")} $symbol"), color = TextMuted, fontSize = 10.sp)
-                        Text(AppLanguage.t("سقف تقریبی: ${item.optString("maxLoanUsd")}), color =Mint, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Text(AppLanguage.t("سقف تقریبی: ${item.optString("maxLoanUsd")}"), color = Mint, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                     }
                     Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(if (eligible) AppLanguage.t("قابل وام") else item.optString("status"), color = if (eligible) Good else Warn, fontSize = 9.sp)
@@ -867,7 +867,7 @@ private fun FinanceScreen(
                         label = { Text(AppLanguage.t("مبلغ موردنظر به دلار آمریکا")) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
                     )
-                    Text(AppLanguage.t("محدوده مجاز: \$100 تا \${selected.optString("maxLoanUsd")}"), color = TextMuted, fontSize = 10.sp)
+                    Text(AppLanguage.t("محدوده مجاز: ") + "USD 100 – " + selected.optString("maxLoanUsd") + " USD", color = TextMuted, fontSize = 10.sp)
                     if (estimatedTokenAmount != null) {
                         Text(AppLanguage.t("مقدار تقریبی: $estimatedTokenAmount ${selected.optString("symbol")}"), color = Mint, fontWeight = FontWeight.Bold)
                     } else if (usd != null) {
