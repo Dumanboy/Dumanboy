@@ -40,7 +40,7 @@ This public repository contains no private key, seed phrase, wallet access token
 The Android app can sign and submit exact-input ERC-20 spot swaps through the officially deployed Uniswap V3 SwapRouter02 contracts on the six configured EVM networks. Quotes are fetched again immediately before execution, the exact swap is simulated, slippage is bounded by a user-selected minimum output, and token approval is limited to the exact input amount. Signing uses the optional EVM key from Android Keystore-backed local storage; the key is never sent to the Worker. Each swap requires a separate explicit confirmation. The app does **not** execute flash loans or automated arbitrage: those require a separate deployed and audited Flash Loan Receiver/Executor. It also does not withdraw or forward profits automatically. Blockchain consensus makes on-chain state independently verifiable; it does not by itself guarantee the security of the app, website, wallet or smart contracts.
 
 
-## Activation and first-use guidance (Android 1.8.2)
+## Activation and first-use guidance (Android 1.9.0)
 
 - The saved license is revalidated with the Worker when the app opens. The active settings page then shows only the Telegram support address and website address.
 - The first launch displays a full overview of BULLX, flash loans, the spot-trading workflow, flash-loan limits and security model. Each tab also has a one-time explanatory dialog with an **I understand** confirmation.
