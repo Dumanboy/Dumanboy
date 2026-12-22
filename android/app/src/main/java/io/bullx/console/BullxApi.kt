@@ -183,6 +183,14 @@ object BullxApi {
         return requestJson(baseUrl, "/api/flash-loans/liquidity?chain=$key")
     }
 
+    fun fetchFlashLoanProviders(baseUrl: String, chain: String): JSONObject {
+        val key = chain.trim().lowercase()
+        require(key in setOf("bsc", "ethereum", "polygon", "arbitrum", "optimism", "base")) {
+            "شبکه در فهرست Flash Loan پیکربندی نشده است."
+        }
+        return requestJson(baseUrl, "/api/flash-loans/providers?chain=$key")
+    }
+
     fun fetchNativeBalance(chain: String, address: String): String {
         require(address.matches(Regex("^0x[0-9a-fA-F]{40}$"))) { "آدرس کیف پول EVM معتبر نیست." }
         val candidates = when (chain.trim().lowercase()) {
