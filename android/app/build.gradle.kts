@@ -15,8 +15,8 @@ android {
         applicationId = "io.bullx.console.v15"
         minSdk = 26
         targetSdk = 36
-        versionCode = 9
-        versionName = "1.5.1"
+        versionCode = 10
+        versionName = "1.6.0"
     }
 
     buildFeatures { compose = true }
