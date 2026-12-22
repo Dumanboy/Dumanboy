@@ -1,0 +1,12 @@
+name = "bullx-ai-console"
+main = "./worker.js"
+compatibility_date = "2026-12-22"
+compatibility_flags = ["nodejs_compat"]
+
+[ai]
+binding = "AI"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "bullx-license-store"
+database_id = "3ce40579-6343-4bdb-b3dc-03c6fbf45c71"
