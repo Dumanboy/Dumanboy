@@ -621,10 +621,41 @@ async function getDexFlashAssets(key,c){
  for(const asset of assets){const key=asset.protocol;const list=grouped.get(key)||[];list.push(asset);grouped.set(key,list)}
  return {mode:"READ_ONLY",chain:key,blockNumber:block,providers:[...grouped].map(([protocol,items])=>({protocol,status:"AVAILABLE",feeModel:"POOL_FLASH_FEE",feeNote:"Fee follows the V3 pool fee tier and is calculated on the borrowed amount.",assets:items,checkedPools:items.length,scope:"Pools discovered from token pairs configured in BULLX. Raw on-chain balances shown; decimals are not applied here."})).concat(dexes.filter(d=>![...grouped.keys()].includes(d.name)).map(d=>({protocol:d.name,status:"NO_CONFIGURED_POOL_LIQUIDITY",assets:[],feeModel:"POOL_FLASH_FEE"})))};
 }
+
+async function getCurveCrvUsdFlashAssets(key,c){
+ if(key!=="ethereum")return {protocol:"Curve crvUSD FlashLender",status:"NOT_DEPLOYED_ON_CHAIN",assets:[]};
+ const lender="0x26de7861e213a5351f6ed767d00e0839930e9ee1";
+ const token="0xf939e0a03fb07f59a73314e73794be0e57ac1b4e";
+ const block=Number(BigInt(await rpc(c.rpc,"eth_blockNumber")));
+ await code(c.rpc,lender,block);await code(c.rpc,token,block);
+ const [maxData,feeData,meta]=await Promise.all([
+  call(c.rpc,lender,"0x613255ab"+addr(token),block),
+  call(c.rpc,lender,"0xddca3f43",block),
+  erc20Metadata(c,token,block)
+ ]);
+ const max=num(maxData,0),fee=num(feeData,0);
+ const assets=max>0n?[{symbol:meta.symbol,address:token,decimals:meta.decimals,availableLiquidity:fmt(max,meta.decimals),availableLiquidityRaw:max.toString(),maxLoanAmount:fmt(max,meta.decimals),feePercent:(Number(fee)/100).toFixed(4),feeModel:"ERC3156_FEE",pool:lender,source:"CURVE_CRVUSD_FLASH",borrowType:"ERC3156_FLASH_LOAN"}]:[];
+ return {protocol:"Curve crvUSD FlashLender",status:assets.length?"AVAILABLE":"NO_LIQUIDITY",contract:lender,blockNumber:block,feePercent:(Number(fee)/100).toFixed(4),assets,note:"The maxFlashLoan amount is read from the canonical ERC-3156 lender. The fee is read from its fee() parameter."};
+}
+async function getGhoFlashMintAssets(key,c){
+ if(key!=="ethereum")return {protocol:"Aave GHO FlashMinter",status:"NOT_DEPLOYED_ON_CHAIN",assets:[]};
+ const minter="0xb639d208bcf0589d54fac24e655c79ec529762b8";
+ const token="0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f";
+ const block=Number(BigInt(await rpc(c.rpc,"eth_blockNumber")));
+ await code(c.rpc,minter,block);await code(c.rpc,token,block);
+ const [maxData,feeData,meta]=await Promise.all([
+  call(c.rpc,minter,"0x613255ab"+addr(token),block),
+  call(c.rpc,minter,"0xced72f87",block),
+  erc20Metadata(c,token,block)
+ ]);
+ const max=num(maxData,0),fee=num(feeData,0);
+ const assets=max>0n?[{symbol:meta.symbol,address:token,decimals:meta.decimals,availableLiquidity:fmt(max,meta.decimals),availableLiquidityRaw:max.toString(),maxLoanAmount:fmt(max,meta.decimals),feePercent:(Number(fee)/100).toFixed(4),feeModel:"GHO_FLASHMINT_FEE",pool:minter,source:"AAVE_GHO_FLASHMINTER",borrowType:"ERC3156_FLASH_MINT"}]:[];
+ return {protocol:"Aave GHO FlashMinter",status:assets.length?"AVAILABLE":"NO_REMAINING_BUCKET_CAP",contract:minter,blockNumber:block,feePercent:(Number(fee)/100).toFixed(4),assets,note:"The maxFlashLoan value is the unused GHO facilitator bucket capacity, not a balance held by the contract. The fee is read from getFee() in basis points."};
+}
 async function getAdditionalFlashLoanProviders(key){
  const c=C[key];if(!c)throw Object.assign(Error("Unsupported chain"),{status:400});
- const checks=await Promise.allSettled([getMorphoFlashAssets(key,c),getDodoFlashAssets(key),getSparkFlashAssets(key,c),getDexFlashAssets(key,c)]);
- const names=["Morpho Blue","DODO V2","SparkLend","Uniswap V3 / PancakeSwap V3"];
+ const checks=await Promise.allSettled([getMorphoFlashAssets(key,c),getDodoFlashAssets(key),getSparkFlashAssets(key,c),getDexFlashAssets(key,c),getCurveCrvUsdFlashAssets(key,c),getGhoFlashMintAssets(key,c)]);
+ const names=["Morpho Blue","DODO V2","SparkLend","Uniswap V3 / PancakeSwap V3","Curve crvUSD FlashLender","Aave GHO FlashMinter"];
  const providers=checks.flatMap((result,index)=>result.status==="fulfilled"?(Array.isArray(result.value.providers)?result.value.providers:[result.value]):[{protocol:names[index],status:"READ_ERROR",assets:[],error:String(result.reason?.message||result.reason).slice(0,180)}]);
  return {mode:"READ_ONLY",chain:key,chainId:c.chainId,checkedAt:new Date().toISOString(),providers,note:"Includes indexed native flash lenders and configured V3 pool flash swaps. Ordinary collateralized borrowing is excluded. This is not a universal registry of every permissionless ERC-3156 lender."};
 }
