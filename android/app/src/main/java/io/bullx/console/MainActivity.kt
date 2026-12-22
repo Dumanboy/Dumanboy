@@ -1094,17 +1094,21 @@ private fun SettingsScreen(
                     }
                     Icon(Icons.Filled.Security, contentDescription = null, tint = Mint)
                 }
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                    OutlinedTextField(
-                        value = codeInput,
-                        onValueChange = { value -> onCode(value.filter { it.isLetterOrDigit() || it == '_' || it == '-' }.take(47)) },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        enabled = true,
-                        placeholder = { Text("BX1_...") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, autoCorrect = false),
-                        label = { Text("Activation code") }
-                    )
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                        OutlinedTextField(
+                            value = codeInput,
+                            onValueChange = { value -> onCode(value.filter { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' || it == '_' || it == '-' }.take(47)) },
+                            modifier = Modifier.weight(1f),
+                            singleLine = true,
+                            maxLines = 1,
+                            enabled = true,
+                            placeholder = { Text("BX1_...") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, autoCorrect = false),
+                            label = { Text(AppLanguage.t("کد فعال‌سازی")) }
+                        )
+                    }
+                    OutlinedButton(onClick = onPasteCode) { Text(AppLanguage.t("Paste")) }
                 }
                 Text(AppLanguage.t("کد را با قالب BX1_ وارد کن یا از پیام تلگرام کپی و جای‌گذاری کن. کد پس از اولین فعال‌سازی به همین دستگاه قفل می‌شود و روی دستگاه دیگر قابل استفاده نیست."), color = TextMuted, fontSize = 10.sp)
                 Text(AppLanguage.t("اشتراک ماهانه: ۱۰۰ دلار آمریکا · ۳۰ روز · هر مجوز فقط برای یک دستگاه"), color = Mint, fontWeight = FontWeight.Bold, fontSize = 12.sp)
