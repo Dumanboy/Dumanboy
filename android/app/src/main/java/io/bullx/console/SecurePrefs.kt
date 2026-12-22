@@ -5,6 +5,7 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import java.security.KeyStore
+import java.util.UUID
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -12,15 +13,25 @@ import javax.crypto.spec.GCMParameterSpec
 
 object SecurePrefs {
     private const val PREFS = "bullx_console_settings"
-    private const val KEY_ALIAS = "bullx_console_ai_access_v1"
+    private const val KEY_ALIAS = "bullx_console_customer_license_v2"
     private const val URL_KEY = "server_url"
-    private const val SECRET_KEY = "ai_access_code_enc"
+    private const val SECRET_KEY = "customer_license_enc"
+    private const val DEVICE_ID_KEY = "install_device_id"
     private const val WALLET_KEY = "wallet_private_key_enc"
     private const val WALLET_ALIAS = "bullx_console_wallet_store_v1"
 
     fun serverUrl(context: Context): String =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .getString(URL_KEY, "https://bullx-ai-console.bullx-console.workers.dev") ?: "https://bullx-ai-console.bullx-console.workers.dev"
+
+    fun deviceId(context: Context): String {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val stored = prefs.getString(DEVICE_ID_KEY, null)
+        if (!stored.isNullOrBlank() && stored.matches(Regex("[a-fA-F0-9]{32}"))) return stored
+        val created = UUID.randomUUID().toString().replace("-", "")
+        prefs.edit().putString(DEVICE_ID_KEY, created).apply()
+        return created
+    }
 
     fun saveSettings(context: Context, serverUrl: String, accessCode: String?) {
         val cleanCode = accessCode?.trim()?.takeIf { it.isNotEmpty() }
