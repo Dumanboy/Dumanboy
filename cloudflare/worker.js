@@ -714,7 +714,7 @@ async function getDexFlashAssets(key,c){
  }
  const grouped=new Map();
  for(const asset of assets){const key=asset.protocol;const list=grouped.get(key)||[];list.push(asset);grouped.set(key,list)}
- return {mode:"READ_ONLY",chain:key,blockNumber:block,providers:[...grouped].map(([protocol,items])=>({protocol,status:"AVAILABLE",feeModel:"POOL_FLASH_FEE",feeNote:"Fee follows the V3 pool fee tier and is calculated on the borrowed amount.",assets:items,checkedPools:items.length,scope:"Pools discovered from token pairs configured in BULLX. Raw on-chain balances shown; decimals are not applied here."})).concat(dexes.filter(d=>![...grouped.keys()].includes(d.name)).map(d=>({protocol:d.name,status:"NO_CONFIGURED_POOL_LIQUIDITY",assets:[],feeModel:"POOL_FLASH_FEE"})))};
+ return {mode:"READ_ONLY",chain:key,blockNumber:block,providers:[...grouped].map(([protocol,items])=>({protocol,status:"AVAILABLE",feeModel:"POOL_FLASH_FEE",feeNote:"Fee follows the V3 pool fee tier and is calculated on the borrowed amount.",assets:items,checkedPools:items.length,scope:"Pools discovered from token pairs configured in BULLX. On-chain token balances are formatted using each token’s on-chain decimals."})).concat(dexes.filter(d=>![...grouped.keys()].includes(d.name)).map(d=>({protocol:d.name,status:"NO_CONFIGURED_POOL_LIQUIDITY",assets:[],feeModel:"POOL_FLASH_FEE"})))};
 }
 
 async function getCurveCrvUsdFlashAssets(key,c){
