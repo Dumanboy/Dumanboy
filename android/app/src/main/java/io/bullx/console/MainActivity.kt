@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -154,6 +155,16 @@ private enum class Page(val title: String) {
     HOME("داشبورد"), NETWORKS("شبکه‌ها"), SCAN("اسکن"), FINANCE("وام و کیف پول"), REPORTS("گزارش‌ها"), AI("دستیار AI"), SETTINGS("تنظیمات")
 }
 
+private fun pageEducation(page: Page): Pair<String, String> = when (page) {
+    Page.HOME -> "راهنمای داشبورد" to "در داشبورد وضعیت سرویس و دسترسی سریع به شبکه‌ها، اسکن، گزارش‌ها، وام و هوش مصنوعی را می‌بینی. اعداد شبکه فقط وضعیت RPC و آخرین داده‌های دریافت‌شده را نشان می‌دهند."
+    Page.NETWORKS -> "راهنمای شبکه‌ها" to "این صفحه پاسخ RPC و ارتفاع بلاک شبکه‌های پیکربندی‌شده را نشان می‌دهد. وضعیت OK به معنی تأیید نقدینگی استخر، امنیت توکن یا فعال بودن بازار وام نیست."
+    Page.SCAN -> "راهنمای اسکن" to "شبکه، جفت ارز و مقدار را انتخاب کن. برنامه Quoteهای استخرهای V3 و برآورد هزینه‌ها را می‌خواند. نتیجه تخمینی است؛ برخی هزینه‌های لایه دوم ممکن است کامل محاسبه نشوند. هیچ تراکنشی ارسال نمی‌شود."
+    Page.FINANCE -> "راهنمای وام و کیف پول" to "این بخش ظرفیت Aave V3 و قابلیت بازارهای Aave، Morpho، Euler و Compound را بررسی می‌کند. Flash Loan باید در همان تراکنش به‌علاوه کارمزد بازپرداخت شود. نسخه فعلی فقط بررسی می‌کند و وام اجرا نمی‌کند. کلید کیف پول اختیاری با Android Keystore روی دستگاه رمزنگاری می‌شود؛ عبارت بازیابی یا کلید کیف پول اصلی را وارد نکن."
+    Page.REPORTS -> "راهنمای گزارش‌ها" to "فایل JSON تا ۲ مگابایت از حافظه دستگاه وارد می‌شود و ابتدا روی خود گوشی خوانده می‌شود. فقط وقتی «تحلیل با BULLX AI» را بزنی، خلاصه محدود گزارش برای سرویس AI فرستاده می‌شود."
+    Page.AI -> "راهنمای دستیار AI" to "دستیار می‌تواند گزارش‌ها و داده‌های فنی را توضیح دهد، اما ممکن است اشتباه کند و تضمین‌کننده سود یا امنیت نیست. کلید خصوصی، عبارت بازیابی، رمز یا اطلاعات محرمانه را در چت نفرست."
+    Page.SETTINGS -> "راهنمای تنظیمات" to "در این بخش زبان و آدرس API را تنظیم و کد فعال‌سازی را ثبت می‌کنی. هر مجوز به یک شناسه دستگاه متصل است. اگر برنامه را حذف یا گوشی را عوض کردی، برای انتقال مجوز با پشتیبانی تماس بگیر."
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun BullxApp() {
@@ -162,6 +173,8 @@ private fun BullxApp() {
     val scope = rememberCoroutineScope()
     val deviceId = remember { SecurePrefs.deviceId(context) }
     var page by remember { mutableStateOf(Page.HOME) }
+    var showWelcome by remember { mutableStateOf(!SecurePrefs.hasSeenWelcome(context)) }
+    var guidePage by remember { mutableStateOf<Page?>(null) }
     var serverUrl by remember { mutableStateOf(SecurePrefs.serverUrl(context)) }
     var accessCode by remember { mutableStateOf(SecurePrefs.accessCode(context)) }
     var draftUrl by remember { mutableStateOf(serverUrl) }
@@ -308,6 +321,14 @@ private fun BullxApp() {
         }
     }
 
+    LaunchedEffect(page, showWelcome) {
+        if (!showWelcome && !SecurePrefs.hasSeenPageGuide(context, page.name)) {
+            guidePage = page
+        } else if (SecurePrefs.hasSeenPageGuide(context, page.name)) {
+            guidePage = null
+        }
+    }
+
     CompositionLocalProvider(LocalLayoutDirection provides if (selectedLanguage == "fa") LayoutDirection.Rtl else LayoutDirection.Ltr) {
         Scaffold(
             containerColor = Night,
@@ -316,7 +337,7 @@ private fun BullxApp() {
                     title = {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text("BULLX", fontWeight = FontWeight.Black, letterSpacing = 2.sp, color = TextMain)
-                            Text("MULTICHAIN CONSOLE · 1.8.1", fontSize = 9.sp, color = TextMuted, letterSpacing = 1.2.sp)
+                            Text("MULTICHAIN CONSOLE · 1.8.2", fontSize = 9.sp, color = TextMuted, letterSpacing = 1.2.sp)
                         }
                     },
                     actions = {
@@ -505,7 +526,7 @@ private fun BullxApp() {
                                         accessCode = issuedKey
                                         draftCode = ""
                                         paymentTxHash = ""
-                                        toastText = AppLanguage.t("پرداخت ۱۰۰ USDT تأیید و اشتراک این دستگاه فعال شد.")
+                                        toastText = AppLanguage.t("پرداخت تأیید شد و اشتراک BULLX برای این دستگاه فعال شد.")
                                         refresh()
                                     } catch (error: Exception) {
                                         toastText = error.message ?: AppLanguage.t("بررسی پرداخت ناموفق بود.")
@@ -535,7 +556,7 @@ private fun BullxApp() {
                                             draftUrl = validated
                                             accessCode = cleanCode
                                             draftCode = ""
-                                            toastText = AppLanguage.t("فعال‌سازی موفق بود · پلن ") + activation.optString("plan", "BULLX")
+                                            toastText = AppLanguage.t("کد فعال‌سازی شما با موفقیت تأیید شد. اشتراک برای این دستگاه فعال است · پلن ") + activation.optString("plan", "BULLX")
                                             refresh()
                                         } catch (error: Exception) {
                                             toastText = error.message ?: AppLanguage.t("فعال‌سازی کد ناموفق بود.")
@@ -563,9 +584,72 @@ private fun BullxApp() {
                             val telegram = "https://t.me/teltel?text=" + Uri.encode(message)
                             runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(telegram))) }
                         },
+                        onOpenSupport = {
+                            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/teltel"))) }
+                        },
                         onOpenWebsite = {
                             runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(serverUrl))) }
                         }
+                    )
+                }
+                if (showWelcome) {
+                    AlertDialog(
+                        onDismissRequest = {},
+                        title = { Text(AppLanguage.t("آشنایی با BULLX"), color = Mint, fontWeight = FontWeight.Bold) },
+                        text = {
+                            Column(
+                                Modifier.fillMaxWidth().heightIn(max = 440.dp).verticalScroll(rememberScrollState()),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Text(AppLanguage.t("BULLX چیست؟"), color = TextMain, fontWeight = FontWeight.Bold)
+                                Text(AppLanguage.t("BULLX یک کنسول چندزنجیره‌ای برای مشاهده سلامت شبکه‌ها، بررسی ظرفیت بازارهای وام، خواندن قیمت‌ها و Quoteهای DEX، واردکردن گزارش‌ها و استفاده از دستیار AI است."), color = TextMuted, fontSize = 12.sp, lineHeight = 18.sp)
+                                Divider(color = Color(0xFF293C4F))
+                                Text(AppLanguage.t("Flash Loan چیست؟"), color = TextMain, fontWeight = FontWeight.Bold)
+                                Text(AppLanguage.t("Flash Loan وامی بدون وثیقهٔ اولیه است که باید در همان تراکنش بلاک‌چینی همراه کارمزد بازپرداخت شود؛ اگر بازپرداخت کامل انجام نشود، تراکنش بازگردانده می‌شود. این قابلیت وام رایگان یا سود تضمینی نیست."), color = TextMuted, fontSize = 12.sp, lineHeight = 18.sp)
+                                Divider(color = Color(0xFF293C4F))
+                                Text(AppLanguage.t("وضعیت فعلی برنامه"), color = TextMain, fontWeight = FontWeight.Bold)
+                                Text(AppLanguage.t("نسخهٔ فعلی داده‌ها را در حالت فقط‌خواندنی بررسی می‌کند. ظرفیت استخر و Quote را نشان می‌دهد، اما Flash Loan یا معامله را اجرا نمی‌کند، تراکنشی امضا نمی‌کند و سودی منتقل نمی‌کند."), color = TextMuted, fontSize = 12.sp, lineHeight = 18.sp)
+                                Divider(color = Color(0xFF293C4F))
+                                Text(AppLanguage.t("امنیت و بلاک‌چین"), color = TextMain, fontWeight = FontWeight.Bold)
+                                Text(AppLanguage.t("بلاک‌چین ثبت تراکنش‌ها و وضعیت قراردادهای روی زنجیره را با اجماع و رمزنگاری قابل بررسی می‌کند؛ اما به‌تنهایی امنیت خود برنامه، سایت، کیف پول یا قرارداد هوشمند را تضمین نمی‌کند. ارتباط سرویس با HTTPS انجام می‌شود و کلید کیف پول اختیاری فقط در فضای رمزنگاری‌شدهٔ دستگاه ذخیره می‌شود. هیچ‌وقت عبارت بازیابی را وارد یا برای کسی ارسال نکنید."), color = TextMuted, fontSize = 12.sp, lineHeight = 18.sp)
+                                Text(AppLanguage.t("هیچ سودی تضمین‌شده نیست. کارمزد شبکه، لغزش، نقدینگی، MEV و ریسک قرارداد می‌تواند نتیجه را تغییر دهد. قبل از هر تراکنش واقعی اطلاعات را بررسی کنید."), color = Warn, fontSize = 11.sp, lineHeight = 17.sp)
+                            }
+                        },
+                        confirmButton = {
+                            Button(
+                                onClick = {
+                                    SecurePrefs.markWelcomeSeen(context)
+                                    showWelcome = false
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = Mint)
+                            ) { Text(AppLanguage.t("تأیید و ورود به برنامه"), color = Night, fontWeight = FontWeight.Bold) }
+                        },
+                        containerColor = Panel
+                    )
+                } else if (guidePage != null) {
+                    val currentGuide = guidePage!!
+                    val (guideTitle, guideText) = pageEducation(currentGuide)
+                    AlertDialog(
+                        onDismissRequest = {},
+                        title = { Text(AppLanguage.t(guideTitle), color = Mint, fontWeight = FontWeight.Bold) },
+                        text = {
+                            Text(
+                                AppLanguage.t(guideText),
+                                color = TextMuted,
+                                fontSize = 13.sp,
+                                lineHeight = 20.sp
+                            )
+                        },
+                        confirmButton = {
+                            Button(
+                                onClick = {
+                                    SecurePrefs.markPageGuideSeen(context, currentGuide.name)
+                                    guidePage = null
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = Mint)
+                            ) { Text(AppLanguage.t("متوجه شدم"), color = Night, fontWeight = FontWeight.Bold) }
+                        },
+                        containerColor = Panel
                     )
                 }
                 if (toastText != null) {
@@ -1172,8 +1256,28 @@ private fun SettingsScreen(
     onSave: () -> Unit,
     onClearCode: () -> Unit,
     onRequestActivation: () -> Unit,
+    onOpenSupport: () -> Unit,
     onOpenWebsite: () -> Unit
 ) {
+    if (codeLength >= 24) {
+        Column(
+            Modifier.fillMaxSize().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Spacer(Modifier.height(18.dp))
+            Text(AppLanguage.t("پشتیبانی BULLX"), color = TextMuted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            TextButton(onClick = onOpenSupport) {
+                Text("https://t.me/teltel", color = Mint, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            }
+            Divider(color = Color(0xFF293C4F))
+            Text(AppLanguage.t("وب‌سایت BULLX"), color = TextMuted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            TextButton(onClick = onOpenWebsite) {
+                Text(currentUrl, color = Mint, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+        return
+    }
     var languageExpanded by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
