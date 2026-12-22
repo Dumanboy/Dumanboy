@@ -158,8 +158,8 @@ private enum class Page(val title: String) {
 private fun pageEducation(page: Page): Pair<String, String> = when (page) {
     Page.HOME -> "راهنمای داشبورد" to "در داشبورد وضعیت سرویس و دسترسی سریع به شبکه‌ها، اسکن، گزارش‌ها، وام و هوش مصنوعی را می‌بینی. اعداد شبکه فقط وضعیت RPC و آخرین داده‌های دریافت‌شده را نشان می‌دهند."
     Page.NETWORKS -> "راهنمای شبکه‌ها" to "این صفحه پاسخ RPC و ارتفاع بلاک شبکه‌های پیکربندی‌شده را نشان می‌دهد. وضعیت OK به معنی تأیید نقدینگی استخر، امنیت توکن یا فعال بودن بازار وام نیست."
-    Page.SCAN -> "راهنمای اسکن" to "شبکه، جفت ارز و مقدار را انتخاب کن. برنامه Quoteهای استخرهای V3 و برآورد هزینه‌ها را می‌خواند. نتیجه تخمینی است؛ برخی هزینه‌های لایه دوم ممکن است کامل محاسبه نشوند. هیچ تراکنشی ارسال نمی‌شود."
-    Page.FINANCE -> "راهنمای وام و کیف پول" to "این بخش ظرفیت Aave V3 و قابلیت بازارهای Aave، Morpho، Euler و Compound را بررسی می‌کند. Flash Loan باید در همان تراکنش به‌علاوه کارمزد بازپرداخت شود. نسخه فعلی فقط بررسی می‌کند و وام اجرا نمی‌کند. کلید کیف پول اختیاری با Android Keystore روی دستگاه رمزنگاری می‌شود؛ عبارت بازیابی یا کلید کیف پول اصلی را وارد نکن."
+    Page.SCAN -> "راهنمای اسکن" to "شبکه، جفت ارز و مقدار را انتخاب کن تا Quote و برآورد هزینه دریافت شود. برای انجام معامله Spot، از بخش وام و کیف پول وارد پنل معامله مستقیم V3 شو؛ قیمت دوباره بررسی می‌شود و ارسال فقط با تأیید جداگانه تو انجام می‌گیرد. هزینه‌های شبکه‌های لایه دوم ممکن است تغییر کنند."
+    Page.FINANCE -> "راهنمای وام و کیف پول" to "در این بخش ظرفیت بازارهای وام و موجودی Gas را می‌بینی و می‌توانی از پنل معامله مستقیم V3 برای Swap توکن‌ها استفاده کنی. هر سفارش قبل از ارسال دوباره قیمت‌گذاری می‌شود، حداقل دریافتی مشخص دارد و فقط پس از تأیید تو امضا می‌شود. کلید خصوصی با Android Keystore روی دستگاه رمزنگاری می‌شود. اجرای خودکار Flash Loan هنوز به قرارداد اجرایی مستقل و ممیزی‌شده نیاز دارد."
     Page.REPORTS -> "راهنمای گزارش‌ها" to "گزارش JSON تا ۲ مگابایت ابتدا روی خود گوشی خوانده می‌شود. اگر از دکمهٔ تحلیل وارد بخش AI شوی و پیام بفرستی، فقط خلاصهٔ محدود گزارش همراه همان پیام برای سرویس AI ارسال می‌شود."
     Page.AI -> "راهنمای دستیار AI" to "دستیار می‌تواند گزارش‌ها و داده‌های فنی را توضیح دهد، اما ممکن است اشتباه کند و تضمین‌کننده سود یا امنیت نیست. کلید خصوصی، عبارت بازیابی، رمز یا اطلاعات محرمانه را در چت نفرست."
     Page.SETTINGS -> "راهنمای تنظیمات" to "در این بخش زبان و آدرس API را تنظیم و کد فعال‌سازی را ثبت می‌کنی. هر مجوز به یک شناسه دستگاه متصل است. اگر برنامه را حذف یا گوشی را عوض کردی، برای انتقال مجوز با پشتیبانی تماس بگیر."
@@ -375,7 +375,7 @@ private fun BullxApp() {
                     title = {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text("BULLX", fontWeight = FontWeight.Black, letterSpacing = 2.sp, color = TextMain)
-                            Text("MULTICHAIN CONSOLE · 1.8.2", fontSize = 9.sp, color = TextMuted, letterSpacing = 1.2.sp)
+                            Text("MULTICHAIN CONSOLE · 1.9.0", fontSize = 9.sp, color = TextMuted, letterSpacing = 1.2.sp)
                         }
                     },
                     actions = {
@@ -443,6 +443,7 @@ private fun BullxApp() {
                         }
                     )
                     Page.FINANCE -> FinanceScreen(
+                        licenseActive = licenseActive,
                         chain = loanChain, loanData = loanData, loanLoading = loanLoading, loanError = loanError, walletSaving = walletSaving,
                         borrowTokenInput = borrowTokenInput, borrowabilityData = borrowabilityData,
                         borrowabilityLoading = borrowabilityLoading, borrowabilityError = borrowabilityError,
@@ -648,7 +649,7 @@ private fun BullxApp() {
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 Text(AppLanguage.t("BULLX چیست؟"), color = TextMain, fontWeight = FontWeight.Bold)
-                                Text(AppLanguage.t("BULLX یک کنسول چندزنجیره‌ای برای مشاهده سلامت شبکه‌ها، بررسی ظرفیت بازارهای وام، خواندن قیمت‌ها و Quoteهای DEX، واردکردن گزارش‌ها و استفاده از دستیار AI است."), color = TextMuted, fontSize = 12.sp, lineHeight = 18.sp)
+                                Text(AppLanguage.t("BULLX یک کنسول چندزنجیره‌ای برای بررسی بازارها و Quoteهای DEX، انجام معاملات مستقیم Spot با تأیید کاربر، بررسی ظرفیت وام، واردکردن گزارش‌ها و استفاده از دستیار AI است."), color = TextMuted, fontSize = 12.sp, lineHeight = 18.sp)
                                 Divider(color = Color(0xFF293C4F))
                                 Divider(color = Color(0xFF293C4F))
                                 Text(AppLanguage.t("توان عملی و سنجش عملکرد"), color = TextMain, fontWeight = FontWeight.Bold)
@@ -656,8 +657,8 @@ private fun BullxApp() {
                                 Text(AppLanguage.t("Flash Loan چیست؟"), color = TextMain, fontWeight = FontWeight.Bold)
                                 Text(AppLanguage.t("Flash Loan وامی بدون وثیقهٔ اولیه است که باید در همان تراکنش بلاک‌چینی همراه کارمزد بازپرداخت شود؛ اگر بازپرداخت کامل انجام نشود، تراکنش بازگردانده می‌شود. این قابلیت وام رایگان یا سود تضمینی نیست."), color = TextMuted, fontSize = 12.sp, lineHeight = 18.sp)
                                 Divider(color = Color(0xFF293C4F))
-                                Text(AppLanguage.t("وضعیت فعلی برنامه"), color = TextMain, fontWeight = FontWeight.Bold)
-                                Text(AppLanguage.t("نسخهٔ فعلی داده‌ها را در حالت فقط‌خواندنی بررسی می‌کند. ظرفیت استخر و Quote را نشان می‌دهد، اما Flash Loan یا معامله را اجرا نمی‌کند، تراکنشی امضا نمی‌کند و سودی منتقل نمی‌کند."), color = TextMuted, fontSize = 12.sp, lineHeight = 18.sp)
+                                Text(AppLanguage.t("معامله و کنترل ریسک"), color = TextMain, fontWeight = FontWeight.Bold)
+                                Text(AppLanguage.t("پنل معامله مستقیم V3 سفارش Spot را پس از دریافت Quote تازه، شبیه‌سازی، تعیین حداقل دریافتی و تأیید نهایی تو ارسال می‌کند. کلید خصوصی فقط روی دستگاه امضا می‌کند و به سرور ارسال نمی‌شود؛ مجوز خرج نیز فقط به‌اندازه همان سفارش است. اجرای خودکار Flash Loan و آربیتراژ تا زمان استقرار و ممیزی قرارداد Executor فعال نیست."), color = TextMuted, fontSize = 12.sp, lineHeight = 18.sp)
                                 Divider(color = Color(0xFF293C4F))
                                 Text(AppLanguage.t("امنیت و بلاک‌چین"), color = TextMain, fontWeight = FontWeight.Bold)
                                 Text(AppLanguage.t("بلاک‌چین ثبت تراکنش‌ها و وضعیت قراردادهای روی زنجیره را با اجماع و رمزنگاری قابل بررسی می‌کند؛ اما به‌تنهایی امنیت خود برنامه، سایت، کیف پول یا قرارداد هوشمند را تضمین نمی‌کند. ارتباط سرویس با HTTPS انجام می‌شود و کلید کیف پول اختیاری فقط در فضای رمزنگاری‌شدهٔ دستگاه ذخیره می‌شود. هیچ‌وقت عبارت بازیابی را وارد یا برای کسی ارسال نکنید."), color = TextMuted, fontSize = 12.sp, lineHeight = 18.sp)
@@ -737,7 +738,7 @@ private fun HomeScreen(
                                 Text(AppLanguage.t("پایش شبکه · گزارش اسکن · دستیار تحلیلی"), color = TextMuted, fontSize = 11.sp)
                             }
                             Surface(color = Color(0xFF12352F), shape = CircleShape) {
-                                Text("READ ONLY", color = Mint, fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
+                                Text("SPOT TRADING", color = Mint, fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
                             }
                         }
                         Divider(color = Color(0xFF24384B))
@@ -765,7 +766,7 @@ private fun HomeScreen(
             }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    QuickAction(AppLanguage.t("اسکن ابری"), AppLanguage.t("V3 · فقط خواندنی"), Icons.Filled.Search, Modifier.weight(1f)) { onGo(Page.SCAN) }
+                    QuickAction(AppLanguage.t("اسکن ابری"), AppLanguage.t("V3 · Quote زنده"), Icons.Filled.Search, Modifier.weight(1f)) { onGo(Page.SCAN) }
                     QuickAction(AppLanguage.t("دستیار هوشمند"), AppLanguage.t("تحلیل ریسک"), Icons.Filled.AutoAwesome, Modifier.weight(1f)) { onGo(Page.AI) }
                     QuickAction(AppLanguage.t("وب‌سایت پروژه"), AppLanguage.t("باز کردن داشبورد"), Icons.Filled.Language, Modifier.weight(1f), onOpenWebsite)
                 }
@@ -777,13 +778,14 @@ private fun HomeScreen(
                         CapabilityRow("EVM · BNB / ETH / Polygon / Arbitrum / Optimism / Base", "Quote scanner", Good)
                         CapabilityRow("Solana", "Jupiter quote-only", Good)
                         CapabilityRow("TRON / TON", "RPC health only", Warn)
-                        CapabilityRow(AppLanguage.t("اسکن ابری V3"), AppLanguage.t("Quote زنده و فقط خواندنی در ۶ شبکه EVM"), Good)
-                        CapabilityRow(AppLanguage.t("امضای تراکنش و برداشت"), AppLanguage.t("در اپ وجود ندارد"), Good)
+                        CapabilityRow(AppLanguage.t("اسکن ابری V3"), AppLanguage.t("Quote زنده در ۶ شبکه EVM"), Good)
+                        CapabilityRow(AppLanguage.t("امضای معاملات Spot"), AppLanguage.t("فعال با تأیید کاربر"), Good)
+                        CapabilityRow(AppLanguage.t("Flash Loan و آربیتراژ خودکار"), AppLanguage.t("نیازمند قرارداد Executor ممیزی‌شده"), Warn)
                     }
                 }
             }
             item {
-                InfoBanner(AppLanguage.t("سود خالص در اسکن به‌صورت تخمینی و با ذخیره هزینه‌های گس، وام، لغزش و MEV گزارش می‌شود؛ بعضی هزینه‌های لایه دوم ممکن است خارج از برآورد باشند. هیچ معامله‌ای ارسال نمی‌شود."), TextMuted)
+                InfoBanner(AppLanguage.t("اسکن Quote و سود احتمالی را تخمین می‌زند؛ معامله Spot از پنل وام و کیف پول و فقط پس از تأیید جداگانه ارسال می‌شود. کارمزد Gas، لغزش و ریسک MEV را پیش از امضا بررسی کن."), TextMuted)
             }
         }
     }
@@ -902,13 +904,14 @@ private fun ScanScreen(
                 }
             }
         }
-        InfoBanner(AppLanguage.t("سود خالص فقط برآورد است، تضمین سود نیست؛ هیچ تراکنش، Flash Loan یا امضای کیف پول در این نسخه ارسال نمی‌شود."), Warn)
+        InfoBanner(AppLanguage.t("Quote و سود برآوردی تضمین نیستند. معامله Spot از پنل وام و کیف پول و فقط پس از تأیید جداگانه تو ارسال می‌شود؛ هزینه‌های Gas و ریسک لغزش را پیش از امضا بررسی کن."), Warn)
     }
 }
 
 
 @Composable
 private fun FinanceScreen(
+    licenseActive: Boolean,
     chain: String,
     loanData: JSONObject?,
     loanLoading: Boolean,
@@ -1129,7 +1132,7 @@ private fun FinanceScreen(
         if (block > 0) Text(AppLanguage.t("بلاک مبنای خواندن ظرفیت: $block · ${loanData?.optString("observedAt").orEmpty()}"), color = TextMuted, fontSize = 9.sp)
 
         Divider(color = Color(0xFF293C4F))
-        SectionTitle(AppLanguage.t("کیف پول پرداخت گس و دریافت سود"), AppLanguage.t("کلید در گوشی می‌ماند؛ هیچ‌وقت به سرور ارسال نمی‌شود"))
+        SectionTitle(AppLanguage.t("کیف پول معامله و پرداخت Gas"), AppLanguage.t("امضای محلی روی گوشی؛ کلید خصوصی به سرور ارسال نمی‌شود"))
         Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
             Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (walletAddress.isBlank()) {
@@ -1152,7 +1155,7 @@ private fun FinanceScreen(
                 } else {
                     Text(AppLanguage.t("کیف پول متصل روی دستگاه"), color = Good, fontWeight = FontWeight.Bold)
                     Text(walletAddress, color = TextMain, fontSize = 11.sp)
-                    Text(AppLanguage.t("این آدرس مقصد دریافت سود پیشنهادی اپ است؛ تا استقرار Executor، انتقال خودکار انجام نمی‌شود."), color = TextMuted, fontSize = 10.sp)
+                    Text(AppLanguage.t("این آدرس کیف پول مبدأ و مقصد خروجی معاملات Spot است. تراکنش‌ها فقط پس از تأیید جداگانه تو امضا و ارسال می‌شوند."), color = TextMuted, fontSize = 10.sp)
                     Divider(color = Color(0xFF293C4F))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
@@ -1166,12 +1169,13 @@ private fun FinanceScreen(
                 }
             }
         }
+        TradeExecutionPanel(chain = chain, walletAddress = walletAddress, licenseActive = licenseActive)
         InfoBanner(
-            AppLanguage.t("امنیت: کلید خصوصی با AES/GCM و Android Keystore فقط در حافظهٔ خصوصی همین اپ رمزنگاری می‌شود. از کیف پول تازه و کم‌موجودی استفاده کن؛ کلید اصلی یا عبارت بازیابی کیف پول شخصی‌ات را وارد نکن."),
+            AppLanguage.t("امنیت: کلید خصوصی با AES/GCM و Android Keystore فقط در حافظهٔ خصوصی همین اپ رمزنگاری می‌شود. عبارت بازیابی را وارد نکن و قبل از معامله شبکه، آدرس قرارداد توکن و حداقل دریافتی را بررسی کن."),
             Warn
         )
         InfoBanner(
-            AppLanguage.t("محدودیت فعلی: ظرفیت وام و موجودی گس واقعی خوانده می‌شوند و آدرس دریافت سود از کیف پول استخراج می‌شود؛ اما قرارداد اختصاصی Flash Loan Receiver هنوز پیاده‌سازی، ممیزی و روی شبکه‌ها مستقر نشده است. بنابراین این نسخه هنوز وام نمی‌گیرد، تراکنش امضا نمی‌کند و سودی منتقل نمی‌کند."),
+            AppLanguage.t("محدودیت Flash Loan: معامله مستقیم Spot فعال است؛ اما وام اتمیک و آربیتراژ خودکار تنها پس از ساخت، ممیزی امنیتی و استقرار قرارداد مستقل Flash Loan Receiver/Executor قابل فعال‌سازی است."),
             TextMuted
         )
     }
@@ -1415,7 +1419,7 @@ private fun SettingsScreen(
             }
         }
         InfoBanner(AppLanguage.t("آدرس پیش‌فرض سرور ابری BULLX تنظیم شده است. APIهای /api/health، /api/status، /api/scan-options، /api/scan و /api/ai روی HTTPS در دسترس‌اند."), TextMuted)
-        InfoBanner(AppLanguage.t("کلید خصوصی اختیاری کیف پول با Android Keystore فقط روی دستگاه رمزگذاری می‌شود و به سرور ارسال نمی‌شود. عبارت بازیابی را وارد نکن. در این نسخه معامله، Flash Loan یا امضای تراکنش اجرا نمی‌شود."), Warn)
+        InfoBanner(AppLanguage.t("کلید خصوصی اختیاری کیف پول با Android Keystore فقط روی دستگاه رمزگذاری می‌شود و برای امضای معاملات Spot فقط پس از تأیید تو استفاده می‌شود؛ هرگز به سرور ارسال نمی‌شود. عبارت بازیابی را وارد نکن. اجرای خودکار Flash Loan/آربیتراژ تا استقرار قرارداد Executor ممیزی‌شده فعال نیست."), Warn)
     }
 }
 
