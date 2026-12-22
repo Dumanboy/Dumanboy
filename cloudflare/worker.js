@@ -518,28 +518,60 @@ async function getMorphoFlashAssets(key,c){
  }
  return {protocol:"Morpho Blue",status:assets.length?"AVAILABLE":"NO_LIQUIDITY",contract,feePercent:"0.00",feeModel:"ZERO_FEE",blockNumber:block,assets,marketTokenCount:tokenSet.size,checkedTokenCount:tokens.length,truncated:more||tokenSet.size>tokens.length,note:"On-chain token.balanceOf(Morpho) is used. Morpho documents flash-loan capacity as the whole token balance held by its core contract, including market liquidity, collateral and donations."};
 }
+async function dodoLiquidityPage(chainId,page=1){
+ const payload={
+  operationName:"FetchLiquidityList",
+  variables:{first:1000,where:{refreshNow:true,filterState:{address:"",viewOnlyOwn:false,filterTypes:["DVM","DSP","DPP"]},chainIds:[chainId],currentPage:page,pageSize:100}},
+  query:"query FetchLiquidityList($where: Liquiditylist_filter) { liquidity_list(where: $where) { currentPage pageSize totalCount lqList { id pair { id chainId type baseToken { id symbol decimals } quoteToken { id symbol decimals } } } } }"
+ };
+ const url="https://api.dodoex.io/graphql?opname=FetchLiquidityList&apikey=dododocstestapikey";
+ const response=await fetch(url,{method:"POST",headers:{accept:"application/json","content-type":"application/json","origin":"https://app.dodoex.io","referer":"https://app.dodoex.io/"},body:JSON.stringify(payload),signal:AbortSignal.timeout(20000)});
+ if(!response.ok)throw Error("DODO GraphQL HTTP "+response.status);
+ const result=await response.json();
+ if(Array.isArray(result.errors)&&result.errors.length)throw Error(String(result.errors[0]?.message||"DODO GraphQL error").slice(0,160));
+ const data=result.data?.liquidity_list;
+ if(!data||!Array.isArray(data.lqList))throw Error("DODO liquidity list schema mismatch");
+ return data;
+}
 async function getDodoFlashAssets(key){
- const network={ethereum:"ethereum",bsc:"bsc",polygon:"polygon",arbitrum:"arbitrum"}[key];
- if(!network)return {protocol:"DODO V2",status:"NOT_DEPLOYED_ON_CHAIN",assets:[]};
- const url=new URL("https://api.dodoex.io/swap_data/pairs");
- url.searchParams.set("network",network);url.searchParams.set("page","1");url.searchParams.set("limit","100");url.searchParams.set("order_by","desc");url.searchParams.set("order_direction","tvl");
- const [payload,blockHex]=await Promise.all([externalJson(url.toString(),15000),rpc(C[key].rpc,"eth_blockNumber")]);
- const block=Number(BigInt(blockHex));
- const pairs=payload.data?.pairs||payload.pairs||{};
- const values=Array.isArray(pairs)?pairs:Object.values(pairs);
- const pools=[];
- for(const pair of values.slice(0,100)){
-  const pool=String(pair.pairAddress||"").toLowerCase();
-  const poolType=String(pair.poolType||"").toUpperCase();
-  const baseAddress=String(pair.baseAddress||"").toLowerCase();
-  const quoteAddress=String(pair.quoteAddress||"").toLowerCase();
-  if(!/^0x[a-f0-9]{40}$/.test(pool)||!["DVM","DPP","DSP"].some(type=>poolType.includes(type)))continue;
+ const chainIds={ethereum:1,bsc:56,polygon:137,arbitrum:42161};
+ const chainId=chainIds[key];
+ if(!chainId)return {protocol:"DODO V2",status:"NOT_DEPLOYED_ON_CHAIN",assets:[]};
+ const block=Number(BigInt(await rpc(C[key].rpc,"eth_blockNumber")));
+ let pools=[],totalCount=0,source="DODO_GRAPHQL",truncated=false,lastError=null;
+ try{
+  const page=await dodoLiquidityPage(chainId,1);
+  pools=page.lqList||[];totalCount=Number(page.totalCount||pools.length);
+  truncated=totalCount>pools.length;
+ }catch(error){
+  lastError=error;
+  try{
+   source="DODO_TRADING_PAIR_API";
+   const url=new URL("https://api.dodoex.io/swap_data/pairs");
+   url.searchParams.set("network",key);url.searchParams.set("page","1");url.searchParams.set("limit","100");url.searchParams.set("order_by","desc");url.searchParams.set("order_direction","tvl");
+   const payload=await externalJson(url.toString(),15000);
+   const collection=payload.data?.pairs||payload.pairs||{};
+   pools=(Array.isArray(collection)?collection:Object.values(collection)).map(item=>({pair:{id:item.pairAddress,type:item.poolType,baseToken:{id:item.baseAddress,symbol:item.baseSymbol},quoteToken:{id:item.quoteAddress,symbol:item.quoteSymbol}}}));
+   totalCount=Number(payload.data?.totalCount||payload.totalCount||pools.length);
+   truncated=totalCount>pools.length;
+   lastError=null;
+  }catch(second){throw Error("DODO providers unavailable: "+String(lastError?.message||lastError)+"; fallback: "+String(second?.message||second));}
+ }
+ const valid=[];
+ for(const entry of pools){
+  const pair=entry.pair||entry;
+  const pool=String(pair.id||entry.id||"").toLowerCase();
+  const poolType=String(pair.type||"").toUpperCase();
+  const baseToken=pair.baseToken||{},quoteToken=pair.quoteToken||{};
+  const baseAddress=String(baseToken.id||baseToken.address||"").toLowerCase();
+  const quoteAddress=String(quoteToken.id||quoteToken.address||"").toLowerCase();
+  if(!/^0x[a-f0-9]{40}$/.test(pool)||!["DVM","DPP","DSP"].includes(poolType))continue;
   if(!/^0x[a-f0-9]{40}$/.test(baseAddress)||!/^0x[a-f0-9]{40}$/.test(quoteAddress))continue;
-  pools.push({pool,poolType,baseAddress,quoteAddress,baseSymbol:String(pair.baseSymbol||"UNKNOWN").slice(0,24),quoteSymbol:String(pair.quoteSymbol||"UNKNOWN").slice(0,24),pair:String(pair.pair||"")});
+  valid.push({pool,poolType,baseAddress,quoteAddress,baseSymbol:String(baseToken.symbol||"UNKNOWN").slice(0,24),quoteSymbol:String(quoteToken.symbol||"UNKNOWN").slice(0,24)});
  }
  const assets=[];
- for(let start=0;start<pools.length;start+=25){
-  const batch=pools.slice(start,start+25),calls=[];
+ for(let start=0;start<valid.length;start+=25){
+  const batch=valid.slice(start,start+25),calls=[];
   for(const item of batch){
    calls.push({to:item.baseAddress,data:"0x70a08231"+addr(item.pool)});
    calls.push({to:item.quoteAddress,data:"0x70a08231"+addr(item.pool)});
@@ -559,12 +591,12 @@ async function getDodoFlashAssets(key){
      {symbol:item.quoteSymbol,address:item.quoteAddress,amount:quoteBalance,decimals:quoteDecimals,side:"QUOTE"}
     ]){
      if(side.amount<=0n)continue;
-     assets.push({symbol:side.symbol,address:side.address,decimals:side.decimals,availableLiquidity:fmt(side.amount,side.decimals),availableLiquidityRaw:side.amount.toString(),maxLoanAmount:fmt(side.amount,side.decimals),pool:item.pool,poolType:item.poolType,pair:item.pair,side:side.side,feeModel:"POOL_PREVIEW",feePercent:null,source:"DODO_V2",borrowType:"POOL_FLASH_LOAN",blockNumber:block});
+     assets.push({symbol:side.symbol,address:side.address,decimals:side.decimals,availableLiquidity:fmt(side.amount,side.decimals),availableLiquidityRaw:side.amount.toString(),maxLoanAmount:fmt(side.amount,side.decimals),pool:item.pool,poolType:item.poolType,side:side.side,feeModel:"POOL_PREVIEW",feePercent:null,source:"DODO_V2",borrowType:"POOL_FLASH_LOAN",blockNumber:block});
     }
    }catch{}
   }
  }
- return {protocol:"DODO V2",status:assets.length?"AVAILABLE":"NO_LIQUIDITY",assets,checkedPools:pools.length,truncated:values.length>100,blockNumber:block,feeModel:"POOL_PREVIEW",note:"DODO V2 flashLoan() is supported by DVM, DPP and DSP pools. Token balances and decimals are read on-chain at the reported block. The flash fee is dynamically calculated by the pool's same-transaction rebalancing preview and is not approximated."};
+ return {protocol:"DODO V2",status:assets.length?"AVAILABLE":"NO_LIQUIDITY",assets,checkedPools:valid.length,totalPools:totalCount,truncated:truncated||totalCount>valid.length,blockNumber:block,source,feeModel:"POOL_PREVIEW",note:"DODO V2 flashLoan() is supported by DVM, DPP and DSP pools. Token balances and decimals are verified on-chain at the reported block. The fee is pool-specific and must be obtained from a same-pool execution preview."};
 }
 async function getFlashLoanLiquidityBatch(c,key,market,protocol){
  const [chainHex,blockHex]=await Promise.all([rpc(c.rpc,"eth_chainId"),rpc(c.rpc,"eth_blockNumber")]);
