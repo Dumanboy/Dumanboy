@@ -191,7 +191,7 @@ async function morphoCapabilities(c,tokenAddress,block){
  const collateralUrl=new URL("https://api.morpho.org/v0/blue/markets");
  collateralUrl.searchParams.set("chain_id",String(c.chainId));collateralUrl.searchParams.set("limit","1000");collateralUrl.searchParams.set("collateral_token",tokenAddress);
  const [loanList,collateralList]=await Promise.all([externalJson(loanUrl.toString()),externalJson(collateralUrl.toString())]);
- const loanMarkets=(loanList.data||[]).slice(0,8),collateralMarkets=(collateralList.data||[]).slice(0,8);
+ const loanMarkets=(loanList.data||[]).slice(0,3),collateralMarkets=(collateralList.data||[]).slice(0,3);
  const loans=await Promise.all(loanMarkets.map(async market=>{
   const selector=c.chainId+":"+market.market_id;
   try{
@@ -222,7 +222,7 @@ async function eulerCapabilities(chainId,tokenAddress){
  const url=new URL("https://v3.euler.finance/v3/evk/vaults");
  url.searchParams.set("chainId",String(chainId));url.searchParams.set("asset",tokenAddress);url.searchParams.set("limit","100");url.searchParams.set("visibility","visible,warning");
  const list=await externalJson(url.toString());
- const candidates=(list.data||[]).filter(v=>!v.isEscrow&&v.visibility?.explorableLend===true).slice(0,12);
+ const candidates=(list.data||[]).filter(v=>!v.isEscrow&&v.visibility?.explorableLend===true).slice(0,8);
  const markets=await Promise.all(candidates.map(async vault=>{
   try{
    const detail=await externalJson("https://v3.euler.finance/v3/evk/vaults/"+chainId+"/"+vault.address+"?include=totals,collaterals");
@@ -250,7 +250,7 @@ async function compoundCapabilities(key,c,tokenAddress,block){
   ]);
   const available= num(baseBalance,0);
   const collateralRows=[];
-  for(let index=0;index<16;index++){
+  for(let index=0;index<10;index++){
    try{
     const data=await call(c.rpc,comet,"0xc8c7fe6b"+word(index),block);
     if(!data||data==="0x"||data.length<2+8*64)break;
@@ -265,27 +265,50 @@ async function compoundCapabilities(key,c,tokenAddress,block){
   return {protocol:"Compound III",status:baseMatches?(available>0n?"AVAILABLE":"NO_LIQUIDITY"):collateral?"COLLATERAL_ONLY":"NOT_SUPPORTED_AS_MARKET_ASSET",borrowAsset:baseMeta,borrowable:baseMatches&&available>0n,collateralEligible:Boolean(collateral?.collateralEligible),availableLiquidity:baseMatches?fmt(available,baseMeta.decimals):null,availableLiquidityRaw:baseMatches?available.toString():null,market:comet,collateral};
  }catch(e){return {protocol:"Compound III",status:"READ_ERROR",borrowable:false,error:String(e?.message||e).slice(0,160)}}
 }
+
+async function resolveEulerSymbolAddress(chainId,symbol){
+ if(!EULER_CHAIN_IDS.has(chainId))return null;
+ const url=new URL("https://v3.euler.finance/v3/evk/vaults");
+ url.searchParams.set("chainId",String(chainId));url.searchParams.set("limit","100");url.searchParams.set("visibility","visible,warning");
+ const list=await externalJson(url.toString());
+ const matches=[...new Set((list.data||[]).filter(v=>String(v.asset?.symbol||"").toUpperCase()===symbol.toUpperCase()).map(v=>String(v.asset?.address||"").toLowerCase()).filter(x=>/^0x[a-f0-9]{40}$/.test(x)))];
+ return matches.length===1?matches[0]:null;
+}
+async function aaveAssetCapability(key,c,tokenAddress,block){
+ const market=AAVE[key];
+ if(!market)return {protocol:"Aave V3",status:"NOT_DEPLOYED_ON_CHAIN",borrowable:false,flashLoan:false,collateralEligible:false};
+ try{
+  const [unitData,premiumData]=await Promise.all([
+   call(c.rpc,market.oracle,"0x8c89b64f",block),
+   call(c.rpc,market.pool,"0x074b2e43",block)
+  ]);
+  const baseUnit=num(unitData,0),premiumBps=num(premiumData,0);
+  if(baseUnit<=0n||baseUnit>10n**30n)throw Error("Aave oracle base unit unavailable");
+  const asset=await reserveCapacity(c,key,tokenAddress,block,market,baseUnit,premiumBps);
+  return {protocol:"Aave V3",status:asset.borrowEligible?"BORROW_AVAILABLE":asset.eligible?"FLASH_ONLY":asset.canUseAsCollateral?"COLLATERAL_ONLY":"NOT_AVAILABLE",borrowable:Boolean(asset.borrowEligible),flashLoan:Boolean(asset.eligible),collateralEligible:Boolean(asset.canUseAsCollateral),asset};
+ }catch(e){return {protocol:"Aave V3",status:"ASSET_NOT_LISTED_OR_READ_ERROR",borrowable:false,flashLoan:false,collateralEligible:false,error:String(e?.message||e).slice(0,160)}}
+}
 async function checkBorrowability(key,tokenInput){
  const c=C[key];if(!c)throw Object.assign(Error("Unsupported chain"),{status:400});
  const raw=String(tokenInput||"").trim();if(!raw||raw.length>100)throw Object.assign(Error("Token symbol or contract address is required"),{status:400});
  let tokenAddress=/^0x[a-fA-F0-9]{40}$/.test(raw)?raw.toLowerCase():null;
- let aaveData=null;
- try{aaveData=await getFlashLoanLiquidity(key)}catch{}
  if(!tokenAddress){
   const symbol=raw.toUpperCase();
-  const matches=(aaveData?.assets||[]).filter(x=>String(x.symbol||"").toUpperCase()===symbol);
-  const unique=[...new Map(matches.map(x=>[x.asset.toLowerCase(),x])).values()];
-  if(unique.length===1)tokenAddress=unique[0].asset.toLowerCase();
-  else throw Object.assign(Error(unique.length>1?"Token symbol is ambiguous on this network; enter its contract address":"Token symbol was not found in Aave reserve registry; enter its contract address for cross-protocol discovery"),{status:400});
+  const configured=[...new Set(Object.entries(c.tokens||{}).filter(([name])=>name.toUpperCase()===symbol).map(([,value])=>String(value.address||"").toLowerCase()).filter(x=>/^0x[a-f0-9]{40}$/.test(x)))];
+  if(configured.length===1)tokenAddress=configured[0];
+  else if(configured.length>1)throw Object.assign(Error("Token symbol is ambiguous on this network; enter its contract address"),{status:400});
+  else{
+   try{tokenAddress=await resolveEulerSymbolAddress(c.chainId,symbol)}catch{}
+   if(!tokenAddress)throw Object.assign(Error("Token symbol is not in this chain's configured/Euler registry. Enter its chain-specific contract address for cross-protocol discovery."),{status:400});
+  }
  }
  const blockHex=await rpc(c.rpc,"eth_blockNumber");
  const block=Number(BigInt(blockHex));
- const meta=await erc20Metadata(c,tokenAddress,block);
- const aaveAsset=(aaveData?.assets||[]).find(x=>x.asset.toLowerCase()===tokenAddress);
- const providers=[];
- if(aaveData){
-  providers.push({protocol:"Aave V3",status:aaveAsset?(aaveAsset.borrowEligible?"BORROW_AVAILABLE":aaveAsset.eligible?"FLASH_ONLY":"NOT_AVAILABLE"):"ASSET_NOT_LISTED",borrowable:Boolean(aaveAsset?.borrowEligible),flashLoan:Boolean(aaveAsset?.eligible),collateralEligible:Boolean(aaveAsset?.canUseAsCollateral),asset:aaveAsset||null});
- }else providers.push({protocol:"Aave V3",status:"READ_ERROR",borrowable:false});
+ const [meta,aaveResult]=await Promise.all([
+  erc20Metadata(c,tokenAddress,block),
+  aaveAssetCapability(key,c,tokenAddress,block)
+ ]);
+ const providers=[aaveResult];
  const tasks=await Promise.allSettled([
   morphoCapabilities(c,tokenAddress,block),
   eulerCapabilities(c.chainId,tokenAddress),
@@ -293,7 +316,7 @@ async function checkBorrowability(key,tokenInput){
  ]);
  const labels=["Morpho Blue","Euler V2","Compound III"];
  tasks.forEach((result,index)=>providers.push(result.status==="fulfilled"?result.value:{protocol:labels[index],status:"READ_ERROR",borrowable:false,error:String(result.reason?.message||result.reason).slice(0,160)}));
- return {mode:"READ_ONLY",chain:key,chainId:c.chainId,token:meta,checkedAt:new Date().toISOString(),blockNumber:block,providers,summary:{borrowableOn:providers.filter(x=>x.borrowable).map(x=>x.protocol),collateralOn:providers.filter(x=>x.collateralEligible).map(x=>x.protocol),flashLoanOn:providers.filter(x=>x.flashLoan).map(x=>x.protocol)},note:"Market capability and available liquidity only. A borrow normally requires collateral, account health, oracle checks, borrow caps and gas. This check never borrows, signs or sends transactions. Coverage is limited to the configured/indexed markets shown; it is not every crypto token or every DeFi protocol worldwide."};
+ return {mode:"READ_ONLY",chain:key,chainId:c.chainId,token:meta,checkedAt:new Date().toISOString(),blockNumber:block,providers,summary:{borrowableOn:providers.filter(x=>x.borrowable).map(x=>x.protocol),collateralOn:providers.filter(x=>x.collateralEligible).map(x=>x.protocol),flashLoanOn:providers.filter(x=>x.flashLoan).map(x=>x.protocol)},note:"Market capability and available liquidity only. A borrow normally requires collateral, account health, oracle checks, borrow caps and gas. This check never borrows, signs or sends transactions. Coverage is limited to configured/indexed markets, not every crypto token or every protocol worldwide."};
 }
 async function getFlashLoanLiquidityOnRpc(c,key,market){
  const [chainHex,blockHex]=await Promise.all([rpc(c.rpc,"eth_chainId"),rpc(c.rpc,"eth_blockNumber")]);
