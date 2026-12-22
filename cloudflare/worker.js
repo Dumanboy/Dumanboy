@@ -540,10 +540,80 @@ async function getDodoFlashAssets(key){
  }
  return {protocol:"DODO V2",status:assets.length?"AVAILABLE":"NO_LIQUIDITY",assets,checkedPools:Math.min(values.length,100),feeModel:"POOL_PREVIEW",note:"DODO V2 uses pool-specific flashLoan(). The fee is derived from the pool's same-transaction rebalancing preview, so a fixed fee is not assumed; reserves are current DODO API snapshots."};
 }
+
+async function getFlashLoanLiquidityBatch(c,key,market,protocol){
+ const [chainHex,blockHex]=await Promise.all([rpc(c.rpc,"eth_chainId"),rpc(c.rpc,"eth_blockNumber")]);
+ const chainId=Number(BigInt(chainHex));
+ if(chainId!==c.chainId)throw Error("RPC chain ID mismatch");
+ const block=Number(BigInt(blockHex));
+ const initial=decodeAggregate3(await call(c.rpc,MULTICALL3,encodeAggregate3([
+  {to:market.oracle,data:"0x8c89b64f"},
+  {to:market.pool,data:"0x074b2e43"},
+  {to:market.pool,data:"0xd1946dbc"}
+ ]),block));
+ if(initial.length!==3||initial.some(x=>!x.success))throw Error("Spark flash-loan reserve metadata unavailable");
+ const baseUnit=num(initial[0].data,0),premiumBps=num(initial[1].data,0);
+ if(baseUnit<=0n||baseUnit>10n**30n)throw Error("Spark oracle base currency unit unavailable");
+ const reserves=decodeAddressArray(initial[2].data),items=[];
+ for(let start=0;start<reserves.length;start+=40){
+  const group=reserves.slice(start,start+40),calls=[];
+  for(const asset of group){
+   calls.push({to:market.pool,data:"0xc44b11f7"+addr(asset)});
+   calls.push({to:market.dataProvider,data:"0xd2493b6c"+addr(asset)});
+   calls.push({to:asset,data:"0x95d89b41"});
+   calls.push({to:asset,data:"0x313ce567"});
+   calls.push({to:market.oracle,data:"0xb3596f07"+addr(asset)});
+  }
+  const first=decodeAggregate3(await call(c.rpc,MULTICALL3,encodeAggregate3(calls),block));
+  const pending=[];
+  for(let i=0;i<group.length;i++){
+   const base=i*5,rows=first.slice(base,base+5);
+   if(rows.length!==5||rows.some(x=>!x.success))continue;
+   try{
+    const flags=num(rows[0].data,0);
+    const ltvBps=flags&65535n;
+    const active=((flags>>56n)&1n)===1n;
+    const frozen=((flags>>57n)&1n)===1n;
+    const borrowingEnabled=((flags>>58n)&1n)===1n;
+    const paused=((flags>>60n)&1n)===1n;
+    const flashEnabled=((flags>>63n)&1n)===1n;
+    const aToken=get(rows[1].data,0).toLowerCase();
+    if(/^0x0{40}$/i.test(aToken))continue;
+    const decimals=Number(num(rows[3].data,0));
+    if(!Number.isInteger(decimals)||decimals<0||decimals>36)continue;
+    pending.push({asset:group[i],aToken,decimals,symbol:decodeAbiString(rows[2].data)||"UNKNOWN",price:num(rows[4].data,0),ltvBps,active,frozen,borrowingEnabled,paused,flashEnabled});
+   }catch{}
+  }
+  const secondCalls=[];
+  for(const row of pending){
+   secondCalls.push({to:row.aToken,data:"0x18160ddd"});
+   secondCalls.push({to:row.asset,data:"0x70a08231"+addr(row.aToken)});
+  }
+  if(!secondCalls.length)continue;
+  const second=decodeAggregate3(await call(c.rpc,MULTICALL3,encodeAggregate3(secondCalls),block));
+  for(let i=0;i<pending.length;i++){
+   try{
+    const row=pending[i],supplyData=second[i*2],balanceData=second[i*2+1];
+    if(!supplyData?.success||!balanceData?.success)continue;
+    const supply=num(supplyData.data,0),underlyingBalance=num(balanceData.data,0);
+    const available=supply<underlyingBalance?supply:underlyingBalance,price=row.price;
+    const canFlashLoan=row.active&&!row.paused&&row.flashEnabled&&available>0n&&price>0n&&baseUnit>0n;
+    const canBorrow=row.active&&!row.frozen&&!row.paused&&row.borrowingEnabled&&available>0n&&price>0n&&baseUnit>0n;
+    const canUseAsCollateral=row.active&&!row.paused&&row.ltvBps>0n;
+    const minRaw=price>0n?(100n*baseUnit*(10n**BigInt(row.decimals))+price-1n)/price:0n;
+    const maxUsdCents=baseUnit>0n?(available*price*100n)/(10n**BigInt(row.decimals)*baseUnit):0n;
+    const maxUsd=(maxUsdCents/100n).toString()+"."+(maxUsdCents%100n).toString().padStart(2,"0");
+    const eligible=canFlashLoan&&available>=minRaw;
+    items.push({asset:row.asset,symbol:row.symbol,decimals:row.decimals,aToken:row.aToken,flashLoanEnabled:row.flashEnabled,borrowingEnabled:row.borrowingEnabled,isActive:row.active,isFrozen:row.frozen,isPaused:row.paused,ltvBps:Number(row.ltvBps),canBorrow,canFlashLoan,canUseAsCollateral,availableLiquidity:fmt(available,row.decimals),availableLiquidityRaw:available.toString(),priceUsd:baseUnit>0n?(price/baseUnit).toString()+"."+(price%baseUnit).toString().padStart(8,"0"):"0",maxLoanAmount:fmt(available,row.decimals),maxLoanUsd:maxUsd,minLoanAmount:fmt(minRaw,row.decimals),minimumUsd:100,eligible,borrowEligible:canBorrow&&available>=minRaw,feeBps:Number(premiumBps),feePercent:(Number(premiumBps)/100).toFixed(2),status:!row.active?"INACTIVE":row.paused?"PAUSED":row.frozen?"FROZEN":!row.flashEnabled?"FLASH_DISABLED":available<=0n?"NO_LIQUIDITY":eligible?"FLASH_AVAILABLE":"BELOW_MINIMUM"});
+   }catch{}
+  }
+ }
+ return {mode:"READ_ONLY",protocol,chain:key,chainLabel:c.label,chainId,marketPool:market.pool,blockNumber:block,observedAt:new Date().toISOString(),minimumLoanUsd:100,flashLoanPremiumBps:Number(premiumBps),baseCurrencyUnit:baseUnit.toString(),assets:items.filter(x=>x.eligible).sort((a,b)=>Number(b.maxLoanUsd)-Number(a.maxLoanUsd))};
+}
 async function getSparkFlashAssets(key,c){
  if(key!=="ethereum")return {protocol:"SparkLend",status:"NOT_DEPLOYED_ON_CHAIN",assets:[]};
  const market={pool:"0xc13e21b648a5ee794902342038ff3adab66be987",dataProvider:"0xfc21d6d146e6086b8359705c8b28512a983db0cb",rpcFallback:[],oracle:"0x8105f69d9c41644c6a0803fda7d03aa70996cfd9"};
- const data=await getFlashLoanLiquidityOnRpc(c,key,market,"SparkLend");
+ const data=await getFlashLoanLiquidityBatch(c,key,market,"SparkLend");
  const assets=(data.assets||[]).filter(item=>item.eligible).map(item=>({...item,source:"SPARK_LEND",borrowType:"FLASH_LOAN"}));
  return {protocol:"SparkLend",status:assets.length?"AVAILABLE":"NO_LIQUIDITY",contract:market.pool,blockNumber:data.blockNumber,feePercent:((data.flashLoanPremiumBps||0)/100).toFixed(2),assets,note:"SparkLend Pool reserve list and flash-loan premium are read from Ethereum mainnet."};
 }
