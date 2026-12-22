@@ -4,7 +4,7 @@ A native multilingual Android companion for the BULLX multichain read-only monit
 
 ## Android app
 
-- Application ID: `io.bullx.console.v17` (side-by-side install; the older package is preserved)
+- Application ID: `io.bullx.console.v18` (side-by-side install; the older package is preserved)
 - Version: `1.8.0` (versionCode 15)
 - Minimum Android version: Android 8.0 / API 26
 - Compile SDK: Android 37.1 (minor API 1); target SDK: Android 36
