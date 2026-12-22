@@ -316,7 +316,7 @@ private fun BullxApp() {
                     title = {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text("BULLX", fontWeight = FontWeight.Black, letterSpacing = 2.sp, color = TextMain)
-                            Text("MULTICHAIN CONSOLE · 1.8.0", fontSize = 9.sp, color = TextMuted, letterSpacing = 1.2.sp)
+                            Text("MULTICHAIN CONSOLE · 1.8.1", fontSize = 9.sp, color = TextMuted, letterSpacing = 1.2.sp)
                         }
                     },
                     actions = {
@@ -650,7 +650,7 @@ private fun HomeScreen(
                 }
             }
             item {
-                InfoBanner(AppLanguage.t("اسکن ابری به ۶ شبکه EVM و جفت‌ارزهای پیکربندی‌شده محدود است. خروجی Quote ناخالص است؛ هزینه‌های گس، MEV، اسلیپیج و Flash Fee باید جداگانه محاسبه شوند. هیچ معامله‌ای ارسال نمی‌شود."), TextMuted)
+                InfoBanner(AppLanguage.t("سود خالص در اسکن به‌صورت تخمینی و با ذخیره هزینه‌های گس، وام، لغزش و MEV گزارش می‌شود؛ بعضی هزینه‌های لایه دوم ممکن است خارج از برآورد باشند. هیچ معامله‌ای ارسال نمی‌شود."), TextMuted)
             }
         }
     }
@@ -717,14 +717,59 @@ private fun ScanScreen(
             Text(if (loading) AppLanguage.t("در حال استعلام از RPC و DEX...") else AppLanguage.t("اجرای اسکن واقعی"), color = Night, fontWeight = FontWeight.Bold)
         }
         if (result != null) {
+            val routeRows = result.optJSONArray("opportunities")
+            if (routeRows != null && routeRows.length() > 0) {
+                SectionTitle(AppLanguage.t("سود و زیان تخمینی مسیرها"), AppLanguage.t("هزینه‌های گس، کارمزد وام، لغزش و MEV در برآورد لحاظ شده‌اند"))
+                Text(
+                    AppLanguage.t("مسیرهای بررسی‌شده: ") + result.optInt("routeCount", routeRows.length()) +
+                        AppLanguage.t(" · سود خالص مثبت: ") + result.optInt("opportunityCount", 0),
+                    color = Mint, fontSize = 11.sp, fontWeight = FontWeight.Bold
+                )
+                for (index in 0 until minOf(routeRows.length(), 8)) {
+                    val route = routeRows.optJSONObject(index) ?: continue
+                    val status = route.optString("profitability", "NOT_EVALUABLE")
+                    val net = route.optString("netProfitUsd").takeIf { it.isNotBlank() && it != "null" }
+                    val statusText = when (status) {
+                        "ESTIMATED_NET_PROFIT" -> AppLanguage.t("سود خالص تخمینی")
+                        "ESTIMATED_NET_LOSS" -> AppLanguage.t("زیان خالص تخمینی")
+                        "BREAK_EVEN_ESTIMATE" -> AppLanguage.t("نقطه سربه‌سر تخمینی")
+                        "NOT_EVALUABLE" -> AppLanguage.t("غیرقابل ارزیابی")
+                        else -> AppLanguage.t("سود خالص در این شبکه کامل نیست")
+                    }
+                    val statusColor = if (status == "ESTIMATED_NET_PROFIT") Good else Warn
+                    Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(14.dp)) {
+                        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Text(route.optString("pair", "Route"), color = TextMain, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            Text(statusText, color = statusColor, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                            Text(AppLanguage.t("سود ناخالص: ") + route.optString("grossProfit") + " " + route.optString("inputToken") +
+                                " · " + AppLanguage.t("معادل دلاری: ") + route.optString("grossProfitUsd", "—") + " USD",
+                                color = TextMuted, fontSize = 10.sp)
+                            Text(AppLanguage.t("سود خالص تخمینی: ") + (net ?: "—") + " USD" +
+                                (route.optString("netProfit").takeIf { it.isNotBlank() && it != "null" }?.let { " · $it " + route.optString("inputToken") } ?: ""),
+                                color = if (status == "ESTIMATED_NET_PROFIT") Good else Warn, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text(AppLanguage.t("هزینه گس: ") + route.optString("gasCostUsd", "—") + " USD" +
+                                " · " + AppLanguage.t("کارمزد وام: ") + route.optString("flashLoanFeeUsd", "—") + " USD",
+                                color = TextMuted, fontSize = 9.sp)
+                            Text(AppLanguage.t("هزینه کل تخمینی: ") + route.optString("totalCostsUsd", "—") + " USD",
+                                color = TextMuted, fontSize = 9.sp)
+                            if (route.optString("notEvaluableReason").isNotBlank()) Text(route.optString("notEvaluableReason"), color = Warn, fontSize = 9.sp)
+                        }
+                    }
+                }
+            } else if (result.optInt("routeCount", 0) == 0) {
+                InfoBanner(AppLanguage.t("مسیر قابل ارزیابی پیدا نشد؛ نبود نتیجه به معنی نبود فرصت در همه بازارها نیست."), Warn)
+            }
+            if (result.optString("profitability").contains("L1_FEE_MISSING")) {
+                InfoBanner(AppLanguage.t("هزینه L1 شبکه در این برآورد وارد نشده؛ سود خالص این مسیرها نمایش داده نمی‌شود."), Warn)
+            }
             Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp)) {
                 Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(if (result.has("error")) AppLanguage.t("خطای اسکن") else AppLanguage.t("نتیجه اسکن"), color = if (result.has("error")) Warn else Mint, fontWeight = FontWeight.Bold)
+                    Text(if (result.has("error")) AppLanguage.t("خطای اسکن") else AppLanguage.t("جزئیات فنی اسکن"), color = if (result.has("error")) Warn else Mint, fontWeight = FontWeight.Bold)
                     Text(result.toString(2), color = TextMain, fontSize = 10.sp, lineHeight = 15.sp)
                 }
             }
         }
-        InfoBanner(AppLanguage.t("مقادیر فقط از فهرست مجاز سرور پذیرفته می‌شوند. Quote ناخالص، تضمین سود نیست و معاملات، Flash Loan یا امضای کیف پول در این نسخه فعال نیست."), Warn)
+        InfoBanner(AppLanguage.t("سود خالص فقط برآورد است، تضمین سود نیست؛ هیچ تراکنش، Flash Loan یا امضای کیف پول در این نسخه ارسال نمی‌شود."), Warn)
     }
 }
 
@@ -832,10 +877,35 @@ private fun FinanceScreen(
             Text(AppLanguage.t("بررسی قابلیت وام و وثیقه"), color = Night, fontWeight = FontWeight.Bold)
         }
         if (borrowabilityError != null) InfoBanner(borrowabilityError, Warn)
+        val resolutionStatus = borrowabilityData?.optString("resolutionStatus")
+        if (resolutionStatus == "AMBIGUOUS_TOKEN") {
+            InfoBanner(AppLanguage.t("قراردادهای هم‌نام روی این شبکه پیدا شد؛ آدرس صحیح را انتخاب کن و دوباره بررسی را بزن."), Warn)
+            val candidates = borrowabilityData?.optJSONArray("candidates")
+            if (candidates != null) for (candidateIndex in 0 until minOf(candidates.length(), 8)) {
+                val candidate = candidates.optJSONObject(candidateIndex) ?: continue
+                val address = candidate.optString("address")
+                Card(
+                    onClick = { if (address.matches(Regex("^0x[a-fA-F0-9]{40}$"))) onBorrowToken(address) },
+                    colors = CardDefaults.cardColors(containerColor = Panel),
+                    shape = RoundedCornerShape(13.dp),
+                    border = BorderStroke(1.dp, Color(0xFF293C4F))
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(11.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(candidate.optString("symbol") + " · " + candidate.optString("name"), color = TextMain, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Text(address, color = Mint, fontSize = 9.sp)
+                        Text(AppLanguage.t("نقدینگی جفت‌ارز در DexScreener: ") + String.format(Locale.US, "%.2f", candidate.optDouble("liquidityUsd", 0.0)) + " USD", color = TextMuted, fontSize = 9.sp)
+                        Text(AppLanguage.t("انتخاب این قرارداد"), color = Mint, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        } else if (resolutionStatus == "TOKEN_NOT_FOUND") {
+            InfoBanner(borrowabilityData?.optString("error") ?: AppLanguage.t("توکن در این شبکه پیدا نشد؛ شبکه را تغییر بده یا آدرس قرارداد دقیق را وارد کن."), Warn)
+        }
         val providers = borrowabilityData?.optJSONArray("providers")
         if (providers != null) {
             val summary = borrowabilityData?.optJSONObject("summary")
             Text(AppLanguage.t("ارز: ${borrowabilityData?.optJSONObject("token")?.optString("symbol").orEmpty()} · شبکه: ${borrowabilityData?.optString("chain")?.uppercase(Locale.ROOT).orEmpty()}"), color = Mint, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            Text(AppLanguage.t("منبع تشخیص توکن: ") + borrowabilityData?.optString("resolvedFrom").orEmpty(), color = TextMuted, fontSize = 9.sp)
             Text(AppLanguage.t("قابل وام در: ${summary?.optJSONArray("borrowableOn")?.let { arr -> (0 until arr.length()).joinToString(", ") { arr.optString(it) } } ?: AppLanguage.t("هیچ بازار تأییدشده‌ای پیدا نشد")}"), color = TextMuted, fontSize = 10.sp)
             for (providerIndex in 0 until providers.length()) {
                 val provider = providers.optJSONObject(providerIndex) ?: continue
