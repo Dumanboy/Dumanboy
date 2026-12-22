@@ -630,7 +630,7 @@ private fun SectionTitle(title: String, subtitle: String) {
 
 @Composable
 private fun QuickAction(title: String, subtitle: String, icon: androidx.compose.ui.graphics.vector.ImageVector, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Card(modifier, onClick = onClick, colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp)) {
+    Card(onClick = onClick, modifier = modifier, colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp)) {
         Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Icon(icon, contentDescription = null, tint = Mint, modifier = Modifier.size(22.dp))
             Text(title, color = TextMain, fontWeight = FontWeight.Bold, fontSize = 12.sp)
