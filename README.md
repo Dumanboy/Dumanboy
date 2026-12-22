@@ -30,7 +30,7 @@ The same files are attached to a public GitHub Release after a successful build 
 
 1. Deploy the BULLX website/API to an HTTPS host that serves `/api/health`, `/api/status`, and `/api/ai`.
 2. Bind Workers AI as `AI` and the D1 database `bullx-license-store` as `DB`; store the SHA-256 hash of the operator-only bearer key in the private D1 `admin_access` table. The plaintext admin key is not a Worker binding or public file.
-3. Buyers contact [@teltel on Telegram](https://t.me/teltel), agree payment with the operator at the fixed monthly price of **USD 100 for 30 days per device**, then receive a personal `BX1_...` activation code.
+3. Buyers contact [@teltel on Telegram](https://t.me/teltel), agree payment with the operator at the fixed monthly price of **100 USDT on TRON (TRC20) for 30 days per device**, then receive a personal `BX1_...` activation code.
 4. Enter the code in Settings. The server validates it and binds it to the installation's device ID; codes can expire, be revoked, and be reset by the operator.
 5. The one-time activation code is redeemed once, then retained encrypted locally with Android Keystore for subsequent API calls on that same device. The admin credential and database are never included in the APK.
 6. To analyze scanner output, import a JSON report produced by the BULLX Node scanner.
