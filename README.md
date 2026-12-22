@@ -5,7 +5,7 @@ A native multilingual Android companion for the BULLX multichain read-only monit
 ## Android app
 
 - Application ID: `io.bullx.console.v17` (side-by-side install; the older package is preserved)
-- Version: `1.7.0` (versionCode 14)
+- Version: `1.8.0` (versionCode 15)
 - Minimum Android version: Android 8.0 / API 26
 - Compile SDK: Android 37.1 (minor API 1); target SDK: Android 36
 - UI: Kotlin + Jetpack Compose
@@ -30,7 +30,7 @@ The same files are attached to a public GitHub Release after a successful build 
 
 1. Deploy the BULLX website/API to an HTTPS host that serves `/api/health`, `/api/status`, and `/api/ai`.
 2. Bind Workers AI as `AI` and the D1 database `bullx-license-store` as `DB`; store the SHA-256 hash of the operator-only bearer key in the private D1 `admin_access` table. The plaintext admin key is not a Worker binding or public file.
-3. Buyers contact [@teltel on Telegram](https://t.me/teltel), agree payment with the operator at the fixed monthly price of **USD 100 for 30 days per device**, then receive a personal `BX1_...` activation code.
+3. Buyers contact [@teltel on Telegram](https://t.me/teltel), agree payment with the operator at the fixed monthly price of **100 USDT on TRON (TRC20) for 30 days per device**, then receive a personal `BX1_...` activation code.
 4. Enter the code in Settings. The server validates it and binds it to the installation's device ID; codes can expire, be revoked, and be reset by the operator.
 5. The one-time activation code is redeemed once, then retained encrypted locally with Android Keystore for subsequent API calls on that same device. The admin credential and database are never included in the APK.
 6. To analyze scanner output, import a JSON report produced by the BULLX Node scanner.
@@ -51,7 +51,7 @@ The Android app reads health and service status and can send a limited report su
 
 ## Paid access operations
 
-- The app does not collect card details or process payments. Payment terms are arranged manually in the Telegram conversation with `@teltel`.
+- The app does not collect card details or process payments. Payment can be verified automatically after the buyer submits a TRON TXID; the Worker checks a solidified USDT TRC20 Transfer to the configured wallet and issues a device-bound activation code. Telegram support remains available at `@teltel`.
 - To issue a 30-day key, send `POST /api/admin/licenses/new` with `Authorization: Bearer <BULLX_ADMIN_SECRET>` and JSON `{\"days\":30,\"plan\":\"monthly\",\"label\":\"buyer\"}`. The response contains the plaintext activation code once; deliver it privately to the buyer.
 - `POST /api/admin/licenses/revoke` with `{\"licenseId\":\"...\"}` revokes a license. `POST /api/admin/licenses/reset-device` with the same body unbinds a buyer's device after a verified device change. `GET /api/admin/licenses` lists metadata only; hashes and plaintext keys are never returned.
 - Keep `BULLX_ADMIN_SECRET` private. Never put it in the Android app, website JavaScript, GitHub, a public README, or Telegram messages to customers.
