@@ -12,7 +12,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "io.bullx.console.v17"
+        applicationId = "io.bullx.console.v18"
         minSdk = 26
         targetSdk = 36
         versionCode = 15
