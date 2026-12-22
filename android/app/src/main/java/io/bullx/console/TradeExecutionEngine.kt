@@ -506,25 +506,25 @@ fun TradeExecutionPanel(
             Modifier.fillMaxWidth().padding(15.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text("معامله مستقیم V3", color = Color(0xFF45E2CF), fontWeight = FontWeight.Bold)
+            Text(AppLanguage.t("معامله مستقیم V3"), color = Color(0xFF45E2CF), fontWeight = FontWeight.Bold)
             Text(
-                "خرید و فروش لحظه‌ای توکن با امضای محلی و تأیید جداگانه قبل از ارسال",
+                AppLanguage.t("خرید و فروش لحظه‌ای توکن با امضای محلی و تأیید جداگانه قبل از ارسال"),
                 color = Color(0xFF91A6B8),
                 fontSize = 11.sp
             )
             if (tokens.size < 2) {
-                Text("این شبکه برای معامله مستقیم پیکربندی نشده است.", color = Color(0xFFFF7777))
+                Text(AppLanguage.t("این شبکه برای معامله مستقیم پیکربندی نشده است."), color = Color(0xFFFF7777))
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TokenPicker(
-                        label = "پرداخت",
+                        label = AppLanguage.t("پرداخت"),
                         selected = tokenIn,
                         options = tokens,
                         modifier = Modifier.weight(1f),
                         onSelected = { tokenIn = it; clearPreview() }
                     )
                     TokenPicker(
-                        label = "دریافت",
+                        label = AppLanguage.t("دریافت"),
                         selected = tokenOut,
                         options = tokens.filterNot { it == tokenIn },
                         modifier = Modifier.weight(1f),
@@ -536,7 +536,7 @@ fun TradeExecutionPanel(
                     onValueChange = { amount = it; clearPreview() },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    label = { Text("مقدار ارز پرداختی") },
+                    label = { Text(AppLanguage.t("مقدار ارز پرداختی")) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
                 )
                 OutlinedTextField(
@@ -544,7 +544,7 @@ fun TradeExecutionPanel(
                     onValueChange = { slippagePercent = it; clearPreview() },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    label = { Text("حد لغزش قیمت (درصد، ۰٫۱ تا ۳)") },
+                    label = { Text(AppLanguage.t("حد لغزش قیمت (درصد، ۰٫۱ تا ۳)")) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
                 )
                 Button(
@@ -556,7 +556,7 @@ fun TradeExecutionPanel(
                             result = null
                             try {
                                 val slip = slippagePercent.toBigDecimalOrNull()
-                                    ?: throw IllegalArgumentException("مقدار لغزش معتبر نیست.")
+                                    ?: throw IllegalArgumentException(AppLanguage.t("مقدار لغزش معتبر نیست."))
                                 val bps = slip.multiply(BigDecimal("100"))
                                     .setScale(0, RoundingMode.HALF_UP).toInt()
                                 quote = withContext(Dispatchers.IO) {
@@ -576,53 +576,53 @@ fun TradeExecutionPanel(
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF45E2CF))
                 ) {
                     if (quoteLoading) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = Color(0xFF07111E))
-                    else Text("دریافت قیمت و محاسبه حداقل دریافتی", color = Color(0xFF07111E), fontWeight = FontWeight.Bold)
+                    else Text(AppLanguage.t("دریافت قیمت و محاسبه حداقل دریافتی"), color = Color(0xFF07111E), fontWeight = FontWeight.Bold)
                 }
                 quote?.let { q ->
                     Divider(color = Color(0xFF293C4F))
-                    Text("پیش‌نمایش معامله", color = Color(0xFFE9F2F8), fontWeight = FontWeight.Bold)
-                    Text("پرداخت: " + q.amountIn + " " + q.tokenInSymbol, color = Color(0xFFE9F2F8))
-                    Text("دریافت تخمینی: " + q.expectedOut + " " + q.tokenOutSymbol, color = Color(0xFFE9F2F8))
-                    Text("حداقل دریافتی پس از لغزش: " + q.minimumOut + " " + q.tokenOutSymbol, color = Color(0xFF45E2CF), fontWeight = FontWeight.Bold)
-                    Text("کارمزد استخر: " + String.format(Locale.US, "%.2f", q.fee / 100.0) + "% · بلاک: " + q.blockNumber, color = Color(0xFF91A6B8), fontSize = 10.sp)
-                    Text("مجوز خرج فقط به‌اندازه همین سفارش صادر می‌شود؛ Gas جداگانه از موجودی ارز بومی کسر خواهد شد.", color = Color(0xFF91A6B8), fontSize = 10.sp)
+                    Text(AppLanguage.t("پیش‌نمایش معامله"), color = Color(0xFFE9F2F8), fontWeight = FontWeight.Bold)
+                    Text(AppLanguage.t("پرداخت: ") + q.amountIn + " " + q.tokenInSymbol, color = Color(0xFFE9F2F8))
+                    Text(AppLanguage.t("دریافت تخمینی: ") + q.expectedOut + " " + q.tokenOutSymbol, color = Color(0xFFE9F2F8))
+                    Text(AppLanguage.t("حداقل دریافتی پس از لغزش: ") + q.minimumOut + " " + q.tokenOutSymbol, color = Color(0xFF45E2CF), fontWeight = FontWeight.Bold)
+                    Text(AppLanguage.t("کارمزد استخر: ") + String.format(Locale.US, "%.2f", q.fee / 100.0) + "% · " + AppLanguage.t("بلاک: ") + q.blockNumber, color = Color(0xFF91A6B8), fontSize = 10.sp)
+                    Text(AppLanguage.t("مجوز خرج فقط به‌اندازه همین سفارش صادر می‌شود؛ Gas جداگانه از موجودی ارز بومی کسر خواهد شد."), color = Color(0xFF91A6B8), fontSize = 10.sp)
                     Button(
                         onClick = { showConfirm = true },
                         enabled = licenseActive && walletAddress.isNotBlank() && !executing,
                         modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF45E2CF))
                     ) {
-                        Text("تأیید نهایی و ارسال معامله", color = Color(0xFF07111E), fontWeight = FontWeight.Bold)
+                        Text(AppLanguage.t("تأیید نهایی و ارسال معامله"), color = Color(0xFF07111E), fontWeight = FontWeight.Bold)
                     }
-                    if (!licenseActive) Text("برای معامله ابتدا مجوز فعال را تأیید کن.", color = Color(0xFFFFBB62), fontSize = 11.sp)
-                    if (walletAddress.isBlank()) Text("ابتدا کیف پول را در همین صفحه به‌صورت امن ذخیره کن.", color = Color(0xFFFFBB62), fontSize = 11.sp)
+                    if (!licenseActive) Text(AppLanguage.t("برای معامله ابتدا مجوز فعال را تأیید کن."), color = Color(0xFFFFBB62), fontSize = 11.sp)
+                    if (walletAddress.isBlank()) Text(AppLanguage.t("ابتدا کیف پول را در همین صفحه به‌صورت امن ذخیره کن."), color = Color(0xFFFFBB62), fontSize = 11.sp)
                 }
                 if (executing) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         CircularProgressIndicator(Modifier.size(18.dp), color = Color(0xFF45E2CF), strokeWidth = 2.dp)
-                        Text("در حال تأیید مجوز، امضای محلی و انتظار برای رسید شبکه…", color = Color(0xFF91A6B8), fontSize = 11.sp)
+                        Text(AppLanguage.t("در حال تأیید مجوز، امضای محلی و انتظار برای رسید شبکه…"), color = Color(0xFF91A6B8), fontSize = 11.sp)
                     }
                 }
                 error?.let { Text(it, color = Color(0xFFFF7777), fontSize = 11.sp) }
                 result?.let { submitted ->
                     Divider(color = Color(0xFF293C4F))
-                    Text("تراکنش در شبکه تأیید شد.", color = Color(0xFF56D6A0), fontWeight = FontWeight.Bold)
-                    Text("حداقل دریافتی ثبت‌شده: " + submitted.receivedMinimum, color = Color(0xFFE9F2F8), fontSize = 11.sp)
-                    Text("هش معامله: " + submitted.swapTransaction, color = Color(0xFF91A6B8), fontSize = 9.sp)
+                    Text(AppLanguage.t("تراکنش در شبکه تأیید شد."), color = Color(0xFF56D6A0), fontWeight = FontWeight.Bold)
+                    Text(AppLanguage.t("حداقل دریافتی ثبت‌شده: ") + submitted.receivedMinimum, color = Color(0xFFE9F2F8), fontSize = 11.sp)
+                    Text(AppLanguage.t("هش معامله: ") + submitted.swapTransaction, color = Color(0xFF91A6B8), fontSize = 9.sp)
                     if (submitted.approvalTransaction != null) {
-                        Text("هش تأیید خرج: " + submitted.approvalTransaction, color = Color(0xFF91A6B8), fontSize = 9.sp)
+                        Text(AppLanguage.t("هش تأیید خرج: ") + submitted.approvalTransaction, color = Color(0xFF91A6B8), fontSize = 9.sp)
                     }
                     OutlinedButton(
                         onClick = {
                             runCatching {
                                 context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(submitted.explorerUrl)))
-                            }.onFailure { error = "بازکردن مرورگر ناموفق بود." }
+                            }.onFailure { error = AppLanguage.t("بازکردن مرورگر ناموفق بود.") }
                         },
                         modifier = Modifier.fillMaxWidth()
-                    ) { Text("مشاهده تراکنش در Explorer") }
+                    ) { Text(AppLanguage.t("مشاهده تراکنش در Explorer")) }
                 }
                 Text(
-                    "این بخش معاملات Spot را فقط با تأیید شما انجام می‌دهد. سود تضمین نمی‌شود؛ قرارداد توکن، نقدینگی، کارمزد و لغزش قیمت را پیش از تأیید بررسی کن. اجرای خودکار Flash Loan/آربیتراژ در این ماژول فعال نیست.",
+                    AppLanguage.t("این بخش معاملات Spot را فقط با تأیید شما انجام می‌دهد. سود تضمین نمی‌شود؛ قرارداد توکن، نقدینگی، کارمزد و لغزش قیمت را پیش از تأیید بررسی کن. اجرای خودکار Flash Loan/آربیتراژ در این ماژول فعال نیست."),
                     color = Color(0xFFFFBB62),
                     fontSize = 10.sp,
                     lineHeight = 16.sp
@@ -635,14 +635,14 @@ fun TradeExecutionPanel(
         val q = quote!!
         AlertDialog(
             onDismissRequest = { if (!executing) showConfirm = false },
-            title = { Text("تأیید نهایی معامله", color = Color(0xFF45E2CF)) },
+            title = { Text(AppLanguage.t("تأیید نهایی معامله"), color = Color(0xFF45E2CF)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("از کیف پول: " + walletAddress, color = Color(0xFFE9F2F8), fontSize = 10.sp)
-                    Text("پرداخت: " + q.amountIn + " " + q.tokenInSymbol, color = Color(0xFFE9F2F8))
-                    Text("حداقل دریافتی: " + q.minimumOut + " " + q.tokenOutSymbol, color = Color(0xFFE9F2F8))
-                    Text("لغزش مجاز: " + q.slippageBps + " bps", color = Color(0xFFE9F2F8))
-                    Text("پس از تأیید، در صورت نیاز ابتدا مجوز خرج دقیق و سپس معامله امضا و به شبکه ارسال می‌شود. کلید خصوصی از گوشی خارج نمی‌شود.", color = Color(0xFFFFBB62), fontSize = 11.sp)
+                    Text(AppLanguage.t("از کیف پول: ") + walletAddress, color = Color(0xFFE9F2F8), fontSize = 10.sp)
+                    Text(AppLanguage.t("پرداخت: ") + q.amountIn + " " + q.tokenInSymbol, color = Color(0xFFE9F2F8))
+                    Text(AppLanguage.t("حداقل دریافتی: ") + q.minimumOut + " " + q.tokenOutSymbol, color = Color(0xFFE9F2F8))
+                    Text(AppLanguage.t("لغزش مجاز: ") + q.slippageBps + " bps", color = Color(0xFFE9F2F8))
+                    Text(AppLanguage.t("پس از تأیید، در صورت نیاز ابتدا مجوز خرج دقیق و سپس معامله امضا و به شبکه ارسال می‌شود. کلید خصوصی از گوشی خارج نمی‌شود."), color = Color(0xFFFFBB62), fontSize = 11.sp)
                 }
             },
             confirmButton = {
@@ -670,11 +670,11 @@ fun TradeExecutionPanel(
                         }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF45E2CF))
-                ) { Text("امضا و ارسال", color = Color(0xFF07111E)) }
+                ) { Text(AppLanguage.t("امضا و ارسال"), color = Color(0xFF07111E)) }
             },
             dismissButton = {
                 TextButton(onClick = { showConfirm = false }, enabled = !executing) {
-                    Text("انصراف", color = Color(0xFFE9F2F8))
+                    Text(AppLanguage.t("انصراف"), color = Color(0xFFE9F2F8))
                 }
             },
             containerColor = Color(0xFF101F30)
