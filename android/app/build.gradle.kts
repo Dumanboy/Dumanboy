@@ -12,11 +12,11 @@ android {
     }
 
     defaultConfig {
-        applicationId = "io.bullx.console.v17"
+        applicationId = "io.bullx.console.v18"
         minSdk = 26
         targetSdk = 36
-        versionCode = 14
-        versionName = "1.7.0"
+        versionCode = 15
+        versionName = "1.8.0"
     }
 
     buildFeatures { compose = true }
