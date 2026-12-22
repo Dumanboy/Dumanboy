@@ -26,7 +26,7 @@ function hex(bytes){return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).j
 async function sha256Hex(value){return hex(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))))}
 function equalSecret(a,b){const x=new TextEncoder().encode(a),y=new TextEncoder().encode(b);if(x.length!==y.length)return false;let mismatch=0;for(let i=0;i<x.length;i++)mismatch|=x[i]^y[i];return mismatch===0}
 function adminAuthorized(req,env){const expected=env.BULLX_ADMIN_SECRET;const auth=req.headers.get('authorization')||'';const provided=auth.startsWith('Bearer ')?auth.slice(7):'';return typeof expected==='string'&&expected.length>=40&&equalSecret(provided,expected)}
-function randomLicense(){const bytes=crypto.getRandomValues(new Uint8Array(32));return 'BX1_'+btoa(String.fromCharCode(...bytes)).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'')}
+function randomLicense(){const bytes=crypto.getRandomValues(new Uint8Array(32));return 'BX1_'+btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 async function authorizeLicense(req,env){
  if(!env.DB)return{ok:false,status:503,error:'License database is unavailable'};
  const key=req.headers.get('x-bullx-access-code')||'';
