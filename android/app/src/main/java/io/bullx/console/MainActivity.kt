@@ -80,7 +80,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -502,7 +501,7 @@ private fun BullxApp() {
                             toastText = "کد فعال‌سازی پاک شد."
                         },
                         onRequestActivation = {
-                            val message = "سلام، برای خرید پلن ماهانه BULLX به‌مدت ۳۰ روز با هزینهٔ ۱۰۰ USDT و فعال‌سازی درخواست دارم. شناسه دستگاه: " + deviceId + " لطفاً قیمت و روش پرداخت را ارسال کنید."
+                            val message = "سلام، برای خرید اشتراک ماهانه BULLX به‌مدت ۳۰ روز با هزینهٔ ۱۰۰ دلار آمریکا و دریافت یک کد فعال‌سازی یک‌بارمصرف مخصوص یک دستگاه درخواست دارم. شناسه دستگاه: " + deviceId + " لطفاً قیمت و روش پرداخت را ارسال کنید."
                             val telegram = "https://t.me/teltel?text=" + Uri.encode(message)
                             runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(telegram))) }
                         },
@@ -1060,18 +1059,21 @@ private fun SettingsScreen(
                     }
                     Icon(Icons.Filled.Security, contentDescription = null, tint = Mint)
                 }
-                OutlinedTextField(
-                    value = codeInput,
-                    onValueChange = onCode,
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(),
-                    placeholder = { Text("کد خریدار با قالب BX1_...") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)
-                )
-                Text("کد اختصاصی در Android Keystore با AES/GCM رمزنگاری می‌شود. هر کد فقط روی یک دستگاه فعال می‌شود.", color = TextMuted, fontSize = 10.sp)
-                Text("هزینه اشتراک ماهانه: ۱۰۰ USDT · اعتبار ۳۰ روز · پرداخت پس از هماهنگی در تلگرام @teltel", color = Mint, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                Text("برای خرید یا تمدید اشتراک، به @teltel در تلگرام پیام بده. شناسه دستگاه: $deviceId", color = TextMuted, fontSize = 10.sp)
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    OutlinedTextField(
+                        value = codeInput,
+                        onValueChange = { value -> onCode(value.filter { it.isLetterOrDigit() || it == '_' || it == '-' }.take(47)) },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        enabled = true,
+                        placeholder = { Text("BX1_...") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, autoCorrect = false),
+                        label = { Text("Activation code") }
+                    )
+                }
+                Text("کد را با قالب BX1_ وارد کن یا از پیام تلگرام کپی و جای‌گذاری کن. کد پس از اولین فعال‌سازی به همین دستگاه قفل می‌شود و روی دستگاه دیگر قابل استفاده نیست.", color = TextMuted, fontSize = 10.sp)
+                Text("اشتراک ماهانه: ۱۰۰ دلار آمریکا · ۳۰ روز · هر مجوز فقط برای یک دستگاه", color = Mint, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                Text("اگر کد فعال‌سازی نداری، از دکمهٔ خرید در تلگرام درخواست بده. پس از تأیید پرداخت، یک کد یک‌بارمصرف مخصوص همین دستگاه صادر می‌شود. شناسه دستگاه: $deviceId", color = TextMuted, fontSize = 10.sp)
                 OutlinedButton(onClick = onRequestActivation, modifier = Modifier.fillMaxWidth()) { Text("خرید و دریافت کد از تلگرام @teltel") }
                 Button(onClick = onSave, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Mint)) {
                     Text("ذخیره و اتصال", color = Night, fontWeight = FontWeight.Bold)
