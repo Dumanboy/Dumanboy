@@ -245,6 +245,9 @@ object AppLanguage {
     private val extraTranslations: Map<String, Map<String, String>> = mapOf(
         "en" to mapOf(
 
+            "Paste" to "Paste", "کارمزد " to "Fee ", "کارمزد اعلام‌شدهٔ Aave: " to "Aave-reported fee: "
+
+
             "ارز: " to "Token: ", "قابل وام در: " to "Borrowable on: ", "وام: " to "Loan: ",
             "وثیقه: " to "Collateral: ", "خیر/تأییدنشده" to "No / unverified", "نقدینگی: " to "Liquidity: ",
             "کارمزد Flash Loan: " to "Flash-loan fee: ", "دارایی قابل وام Compound: " to "Compound borrowable asset: ",
@@ -273,6 +276,9 @@ object AppLanguage {
         ),
         "ru" to mapOf(
 
+            "Paste" to "Вставить", "کارمزد " to "Комиссия ", "کارمزد اعلام‌شدهٔ Aave: " to "Комиссия Aave: "
+
+
             "ارز: " to "Токен: ", "قابل وام در: " to "Доступен для займа в: ", "وام: " to "Займ: ",
             "وثیقه: " to "Залог: ", "خیر/تأییدنشده" to "Нет / не подтверждено", "نقدینگی: " to "Ликвидность: ",
             "کارمزد Flash Loan: " to "Комиссия флеш-займа: ", "دارایی قابل وام Compound: " to "Актив для займа Compound: ",
@@ -300,6 +306,9 @@ object AppLanguage {
             "این اپ کلید خصوصی یا عبارت بازیابی نمی‌گیرد. اسکن فقط Quote ناخالص است؛ اجرای معامله و Flash Loan هنوز غیرفعال‌اند." to "Приложение не запрашивает приватный ключ или seed-фразу. Сканирование показывает только валовые котировки; сделки и флеш-займы отключены."
         ),
         "zh" to mapOf(
+
+            "Paste" to "粘贴", "کارمزد " to "费用 ", "کارمزد اعلام‌شدهٔ Aave: " to "Aave 报告费用："
+
 
             "ارز: " to "代币：", "قابل وام در: " to "可在以下协议借贷：", "وام: " to "借贷：",
             "وثیقه: " to "抵押：", "خیر/تأییدنشده" to "否 / 未验证", "نقدینگی: " to "流动性：",
