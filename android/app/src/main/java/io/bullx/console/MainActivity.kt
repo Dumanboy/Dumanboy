@@ -953,7 +953,7 @@ private fun FinanceScreen(
     val rows = buildList {
         if (assets != null) for (index in 0 until assets.length()) {
             val item = assets.optJSONObject(index) ?: continue
-            add(item)
+            if (item.optBoolean("eligible") && item.optString("availableLiquidityRaw") != "0") add(item)
         }
     }
     val selected = rows.firstOrNull { it.optString("symbol") == selectedAsset }
