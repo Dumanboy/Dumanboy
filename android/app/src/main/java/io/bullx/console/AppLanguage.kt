@@ -244,6 +244,30 @@ object AppLanguage {
 
     private val extraTranslations: Map<String, Map<String, String>> = mapOf(
         "en" to mapOf(
+"خرید و دریافت کد از تلگرام @teltel" to "Buy and get a code via Telegram @teltel",
+"ذخیره و اتصال" to "Save & connect",
+"کد فعال‌سازی" to "Activation code",
+"فعال‌سازی کد" to "Activate code",
+"خرید خودکار · ۱۰۰ USDT" to "Automatic payment · 100 USDT",
+"شبکه پرداخت: TRON · فقط USDT (TRC20)" to "Payment network: TRON · USDT (TRC20) only",
+"آدرس دریافت پرداخت" to "Payment recipient address",
+"کپی آدرس کیف پول" to "Copy wallet address",
+"سفارش پرداخت ساخته نشده" to "No payment order created",
+"ساخت سفارش پرداخت ۱۰۰ USDT" to "Create 100 USDT payment order",
+"شناسه سفارش: " to "Order ID: ",
+"هش تراکنش TRON" to "TRON transaction hash",
+"هش ۶۴ رقمی تراکنش را وارد کن" to "Enter the 64-character transaction hash",
+"بررسی خودکار تراکنش و فعال‌سازی" to "Verify transaction and activate automatically",
+"ارسال هش به تلگرام @teltel" to "Send transaction hash to Telegram @teltel",
+"فقط USDT رسمی TRC20 روی شبکه TRON ارسال کن؛ انتقال روی شبکه اشتباه قابل بازیابی نیست." to "Send only official TRC20 USDT on TRON. Transfers on the wrong network may be unrecoverable.",
+"پس از تأیید تراکنش روی زنجیره، مجوز ۳۰ روزه فقط برای همین دستگاه صادر و فعال می‌شود." to "After on-chain confirmation, a 30-day license is issued and activated for this device only.",
+"ابتدا سفارش پرداخت بساز." to "Create a payment order first.",
+"سفارش پرداخت آماده شد." to "Payment order created.",
+"در حال بررسی تراکنش در شبکه TRON..." to "Verifying transaction on TRON...",
+"پرداخت تأیید شد و اشتراک این دستگاه فعال شد." to "Payment confirmed and this device is activated.",
+"آدرس کیف پول کپی شد." to "Wallet address copied.",
+"هش تراکنش را وارد کن." to "Enter the transaction hash.",
+"برای پرداخت خودکار، ابتدا سفارش بساز؛ سپس ۱۰۰ USDT را روی TRON (TRC20) بفرست." to "For automatic payment, create an order first, then send 100 USDT on TRON (TRC20).",
 
             "Paste" to "Paste", "کارمزد " to "Fee ", "کارمزد اعلام‌شدهٔ Aave: " to "Aave-reported fee: ",
             "شبکه‌های فعال: " to "Active networks: ", "کد فعال شده · " to "Code active · ", " نویسه" to " characters",
@@ -274,6 +298,30 @@ object AppLanguage {
             "این اپ کلید خصوصی یا عبارت بازیابی نمی‌گیرد. اسکن فقط Quote ناخالص است؛ اجرای معامله و Flash Loan هنوز غیرفعال‌اند." to "This app does not collect private keys or recovery phrases. Scans show gross quotes only; trading and flash-loan execution are disabled."
         ),
         "ru" to mapOf(
+"خرید و دریافت کد از تلگرام @teltel" to "Купить и получить код в Telegram @teltel",
+"ذخیره و اتصال" to "Сохранить и подключить",
+"کد فعال‌سازی" to "Код активации",
+"فعال‌سازی کد" to "Активировать код",
+"خرید خودکار · ۱۰۰ USDT" to "Автооплата · 100 USDT",
+"شبکه پرداخت: TRON · فقط USDT (TRC20)" to "Сеть оплаты: TRON · только USDT (TRC20)",
+"آدرس دریافت پرداخت" to "Адрес для оплаты",
+"کپی آدرس کیف پول" to "Скопировать адрес кошелька",
+"سفارش پرداخت ساخته نشده" to "Заказ на оплату не создан",
+"ساخت سفارش پرداخت ۱۰۰ USDT" to "Создать заказ на 100 USDT",
+"شناسه سفارش: " to "ID заказа: ",
+"هش تراکنش TRON" to "Хэш транзакции TRON",
+"هش ۶۴ رقمی تراکنش را وارد کن" to "Введите 64-символьный хэш транзакции",
+"بررسی خودکار تراکنش و فعال‌سازی" to "Проверить транзакцию и активировать",
+"ارسال هش به تلگرام @teltel" to "Отправить хэш в Telegram @teltel",
+"فقط USDT رسمی TRC20 روی شبکه TRON ارسال کن؛ انتقال روی شبکه اشتباه قابل بازیابی نیست." to "Отправляйте только официальный USDT TRC20 в сети TRON. Переводы в другой сети могут быть невосстановимы.",
+"پس از تأیید تراکنش روی زنجیره، مجوز ۳۰ روزه فقط برای همین دستگاه صادر و فعال می‌شود." to "После подтверждения в блокчейне лицензия на 30 дней будет выдана и активирована только для этого устройства.",
+"ابتدا سفارش پرداخت بساز." to "Сначала создайте заказ на оплату.",
+"سفارش پرداخت آماده شد." to "Заказ на оплату создан.",
+"در حال بررسی تراکنش در شبکه TRON..." to "Проверка транзакции в сети TRON...",
+"پرداخت تأیید شد و اشتراک این دستگاه فعال شد." to "Платёж подтверждён, подписка этого устройства активирована.",
+"آدرس کیف پول کپی شد." to "Адрес кошелька скопирован.",
+"هش تراکنش را وارد کن." to "Введите хэш транзакции.",
+"برای پرداخت خودکار، ابتدا سفارش بساز؛ سپس ۱۰۰ USDT را روی TRON (TRC20) بفرست." to "Для автооплаты сначала создайте заказ, затем отправьте 100 USDT в сети TRON (TRC20).",
 
             "Paste" to "Вставить", "کارمزد " to "Комиссия ", "کارمزد اعلام‌شدهٔ Aave: " to "Комиссия Aave: ",
             "شبکه‌های فعال: " to "Активные сети: ", "کد فعال شده · " to "Код активен · ", " نویسه" to " символов",
@@ -304,6 +352,30 @@ object AppLanguage {
             "این اپ کلید خصوصی یا عبارت بازیابی نمی‌گیرد. اسکن فقط Quote ناخالص است؛ اجرای معامله و Flash Loan هنوز غیرفعال‌اند." to "Приложение не запрашивает приватный ключ или seed-фразу. Сканирование показывает только валовые котировки; сделки и флеш-займы отключены."
         ),
         "zh" to mapOf(
+"خرید و دریافت کد از تلگرام @teltel" to "通过 Telegram @teltel 购买并获取代码",
+"ذخیره و اتصال" to "保存并连接",
+"کد فعال‌سازی" to "激活码",
+"فعال‌سازی کد" to "激活代码",
+"خرید خودکار · ۱۰۰ USDT" to "自动支付 · 100 USDT",
+"شبکه پرداخت: TRON · فقط USDT (TRC20)" to "支付网络：TRON · 仅限 USDT (TRC20)",
+"آدرس دریافت پرداخت" to "收款地址",
+"کپی آدرس کیف پول" to "复制钱包地址",
+"سفارش پرداخت ساخته نشده" to "尚未创建付款订单",
+"ساخت سفارش پرداخت ۱۰۰ USDT" to "创建 100 USDT 付款订单",
+"شناسه سفارش: " to "订单 ID：",
+"هش تراکنش TRON" to "TRON 交易哈希",
+"هش ۶۴ رقمی تراکنش را وارد کن" to "请输入 64 位交易哈希",
+"بررسی خودکار تراکنش و فعال‌سازی" to "自动验证交易并激活",
+"ارسال هش به تلگرام @teltel" to "将交易哈希发送至 Telegram @teltel",
+"فقط USDT رسمی TRC20 روی شبکه TRON ارسال کن؛ انتقال روی شبکه اشتباه قابل بازیابی نیست." to "仅在 TRON 网络发送官方 TRC20 USDT。错误网络的转账可能无法追回。",
+"پس از تأیید تراکنش روی زنجیره، مجوز ۳۰ روزه فقط برای همین دستگاه صادر و فعال می‌شود." to "链上确认后，将为此设备签发并激活 30 天许可证。",
+"ابتدا سفارش پرداخت بساز." to "请先创建付款订单。",
+"سفارش پرداخت آماده شد." to "付款订单已创建。",
+"در حال بررسی تراکنش در شبکه TRON..." to "正在 TRON 网络验证交易……",
+"پرداخت تأیید شد و اشتراک این دستگاه فعال شد." to "付款已确认，此设备订阅已激活。",
+"آدرس کیف پول کپی شد." to "钱包地址已复制。",
+"هش تراکنش را وارد کن." to "请输入交易哈希。",
+"برای پرداخت خودکار، ابتدا سفارش بساز؛ سپس ۱۰۰ USDT را روی TRON (TRC20) بفرست." to "自动付款：先创建订单，然后在 TRON (TRC20) 网络发送 100 USDT。,
 
             "Paste" to "粘贴", "کارمزد " to "费用 ", "کارمزد اعلام‌شدهٔ Aave: " to "Aave 报告费用：",
             "شبکه‌های فعال: " to "活动网络：", "کد فعال شده · " to "代码已激活 · ", " نویسه" to " 个字符",
@@ -347,10 +419,18 @@ object AppLanguage {
         return result
     }
 
+
+    fun paymentMessage(deviceId: String, orderId: String, txHash: String): String = when (current) {
+        "ru" -> "Оплата BULLX: 100 USDT TRC20 / TRON. ID устройства: $deviceId. Заказ: $orderId. Хэш транзакции: ${txHash.ifBlank { "не указан" }}. Пожалуйста, проверьте оплату и активацию."
+        "zh" -> "BULLX 付款：100 USDT TRC20 / TRON。设备 ID：$deviceId。订单：$orderId。交易哈希：${txHash.ifBlank { "未填写" }}。请核验付款并激活。"
+        "en" -> "BULLX payment: 100 USDT TRC20 on TRON. Device ID: $deviceId. Order: $orderId. Transaction hash: ${txHash.ifBlank { "not entered" }}. Please verify payment and activate."
+        else -> "پرداخت BULLX: ۱۰۰ USDT روی TRON (TRC20). شناسه دستگاه: $deviceId. سفارش: $orderId. هش تراکنش: ${txHash.ifBlank { "وارد نشده" }}. لطفاً پرداخت و فعال‌سازی را بررسی کنید."
+    }
+
     fun purchaseMessage(deviceId: String): String = when (current) {
         "ru" -> "Здравствуйте. Хочу купить месячную подписку BULLX на 30 дней за 100 USD и получить одноразовый код активации для одного устройства. ID устройства: $deviceId. Пожалуйста, сообщите способ оплаты."
-        "zh" -> "你好，我想购买 BULLX 月度订阅，30 天费用为 100 美元，并获取仅适用于一台设备的一次性激活码。设备 ID：$deviceId。请告知付款方式。"
-        "en" -> "Hello, I would like to buy a BULLX monthly subscription for 30 days at USD 100 and receive a one-time activation code for one device. Device ID: $deviceId. Please send payment instructions."
-        else -> "سلام، برای خرید اشتراک ماهانه BULLX به‌مدت ۳۰ روز با هزینهٔ ۱۰۰ دلار آمریکا و دریافت یک کد فعال‌سازی یک‌بارمصرف مخصوص یک دستگاه درخواست دارم. شناسه دستگاه: $deviceId لطفاً روش پرداخت را ارسال کنید."
+        "zh" -> "你好，我想购买 BULLX 月度订阅，30 天费用为 100 USDT，并获取仅适用于一台设备的一次性激活码。设备 ID：$deviceId。请告知付款方式。"
+        "en" -> "Hello, I would like to buy a BULLX monthly subscription for 30 days at 100 USDT and receive a one-time activation code for one device. Device ID: $deviceId. Please send payment instructions."
+        else -> "سلام، برای خرید اشتراک ماهانه BULLX به‌مدت ۳۰ روز با هزینهٔ ۱۰۰ USDT و دریافت یک کد فعال‌سازی یک‌بارمصرف مخصوص یک دستگاه درخواست دارم. شناسه دستگاه: $deviceId لطفاً روش پرداخت را ارسال کنید."
     }
 }
