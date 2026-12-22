@@ -1,0 +1,704 @@
+package io.bullx.console
+
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.CloudSync
+import androidx.compose.material.icons.filled.Dashboard
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.Lan
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.SmartToy
+import androidx.compose.material.icons.filled.UploadFile
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Divider
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
+import java.util.Locale
+
+private val Night = Color(0xFF07111E)
+private val Panel = Color(0xFF101F30)
+private val PanelRaised = Color(0xFF15283B)
+private val Mint = Color(0xFF45E2CF)
+private val TextMain = Color(0xFFE9F2F8)
+private val TextMuted = Color(0xFF91A6B8)
+private val Good = Color(0xFF56D6A0)
+private val Warn = Color(0xFFF2BB62)
+private val Bad = Color(0xFFFF7777)
+private const val MAX_IMPORTED_REPORT_BYTES = 2_000_000
+
+private fun readUtf8Bounded(input: InputStream, maxBytes: Int): String {
+    require(maxBytes > 0) { "حداکثر حجم فایل نامعتبر است." }
+    val output = ByteArrayOutputStream(minOf(maxBytes, 8_192))
+    val buffer = ByteArray(8_192)
+    var total = 0L
+    input.use { stream ->
+        while (true) {
+            val count = stream.read(buffer)
+            if (count < 0) break
+            total += count.toLong()
+            require(total <= maxBytes.toLong()) { "حداکثر حجم گزارش ۲ مگابایت است." }
+            output.write(buffer, 0, count)
+        }
+    }
+    return String(output.toByteArray(), Charsets.UTF_8)
+}
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.statusBarColor = android.graphics.Color.rgb(7, 17, 30)
+        window.navigationBarColor = android.graphics.Color.rgb(7, 17, 30)
+        setContent { BullxTheme { BullxApp() } }
+    }
+}
+
+@Composable
+private fun BullxTheme(content: @Composable () -> Unit) {
+    MaterialTheme(
+        colorScheme = darkColorScheme(
+            primary = Mint,
+            onPrimary = Night,
+            secondary = Color(0xFF6EAFDE),
+            background = Night,
+            surface = Panel,
+            onBackground = TextMain,
+            onSurface = TextMain,
+            error = Bad
+        ),
+        content = content
+    )
+}
+
+private enum class Page(val title: String) {
+    HOME("داشبورد"), NETWORKS("شبکه‌ها"), REPORTS("گزارش‌ها"), AI("دستیار AI"), SETTINGS("تنظیمات")
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun BullxApp() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var page by remember { mutableStateOf(Page.HOME) }
+    var serverUrl by remember { mutableStateOf(SecurePrefs.serverUrl(context)) }
+    var accessCode by remember { mutableStateOf(SecurePrefs.accessCode(context)) }
+    var draftUrl by remember { mutableStateOf(serverUrl) }
+    var draftCode by remember { mutableStateOf("") }
+    var dashboard by remember { mutableStateOf<DashboardData?>(null) }
+    var loading by remember { mutableStateOf(false) }
+    var refreshing by remember { mutableStateOf(false) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+    var report by remember { mutableStateOf<ImportedReport?>(null) }
+    val messages = remember { mutableStateListOf<ChatMessage>() }
+    var chatInput by remember { mutableStateOf("") }
+    var sending by remember { mutableStateOf(false) }
+    var toastText by remember { mutableStateOf<String?>(null) }
+
+    val refresh: () -> Unit = {
+        if (!loading) {
+            scope.launch {
+                loading = true
+                refreshing = true
+                errorMessage = null
+                val result = withContext(Dispatchers.IO) {
+                    runCatching { BullxApi.fetchDashboard(serverUrl) }
+                }
+                result.onSuccess {
+                    dashboard = it
+                    if (it.networks.isEmpty() && it.healthError != null) errorMessage = it.healthError
+                }.onFailure { errorMessage = it.message ?: "اتصال به سرور ناموفق بود." }
+                loading = false
+                refreshing = false
+            }
+        }
+    }
+
+    val reportPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        if (uri != null) {
+            scope.launch {
+                try {
+                    val raw = withContext(Dispatchers.IO) {
+                        val stream = context.contentResolver.openInputStream(uri)
+                            ?: throw IllegalStateException("فایل قابل خواندن نیست.")
+                        readUtf8Bounded(stream, MAX_IMPORTED_REPORT_BYTES)
+                    }
+                    report = BullxApi.parseReport(uri.lastPathSegment?.substringAfterLast('/') ?: "scan-report.json", raw)
+                    toastText = "گزارش با موفقیت وارد شد."
+                } catch (error: Exception) {
+                    toastText = error.message ?: "خواندن گزارش ناموفق بود."
+                }
+            }
+        }
+    }
+
+    LaunchedEffect(serverUrl) { refresh() }
+
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        Scaffold(
+            containerColor = Night,
+            topBar = {
+                CenterAlignedTopAppBar(
+                    title = {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("BULLX", fontWeight = FontWeight.Black, letterSpacing = 2.sp, color = TextMain)
+                            Text("MULTICHAIN CONSOLE · 1.2.1", fontSize = 9.sp, color = TextMuted, letterSpacing = 1.2.sp)
+                        }
+                    },
+                    actions = {
+                        IconButton(onClick = refresh, enabled = !loading) {
+                            if (loading) CircularProgressIndicator(Modifier.size(20.dp), color = Mint, strokeWidth = 2.dp)
+                            else Icon(Icons.Filled.Refresh, contentDescription = "به‌روزرسانی", tint = Mint)
+                        }
+                    }
+                )
+            },
+            bottomBar = {
+                NavigationBar(containerColor = Panel) {
+                    Page.entries.forEach { item ->
+                        val icon = when (item) {
+                            Page.HOME -> Icons.Filled.Dashboard
+                            Page.NETWORKS -> Icons.Filled.Lan
+                            Page.REPORTS -> Icons.Filled.Description
+                            Page.AI -> Icons.Filled.SmartToy
+                            Page.SETTINGS -> Icons.Filled.Settings
+                        }
+                        NavigationBarItem(
+                            selected = page == item,
+                            onClick = { page = item },
+                            icon = { Icon(icon, contentDescription = item.title) },
+                            label = { Text(item.title, fontSize = 10.sp) },
+                            alwaysShowLabel = true
+                        )
+                    }
+                }
+            }
+        ) { padding ->
+            Box(Modifier.fillMaxSize().padding(padding)) {
+                when (page) {
+                    Page.HOME -> HomeScreen(
+                        dashboard = dashboard,
+                        loading = refreshing,
+                        error = errorMessage,
+                        report = report,
+                        onRefresh = refresh,
+                        onOpenWebsite = {
+                            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(serverUrl))) }
+                        },
+                        onGo = { page = it }
+                    )
+                    Page.NETWORKS -> NetworksScreen(dashboard, loading, onRefresh = refresh)
+                    Page.REPORTS -> ReportsScreen(report, onImport = { reportPicker.launch(arrayOf("application/json", "text/json", "text/plain")) }, onAnalyze = { page = Page.AI })
+                    Page.AI -> AiScreen(
+                        messages = messages,
+                        input = chatInput,
+                        sending = sending,
+                        hasCode = accessCode.isNotBlank(),
+                        aiAvailable = dashboard?.service?.aiAvailable == true,
+                        report = report,
+                        onInput = { chatInput = it },
+                        onSend = {
+                            val prompt = chatInput.trim()
+                            if (prompt.isNotEmpty() && !sending) {
+                                if (accessCode.length < 24) {
+                                    toastText = "ابتدا کد دسترسی را در تنظیمات ذخیره کن."
+                                    page = Page.SETTINGS
+                                } else {
+                                    val next = messages.toList() + ChatMessage("user", prompt)
+                                    messages.clear()
+                                    messages.addAll(next.takeLast(8))
+                                    chatInput = ""
+                                    sending = true
+                                    scope.launch {
+                                        try {
+                                            val answer = withContext(Dispatchers.IO) {
+                                                BullxApi.askAi(serverUrl, accessCode, messages.toList(), report?.context)
+                                            }
+                                            messages.add(ChatMessage("assistant", answer))
+                                            while (messages.size > 8) messages.removeAt(0)
+                                        } catch (error: Exception) {
+                                            messages.add(ChatMessage("assistant", "خطا: ${error.message ?: "سرویس AI پاسخ نداد."}"))
+                                        } finally {
+                                            sending = false
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        onSettings = { page = Page.SETTINGS }
+                    )
+                    Page.SETTINGS -> SettingsScreen(
+                        currentUrl = draftUrl,
+                        codeLength = accessCode.length,
+                        codeInput = draftCode,
+                        onUrl = { draftUrl = it },
+                        onCode = { draftCode = it },
+                        onSave = {
+                            try {
+                                val validated = BullxApi.validateBaseUrl(draftUrl)
+                                val cleanCode = draftCode.trim()
+                                require(cleanCode.isEmpty() || cleanCode.length >= 24) {
+                                    "کد دسترسی باید حداقل ۲۴ نویسه داشته باشد."
+                                }
+                                SecurePrefs.saveSettings(context, validated, cleanCode.takeIf { it.isNotEmpty() })
+                                serverUrl = validated
+                                draftUrl = validated
+                                if (cleanCode.isNotEmpty()) {
+                                    accessCode = cleanCode
+                                    draftCode = ""
+                                }
+                                toastText = "تنظیمات ذخیره شد؛ اتصال در حال بررسی است."
+                                refresh()
+                            } catch (error: Exception) {
+                                toastText = error.message ?: "ذخیره تنظیمات ناموفق بود."
+                            }
+                        },
+                        onClearCode = {
+                            SecurePrefs.clearAccessCode(context)
+                            accessCode = ""
+                            draftCode = ""
+                            toastText = "کد دسترسی پاک شد."
+                        },
+                        onOpenWebsite = {
+                            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(serverUrl))) }
+                        }
+                    )
+                }
+                if (toastText != null) {
+                    AlertDialog(
+                        onDismissRequest = { toastText = null },
+                        confirmButton = { TextButton(onClick = { toastText = null }) { Text("متوجه شدم") } },
+                        text = { Text(toastText ?: "") },
+                        containerColor = Panel
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeScreen(
+    dashboard: DashboardData?,
+    loading: Boolean,
+    error: String?,
+    report: ImportedReport?,
+    onRefresh: () -> Unit,
+    onOpenWebsite: () -> Unit,
+    onGo: (Page) -> Unit
+) {
+    val online = dashboard?.networks?.count { it.status == "OK" } ?: 0
+    val total = dashboard?.networks?.size ?: 9
+    Column(Modifier.fillMaxSize().background(Night).padding(horizontal = 16.dp, vertical = 10.dp)) {
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 20.dp)) {
+            item {
+                Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(24.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text("مرکز فرمان چندزنجیره‌ای", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = TextMain)
+                                Text("پایش شبکه · گزارش اسکن · دستیار تحلیلی", color = TextMuted, fontSize = 11.sp)
+                            }
+                            Surface(color = Color(0xFF12352F), shape = CircleShape) {
+                                Text("READ ONLY", color = Mint, fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
+                            }
+                        }
+                        Divider(color = Color(0xFF24384B))
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            MetricTile("شبکه آنلاین", "$online / $total", Good, Modifier.weight(1f))
+                            MetricTile("اسکنر EVM", "06 شبکه", Mint, Modifier.weight(1f))
+                            MetricTile("مدل AI", if (dashboard?.service?.aiAvailable == true) "آماده" else "تنظیم", if (dashboard?.service?.aiAvailable == true) Good else Warn, Modifier.weight(1f))
+                        }
+                        Button(onClick = onRefresh, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Mint), enabled = !loading) {
+                            if (loading) CircularProgressIndicator(Modifier.size(17.dp), color = Night, strokeWidth = 2.dp)
+                            else Icon(Icons.Filled.CloudSync, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(if (loading) "در حال دریافت داده..." else "بررسی زنده و همگام‌سازی", color = Night, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+            if (error != null) item { InfoBanner(error, Warn) }
+            item { SectionTitle("دسترسی سریع", "امکانات متصل به سرویس") }
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    QuickAction("وضعیت شبکه‌ها", "۹ شبکه", Icons.Filled.Lan, Modifier.weight(1f)) { onGo(Page.NETWORKS) }
+                    QuickAction("گزارش اسکن", if (report != null) "${report.opportunityCount} مسیر" else "ورود JSON", Icons.Filled.UploadFile, Modifier.weight(1f)) { onGo(Page.REPORTS) }
+                }
+            }
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    QuickAction("دستیار هوشمند", "تحلیل ریسک", Icons.Filled.AutoAwesome, Modifier.weight(1f)) { onGo(Page.AI) }
+                    QuickAction("وب‌سایت پروژه", "باز کردن داشبورد", Icons.Filled.Language, Modifier.weight(1f), onOpenWebsite)
+                }
+            }
+            item { SectionTitle("سطح دسترسی فعلی", "تفکیک قابلیت واقعی از موارد غیرفعال") }
+            item {
+                Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        CapabilityRow("EVM · BNB / ETH / Polygon / Arbitrum / Optimism / Base", "Quote scanner", Good)
+                        CapabilityRow("Solana", "Jupiter quote-only", Good)
+                        CapabilityRow("TRON / TON", "RPC health only", Warn)
+                        CapabilityRow("اجرای اسکن از راه دور", "در API ابری فعلی ارائه نشده", Warn)
+                        CapabilityRow("امضای تراکنش و برداشت", "در اپ وجود ندارد", Good)
+                    }
+                }
+            }
+            item {
+                InfoBanner("این اپ به همان API وب‌سایت وصل می‌شود. برای اسکن، باید گزارش واقعی تولیدشده توسط هستهٔ Node را وارد کنی؛ این نسخه اسکن ابری یا اجرای معامله را جعل نمی‌کند.", TextMuted)
+            }
+        }
+    }
+}
+
+@Composable
+private fun NetworksScreen(dashboard: DashboardData?, loading: Boolean, onRefresh: () -> Unit) {
+    Column(Modifier.fillMaxSize().padding(16.dp)) {
+        SectionTitle("سلامت زندهٔ شبکه‌ها", "پاسخ RPC و ارتفاع بلاک؛ نه تأیید نقدینگی یا قرارداد")
+        Spacer(Modifier.height(10.dp))
+        OutlinedButton(onClick = onRefresh, modifier = Modifier.fillMaxWidth(), enabled = !loading) {
+            Icon(Icons.Filled.Refresh, contentDescription = null)
+            Spacer(Modifier.width(8.dp))
+            Text("بررسی مجدد")
+        }
+        Spacer(Modifier.height(12.dp))
+        val networks = dashboard?.networks.orEmpty()
+        if (networks.isEmpty()) {
+            EmptyState("دادهٔ شبکه دریافت نشده", dashboard?.healthError ?: "آدرس وب‌سایت را در تنظیمات وارد کن و اتصال را بررسی کن.")
+        } else {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                items(networks, key = { it.id }) { network -> NetworkCard(network) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReportsScreen(report: ImportedReport?, onImport: () -> Unit, onAnalyze: () -> Unit) {
+    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SectionTitle("گزارش‌های اسکن", "فایل‌های scan-all-latest.json یا scan-[chain]-latest.json")
+        Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(20.dp)) {
+            Column(Modifier.fillMaxWidth().padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Icon(Icons.Filled.UploadFile, contentDescription = null, tint = Mint, modifier = Modifier.size(42.dp))
+                Text("گزارش JSON را از حافظه انتخاب کن", fontWeight = FontWeight.Bold, color = TextMain)
+                Text("تا ۲ مگابایت · پردازش محلی در دستگاه", fontSize = 11.sp, color = TextMuted)
+                Button(onClick = onImport, colors = ButtonDefaults.buttonColors(containerColor = Mint)) {
+                    Text("انتخاب فایل", color = Night, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+        if (report == null) {
+            EmptyState("گزارشی بارگذاری نشده", "پس از اجرای اسکنر در محیط Node، فایل JSON خروجی را اینجا انتخاب کن.")
+        } else {
+            Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(20.dp)) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Text(report.name, fontWeight = FontWeight.Bold, color = Mint)
+                    Text(report.chain, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = TextMain)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        MetricTile("مسیر ثبت‌شده", report.opportunityCount.toString(), Mint, Modifier.weight(1f))
+                        MetricTile("حالت", report.mode, Warn, Modifier.weight(1f))
+                    }
+                    Text(report.detail, color = TextMuted, fontSize = 12.sp)
+                    Button(onClick = onAnalyze, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Mint)) {
+                        Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = Night)
+                        Spacer(Modifier.width(8.dp))
+                        Text("تحلیل با BULLX AI", color = Night, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+        InfoBanner("گزارش در این نسخه به‌صورت محلی خوانده می‌شود و فقط خلاصهٔ محدودشده برای تحلیل AI ارسال خواهد شد. فایل خام یا کلید کیف پول ارسال نمی‌شود.", TextMuted)
+    }
+}
+
+@Composable
+private fun AiScreen(
+    messages: List<ChatMessage>,
+    input: String,
+    sending: Boolean,
+    hasCode: Boolean,
+    aiAvailable: Boolean,
+    report: ImportedReport?,
+    onInput: (String) -> Unit,
+    onSend: () -> Unit,
+    onSettings: () -> Unit
+) {
+    Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("BULLX QUANT ASSISTANT", color = TextMain, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                Text("Gemma · Cloud AI · Read-only", color = TextMuted, fontSize = 10.sp)
+            }
+            Surface(color = if (aiAvailable) Color(0xFF12352F) else Color(0xFF3B3020), shape = CircleShape) {
+                Text(if (aiAvailable) "AI ONLINE" else "AI SETUP", color = if (aiAvailable) Good else Warn, fontSize = 9.sp, modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp))
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        if (!hasCode || !aiAvailable) {
+            InfoBanner(if (!hasCode) "برای گفت‌وگو، کد دسترسی خصوصی AI را در تنظیمات ثبت کن." else "سرویس AI در سرور آماده نیست؛ Binding و Secret را بررسی کن.", Warn)
+            TextButton(onClick = onSettings) { Text("رفتن به تنظیمات") }
+        }
+        if (report != null) {
+            Text("گزارش فعال: ${report.chain} · ${report.opportunityCount} مسیر", color = Mint, fontSize = 10.sp, modifier = Modifier.padding(vertical = 5.dp))
+        }
+        Card(Modifier.weight(1f).fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
+            if (messages.isEmpty()) {
+                EmptyState("سلام، من BULLX AI هستم", "دربارهٔ گزارش اسکن، گس، اسلیپیج، MEV، سلامت RPC یا ریسک قرارداد سؤال بپرس.")
+            } else {
+                LazyColumn(Modifier.fillMaxSize().padding(12.dp), reverseLayout = false, verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    items(messages) { message ->
+                        val user = message.role == "user"
+                        Surface(color = if (user) Color(0xFF17384A) else PanelRaised, shape = RoundedCornerShape(14.dp)) {
+                            Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                                Text(if (user) "شما" else "BULLX AI", color = if (user) Mint else Warn, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                                Spacer(Modifier.height(4.dp))
+                                Text(message.content, color = TextMain, fontSize = 13.sp, lineHeight = 19.sp)
+                            }
+                        }
+                    }
+                    if (sending) item {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            CircularProgressIndicator(Modifier.size(17.dp), color = Mint, strokeWidth = 2.dp)
+                            Spacer(Modifier.width(8.dp))
+                            Text("در حال دریافت پاسخ از مدل ابری...", color = TextMuted, fontSize = 11.sp)
+                        }
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        OutlinedTextField(
+            value = input,
+            onValueChange = onInput,
+            modifier = Modifier.fillMaxWidth(),
+            placeholder = { Text("سؤال خود را بنویس…", color = TextMuted) },
+            maxLines = 4,
+            enabled = !sending,
+            trailingIcon = {
+                TextButton(onClick = onSend, enabled = !sending && input.isNotBlank()) { Text("ارسال ↑", color = Mint, fontWeight = FontWeight.Bold) }
+            }
+        )
+        Text("حداکثر ۱۶۰۰ نویسه · از ارسال کلید خصوصی یا عبارت بازیابی خودداری کن.", color = TextMuted, fontSize = 9.sp, modifier = Modifier.padding(top = 5.dp))
+    }
+}
+
+@Composable
+private fun SettingsScreen(
+    currentUrl: String,
+    codeLength: Int,
+    codeInput: String,
+    onUrl: (String) -> Unit,
+    onCode: (String) -> Unit,
+    onSave: () -> Unit,
+    onClearCode: () -> Unit,
+    onOpenWebsite: () -> Unit
+) {
+    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SectionTitle("اتصال امن به سرور", "تنظیم وب‌سایت Cloudflare Pages یا دامنهٔ خودت")
+        Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(20.dp)) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("آدرس API وب‌سایت", color = TextMain, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                OutlinedTextField(
+                    value = currentUrl,
+                    onValueChange = onUrl,
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    placeholder = { Text("https://your-site.pages.dev") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri)
+                )
+                Divider(color = Color(0xFF293C4F))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("کد خصوصی BULLX AI", color = TextMain, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text(if (codeLength >= 24) "کد ذخیره شده است · ${codeLength} نویسه" else "هنوز کدی ذخیره نشده", color = if (codeLength >= 24) Good else Warn, fontSize = 10.sp)
+                    }
+                    Icon(Icons.Filled.Security, contentDescription = null, tint = Mint)
+                }
+                OutlinedTextField(
+                    value = codeInput,
+                    onValueChange = onCode,
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    placeholder = { Text("Secret با نام BULLX_ACCESS_CODE") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)
+                )
+                Text("کد در Android Keystore با AES/GCM رمزنگاری می‌شود و به‌صورت متن ساده ذخیره نمی‌شود.", color = TextMuted, fontSize = 10.sp)
+                Button(onClick = onSave, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Mint)) {
+                    Text("ذخیره و اتصال", color = Night, fontWeight = FontWeight.Bold)
+                }
+                OutlinedButton(onClick = onClearCode, modifier = Modifier.fillMaxWidth()) { Text("پاک کردن کد AI") }
+                TextButton(onClick = onOpenWebsite, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                    Icon(Icons.Filled.Language, contentDescription = null)
+                    Spacer(Modifier.width(5.dp))
+                    Text("باز کردن وب‌سایت")
+                }
+            }
+        }
+        InfoBanner("از HTTPS استفاده کن. URL باید به سایتی اشاره کند که مسیرهای /api/health، /api/status و /api/ai را منتشر کرده باشد.", TextMuted)
+        InfoBanner("این اپ کیف پول یا کلید خصوصی نمی‌گیرد و هیچ تراکنشی را امضا یا ارسال نمی‌کند. برای اسکن از راه دور، API اجرایی جداگانه هنوز لازم است.", Warn)
+    }
+}
+
+@Composable
+private fun MetricTile(title: String, value: String, accent: Color, modifier: Modifier = Modifier) {
+    Card(modifier, colors = CardDefaults.cardColors(containerColor = PanelRaised), shape = RoundedCornerShape(14.dp)) {
+        Column(Modifier.padding(horizontal = 9.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(title, color = TextMuted, fontSize = 9.sp)
+            Text(value, color = accent, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        }
+    }
+}
+
+@Composable
+private fun SectionTitle(title: String, subtitle: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Text(title, color = TextMain, fontWeight = FontWeight.Bold, fontSize = 19.sp)
+        Text(subtitle, color = TextMuted, fontSize = 10.sp, lineHeight = 15.sp)
+    }
+}
+
+@Composable
+private fun QuickAction(title: String, subtitle: String, icon: androidx.compose.ui.graphics.vector.ImageVector, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Card(modifier, onClick = onClick, colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp)) {
+        Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Icon(icon, contentDescription = null, tint = Mint, modifier = Modifier.size(22.dp))
+            Text(title, color = TextMain, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            Text(subtitle, color = TextMuted, fontSize = 9.sp)
+        }
+    }
+}
+
+@Composable
+private fun CapabilityRow(title: String, detail: String, color: Color) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(7.dp).background(color, CircleShape))
+        Spacer(Modifier.width(9.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, color = TextMain, fontSize = 10.sp, fontWeight = FontWeight.Medium)
+            Text(detail, color = TextMuted, fontSize = 9.sp)
+        }
+    }
+}
+
+@Composable
+private fun NetworkCard(network: NetworkItem) {
+    val color = when (network.status) {
+        "OK" -> Good
+        "CHAIN_ID_MISMATCH" -> Warn
+        else -> Bad
+    }
+    Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(17.dp)) {
+        Row(Modifier.fillMaxWidth().padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
+            Surface(color = PanelRaised, shape = RoundedCornerShape(10.dp), modifier = Modifier.size(42.dp)) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(network.id.take(4).uppercase(Locale.ROOT), color = Mint, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+            Spacer(Modifier.width(11.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(network.label, color = TextMain, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                val detail = buildString {
+                    if (network.chainId != null) append("Chain ID ${network.chainId} · ")
+                    if (network.blockNumber != null) append("Block ${network.blockNumber}")
+                    else append(network.capability ?: network.family)
+                }
+                Text(detail, color = TextMuted, fontSize = 9.sp)
+                if (network.message != null) Text(network.message, color = Warn, fontSize = 9.sp)
+            }
+            Surface(color = color.copy(alpha = 0.13f), shape = CircleShape) {
+                Text(network.status, color = color, fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun InfoBanner(text: String, accent: Color) {
+    Surface(color = accent.copy(alpha = 0.09f), shape = RoundedCornerShape(13.dp), border = BorderStroke(1.dp, accent.copy(alpha = 0.25f))) {
+        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.Top) {
+            Text("!", color = accent, fontWeight = FontWeight.Black, fontSize = 14.sp)
+            Spacer(Modifier.width(8.dp))
+            Text(text, color = TextMuted, fontSize = 10.sp, lineHeight = 15.sp)
+        }
+    }
+}
+
+@Composable
+private fun EmptyState(title: String, description: String) {
+    Column(Modifier.fillMaxWidth().padding(25.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Icon(Icons.Filled.CloudSync, contentDescription = null, tint = Mint, modifier = Modifier.size(30.dp))
+        Text(title, color = TextMain, fontWeight = FontWeight.Bold, fontSize = 14.sp, textAlign = TextAlign.Center)
+        Text(description, color = TextMuted, fontSize = 10.sp, lineHeight = 16.sp, textAlign = TextAlign.Center)
+    }
+}
