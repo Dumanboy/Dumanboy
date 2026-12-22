@@ -17,6 +17,7 @@ on:
 
 permissions:
   contents: write
+  id-token: write
 
 concurrency:
   group: bullx-android-${{ github.ref }}
@@ -74,41 +75,89 @@ jobs:
           test "$STATUS" = "400"
           grep -q '64-character TRON transaction hash' /tmp/bullx-payment-test.json
 
-      - name: Build installable debug APK
+      - name: Build debug APK for pull-request validation
+        if: github.event_name == 'pull_request' || github.ref != 'refs/heads/main'
         working-directory: android
         run: gradle --no-daemon --stacktrace clean :app:assembleDebug
 
-      - name: Verify APK package, signature and SHA-256
+      - name: Verify debug APK metadata and signature
+        if: github.event_name == 'pull_request' || github.ref != 'refs/heads/main'
         shell: bash
         run: |
           set -euo pipefail
           APK=android/app/build/outputs/apk/debug/app-debug.apk
           test -s "$APK"
-          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -F "package: name='io.bullx.console.v18' versionCode='16' versionName='1.8.1'"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -F "package: name='io.bullx.console.v18' versionCode='17' versionName='1.8.2'"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$APK"
+
+      - name: Build with persistent BULLX release signing identity
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          BULLX_SIGNING_ENDPOINT: https://bullx-ai-console.bullx-console.workers.dev/api/internal/android-signing
+          BULLX_OIDC_AUDIENCE: bullx-android-release-signing
+        run: |
+          set -euo pipefail
+          test -n "${ACTIONS_ID_TOKEN_REQUEST_URL:-}"
+          test -n "${ACTIONS_ID_TOKEN_REQUEST_TOKEN:-}"
+
+          OIDC_JSON="$(curl --fail --silent --show-error \
+            -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=$BULLX_OIDC_AUDIENCE")"
+          OIDC_TOKEN="$(printf '%s' "$OIDC_JSON" | jq -er '.value')"
+
+          SIGNING_JSON="$(curl --fail --silent --show-error --retry 2 \
+            -X POST "$BULLX_SIGNING_ENDPOINT" \
+            -H "Authorization: Bearer $OIDC_TOKEN" \
+            -H "Accept: application/json")"
+
+          KEYSTORE_B64="$(printf '%s' "$SIGNING_JSON" | jq -er '.keystoreBase64')"
+          STORE_PASSWORD="$(printf '%s' "$SIGNING_JSON" | jq -er '.storePassword')"
+          KEY_ALIAS="$(printf '%s' "$SIGNING_JSON" | jq -er '.keyAlias')"
+          KEY_PASSWORD="$(printf '%s' "$SIGNING_JSON" | jq -er '.keyPassword')"
+
+          echo "::add-mask::$STORE_PASSWORD"
+          echo "::add-mask::$KEY_PASSWORD"
+          KEYSTORE_PATH="$RUNNER_TEMP/bullx-release-keystore.p12"
+          trap 'rm -f "$KEYSTORE_PATH"; unset KEYSTORE_B64 STORE_PASSWORD KEY_ALIAS KEY_PASSWORD OIDC_TOKEN SIGNING_JSON OIDC_JSON' EXIT
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$KEYSTORE_PATH"
+          test -s "$KEYSTORE_PATH"
+
+          export BULLX_RELEASE_KEYSTORE_PATH="$KEYSTORE_PATH"
+          export BULLX_RELEASE_STORE_PASSWORD="$STORE_PASSWORD"
+          export BULLX_RELEASE_KEY_ALIAS="$KEY_ALIAS"
+          export BULLX_RELEASE_KEY_PASSWORD="$KEY_PASSWORD"
+
+          gradle --no-daemon --stacktrace clean :app:assembleRelease
+
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -F "package: name='io.bullx.console.v18' versionCode='17' versionName='1.8.2'"
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$APK"
           sha256sum "$APK" | tee "$APK.sha256"
 
-      - name: Upload APK and checksum artifact
+      - name: Upload signed APK and checksum artifact
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@v4
         with:
-          name: BULLX-Console-Android-v1.8.1
+          name: BULLX-Console-Android-v1.8.2
           path: |
-            android/app/build/outputs/apk/debug/app-debug.apk
-            android/app/build/outputs/apk/debug/app-debug.apk.sha256
+            android/app/build/outputs/apk/release/app-release.apk
+            android/app/build/outputs/apk/release/app-release.apk.sha256
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publish APK as a GitHub Release asset
+      - name: Publish signed APK as a GitHub Release asset
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: android-v1.8.1-build-${{ github.run_number }}
-          name: BULLX Android v1.8.1 (build ${{ github.run_number }})
+          tag_name: android-v1.8.2-build-${{ github.run_number }}
+          name: BULLX Android v1.8.2 (build ${{ github.run_number }})
           draft: false
           prerelease: false
           make_latest: true
           files: |
-            android/app/build/outputs/apk/debug/app-debug.apk
-            android/app/build/outputs/apk/debug/app-debug.apk.sha256
+            android/app/build/outputs/apk/release/app-release.apk
+            android/app/build/outputs/apk/release/app-release.apk.sha256
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
