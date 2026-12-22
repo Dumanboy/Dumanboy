@@ -204,26 +204,23 @@ async function erc20Metadata(c,asset,block){
  if(!Number.isInteger(decimals)||decimals<0||decimals>36)throw Error("Invalid token decimals");
  return {address:asset,symbol:decodeAbiString(symbolData)||"UNKNOWN",decimals};
 }
-async function morphoCapabilities(c,tokenAddress,block){
+async function morphoCapabilities(c,tokenAddress,block,inputMeta){
  if(!MORPHO_CHAIN_IDS.has(c.chainId))return {protocol:"Morpho Blue",status:"NOT_DEPLOYED_ON_CHAIN",borrowable:false,collateralEligible:false,markets:[]};
  const loanUrl=new URL("https://api.morpho.org/v0/blue/markets");
  loanUrl.searchParams.set("chain_id",String(c.chainId));loanUrl.searchParams.set("limit","1000");loanUrl.searchParams.set("loan_token",c.chainId+":"+tokenAddress);
  const collateralUrl=new URL("https://api.morpho.org/v0/blue/markets");
  collateralUrl.searchParams.set("chain_id",String(c.chainId));collateralUrl.searchParams.set("limit","1000");collateralUrl.searchParams.set("collateral_token",tokenAddress);
  const [loanList,collateralList]=await Promise.all([externalJson(loanUrl.toString()),externalJson(collateralUrl.toString())]);
- const loanMarkets=(loanList.data||[]).slice(0,3),collateralMarkets=(collateralList.data||[]).slice(0,3);
+ const loanMarkets=(loanList.data||[]).slice(0,2),collateralMarkets=(collateralList.data||[]).slice(0,2);
  const tokenMetaCache=new Map();
  const morphoMeta=async address=>{const key=address.toLowerCase();if(tokenMetaCache.has(key))return tokenMetaCache.get(key);const data=await externalJson('https://api.morpho.org/v0/tokens/'+c.chainId+':'+address);const t=data.data||data;const decimals=Number(t.decimals);if(!Number.isInteger(decimals)||decimals<0||decimals>36)throw Error('Morpho token metadata unavailable');const meta={address:t.address||address,symbol:t.symbol||'UNKNOWN',decimals};tokenMetaCache.set(key,meta);return meta;};
  const loans=await Promise.all(loanMarkets.map(async market=>{
   const selector=c.chainId+":"+market.market_id;
   try{
-   const [liquidity,meta]=await Promise.all([
-    externalJson("https://api.morpho.org/v0/blue/markets/"+selector+"/liquidity"),
-    morphoMeta(market.loan_token)
-   ]);
+   const liquidity=await externalJson("https://api.morpho.org/v0/blue/markets/"+selector+"/liquidity");
    const raw=BigInt(liquidity.data?.market_liquidity||"0");
    const realloc=BigInt(liquidity.data?.reallocatable_liquidity||"0");
-   return {marketId:market.market_id,loanToken:meta.address,loanSymbol:meta.symbol,loanDecimals:meta.decimals,collateralToken:market.collateral_token,marketLiquidity:fmt(raw,meta.decimals),marketLiquidityRaw:raw.toString(),reallocatableLiquidity:fmt(realloc,meta.decimals),lltvPercent:(Number(BigInt(market.lltv_wad||"0"))/1e16).toFixed(2),borrowable:raw>0n};
+   return {marketId:market.market_id,loanToken:tokenAddress,loanSymbol:inputMeta.symbol,loanDecimals:inputMeta.decimals,collateralToken:market.collateral_token,marketLiquidity:fmt(raw,inputMeta.decimals),marketLiquidityRaw:raw.toString(),reallocatableLiquidity:fmt(realloc,inputMeta.decimals),lltvPercent:(Number(BigInt(market.lltv_wad||"0"))/1e16).toFixed(2),borrowable:raw>0n};
   }catch(e){return {marketId:market.market_id,error:String(e?.message||e).slice(0,120),borrowable:false}}
  }));
  const collaterals=await Promise.all(collateralMarkets.map(async market=>{
@@ -244,7 +241,7 @@ async function eulerCapabilities(chainId,tokenAddress){
  const url=new URL("https://v3.euler.finance/v3/evk/vaults");
  url.searchParams.set("chainId",String(chainId));url.searchParams.set("asset",tokenAddress);url.searchParams.set("limit","100");url.searchParams.set("visibility","visible,warning");
  const list=await externalJson(url.toString());
- const candidates=(list.data||[]).filter(v=>!v.isEscrow&&v.visibility?.explorableLend===true).slice(0,8);
+ const allCandidates=(list.data||[]).filter(v=>!v.isEscrow&&v.visibility?.explorableLend===true);const candidates=allCandidates.slice(0,5);
  const markets=await Promise.all(candidates.map(async vault=>{
   try{
    const detail=await externalJson("https://v3.euler.finance/v3/evk/vaults/"+chainId+"/"+vault.address+"?include=totals,collaterals");
@@ -259,7 +256,7 @@ async function eulerCapabilities(chainId,tokenAddress){
    return {vault:vault.address,vaultName:vault.name,asset:tokenAddress,symbol,decimals,availableLiquidity:fmt(remaining,decimals),availableLiquidityRaw:remaining.toString(),cash:fmt(cash,decimals),totalBorrowed:fmt(borrowed,decimals),borrowApy:d.borrowApy??vault.borrowApy??null,borrowable:remaining>0n,visibility:d.visibility?.status||vault.visibility?.status||"unknown",collaterals:(d.collaterals||[]).slice(0,25).map(x=>({asset:x.asset,assetSymbol:x.assetSymbol,borrowLTV:x.borrowLTV}))};
   }catch(e){return {vault:vault.address,vaultName:vault.name,error:String(e?.message||e).slice(0,140),borrowable:false}}
  }));
- return {protocol:"Euler V2",status:markets.some(x=>x.borrowable)?"MARKETS_FOUND":markets.length?"NO_AVAILABLE_LIQUIDITY":"NO_MARKET_FOUND",borrowable:markets.some(x=>x.borrowable),markets};
+ return {protocol:"Euler V2",status:markets.some(x=>x.borrowable)?"MARKETS_FOUND":markets.length?"NO_AVAILABLE_LIQUIDITY":"NO_MARKET_FOUND",borrowable:markets.some(x=>x.borrowable),truncatedMarkets:allCandidates.length>candidates.length,markets};
 }
 async function compoundCapabilities(key,c,tokenAddress,block){
  const comet=COMPOUND_COMETS[key];
@@ -334,7 +331,7 @@ async function checkBorrowability(key,tokenInput){
  ]);
  const providers=[aaveResult];
  const tasks=await Promise.allSettled([
-  morphoCapabilities(c,tokenAddress,block),
+  morphoCapabilities(c,tokenAddress,block,meta),
   eulerCapabilities(c.chainId,tokenAddress),
   compoundCapabilities(key,c,tokenAddress,block)
  ]);
