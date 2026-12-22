@@ -7,6 +7,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -21,7 +23,6 @@ import org.json.JSONObject
 import org.web3j.crypto.Credentials
 import org.web3j.crypto.RawTransaction
 import org.web3j.crypto.TransactionEncoder
-import org.web3j.utils.Numeric
 import java.math.BigDecimal
 import java.math.BigInteger
 import java.math.RoundingMode
@@ -313,7 +314,8 @@ object TradeExecutionEngine {
             nonce, gasPrice, gasLimit, to, BigInteger.ZERO, data
         )
         val signed = TransactionEncoder.signMessage(raw, net.chainId, credentials)
-        val hash = rpc(net, "eth_sendRawTransaction", JSONArray().put(Numeric.toHexString(signed)))
+        val signedHex = "0x" + signed.joinToString("") { byte -> String.format(Locale.ROOT, "%02x", byte.toInt() and 0xff) }
+        val hash = rpc(net, "eth_sendRawTransaction", JSONArray().put(signedHex))
         require(hash.matches(Regex("0x[a-fA-F0-9]{64}"))) { "RPC هش تراکنش معتبری برنگرداند." }
         val receipt = waitForReceipt(net, hash)
             ?: throw IllegalStateException("تراکنش هنوز نهایی نشده است. هش: $hash")
@@ -496,6 +498,14 @@ fun TradeExecutionPanel(
         quote = null
         result = null
         error = null
+    }
+
+    // A chain change invalidates every quote from the previous network.
+    LaunchedEffect(chain) {
+        quote = null
+        result = null
+        error = null
+        showConfirm = false
     }
 
     Card(
