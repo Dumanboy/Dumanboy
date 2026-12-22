@@ -244,6 +244,8 @@ object AppLanguage {
 
     private val extraTranslations: Map<String, Map<String, String>> = mapOf(
         "en" to mapOf(
+            "کیف پول USDT روی شبکه TRON" to "USDT wallet on TRON",
+            "هش ۶۴ رقمی تراکنش TRON" to "64-character TRON transaction hash",
             "اشتراک ماهانه: ۱۰۰ USDT · شبکه TRON (TRC20) · ۳۰ روز · هر مجوز فقط برای یک دستگاه" to "Monthly plan: 100 USDT · TRON (TRC20) · 30 days · one device per license",
             "۱) دقیقاً ۱۰۰ تتر TRC20 به آدرس زیر بفرست. ۲) هش تراکنش را وارد کن. ۳) دکمه تأیید خودکار را بزن؛ پس از تأیید شبکه، کد همان دستگاه ساخته و فعال می‌شود." to "1) Send exactly 100 USDT via TRC20 to the address below. 2) Enter the transaction hash. 3) Tap automatic verification; after on-chain confirmation, a license for this device is issued and activated.",
             "آدرس کیف پول پرداخت کپی شد." to "Payment wallet address copied.",
@@ -290,6 +292,8 @@ object AppLanguage {
             "این اپ کلید خصوصی یا عبارت بازیابی نمی‌گیرد. اسکن فقط Quote ناخالص است؛ اجرای معامله و Flash Loan هنوز غیرفعال‌اند." to "This app does not collect private keys or recovery phrases. Scans show gross quotes only; trading and flash-loan execution are disabled."
         ),
         "ru" to mapOf(
+            "کیف پول USDT روی شبکه TRON" to "Кошелёк USDT в сети TRON",
+            "هش ۶۴ رقمی تراکنش TRON" to "64-символьный хеш транзакции TRON",
             "اشتراک ماهانه: ۱۰۰ USDT · شبکه TRON (TRC20) · ۳۰ روز · هر مجوز فقط برای یک دستگاه" to "Месячный план: 100 USDT · TRON (TRC20) · 30 дней · одна лицензия на устройство",
             "۱) دقیقاً ۱۰۰ تتر TRC20 به آدرس زیر بفرست. ۲) هش تراکنش را وارد کن. ۳) دکمه تأیید خودکار را بزن؛ پس از تأیید شبکه، کد همان دستگاه ساخته و فعال می‌شود." to "1) Отправьте ровно 100 USDT через TRC20 на указанный адрес. 2) Введите хеш транзакции. 3) Нажмите автоматическую проверку; после подтверждения в сети лицензия устройства будет выдана и активирована.",
             "آدرس کیف پول پرداخت کپی شد." to "Адрес кошелька скопирован.",
@@ -336,6 +340,8 @@ object AppLanguage {
             "این اپ کلید خصوصی یا عبارت بازیابی نمی‌گیرد. اسکن فقط Quote ناخالص است؛ اجرای معامله و Flash Loan هنوز غیرفعال‌اند." to "Приложение не запрашивает приватный ключ или seed-фразу. Сканирование показывает только валовые котировки; сделки и флеш-займы отключены."
         ),
         "zh" to mapOf(
+            "کیف پول USDT روی شبکه TRON" to "TRON 网络 USDT 钱包",
+            "هش ۶۴ رقمی تراکنش TRON" to "64 位 TRON 交易哈希",
             "اشتراک ماهانه: ۱۰۰ USDT · شبکه TRON (TRC20) · ۳۰ روز · هر مجوز فقط برای یک دستگاه" to "月度套餐：100 USDT · TRON (TRC20) · 30 天 · 每台设备一个许可证",
             "۱) دقیقاً ۱۰۰ تتر TRC20 به آدرس زیر بفرست. ۲) هش تراکنش را وارد کن. ۳) دکمه تأیید خودکار را بزن؛ پس از تأیید شبکه، کد همان دستگاه ساخته و فعال می‌شود." to "1) 通过 TRC20 向下方地址准确发送 100 USDT。2) 输入交易哈希。3) 点击自动验证；链上确认后，将为此设备签发并激活许可证。",
             "آدرس کیف پول پرداخت کپی شد." to "付款钱包地址已复制。",
