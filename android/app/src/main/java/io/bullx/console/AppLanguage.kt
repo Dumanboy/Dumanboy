@@ -244,6 +244,7 @@ object AppLanguage {
 
     private val extraTranslations: Map<String, Map<String, String>> = mapOf(
         "en" to mapOf(
+            "اشتراک ماهانه: ۱۰۰ USDT روی TRON · ۳۰ روز · هر مجوز فقط برای یک دستگاه" to "Monthly subscription: 100 USDT on TRON · 30 days · one license per device",
             "روش دوم: پرداخت مستقیم ۱۰۰ USDT روی شبکه TRON (TRC20)" to "Option 2: Pay 100 USDT directly on TRON (TRC20)",
             "فقط USDT رسمی TRC20 در شبکه TRON ارسال کن؛ انتقال روی شبکه یا توکن دیگری قابل فعال‌سازی نیست." to "Send only official TRC20 USDT on TRON. Transfers on other networks or tokens cannot activate the app.",
             "کپی آدرس کیف پول TRON" to "Copy TRON payment address", "هش تراکنش (TXID)" to "Transaction hash (TXID)",
@@ -287,6 +288,7 @@ object AppLanguage {
             "این اپ کلید خصوصی یا عبارت بازیابی نمی‌گیرد. اسکن فقط Quote ناخالص است؛ اجرای معامله و Flash Loan هنوز غیرفعال‌اند." to "This app does not collect private keys or recovery phrases. Scans show gross quotes only; trading and flash-loan execution are disabled."
         ),
         "ru" to mapOf(
+            "اشتراک ماهانه: ۱۰۰ USDT روی TRON · ۳۰ روز · هر مجوز فقط برای یک دستگاه" to "Подписка: 100 USDT в сети TRON · 30 дней · одна лицензия на устройство",
             "روش دوم: پرداخت مستقیم ۱۰۰ USDT روی شبکه TRON (TRC20)" to "Вариант 2: оплата 100 USDT напрямую в сети TRON (TRC20)",
             "فقط USDT رسمی TRC20 در شبکه TRON ارسال کن؛ انتقال روی شبکه یا توکن دیگری قابل فعال‌سازی نیست." to "Отправляйте только официальный USDT TRC20 в сети TRON. Другие сети и токены не активируют приложение.",
             "کپی آدرس کیف پول TRON" to "Скопировать адрес кошелька TRON", "هش تراکنش (TXID)" to "Хэш транзакции (TXID)",
@@ -330,6 +332,7 @@ object AppLanguage {
             "این اپ کلید خصوصی یا عبارت بازیابی نمی‌گیرد. اسکن فقط Quote ناخالص است؛ اجرای معامله و Flash Loan هنوز غیرفعال‌اند." to "Приложение не запрашивает приватный ключ или seed-фразу. Сканирование показывает только валовые котировки; сделки и флеш-займы отключены."
         ),
         "zh" to mapOf(
+            "اشتراک ماهانه: ۱۰۰ USDT روی TRON · ۳۰ روز · هر مجوز فقط برای یک دستگاه" to "月度订阅：TRON 网络 100 USDT · 30 天 · 每台设备一个许可证",
             "روش دوم: پرداخت مستقیم ۱۰۰ USDT روی شبکه TRON (TRC20)" to "方式二：直接在 TRON 网络支付 100 USDT（TRC20）",
             "فقط USDT رسمی TRC20 در شبکه TRON ارسال کن؛ انتقال روی شبکه یا توکن دیگری قابل فعال‌سازی نیست." to "仅发送 TRON 网络上的官方 TRC20 USDT。其他网络或代币的转账无法激活应用。",
             "کپی آدرس کیف پول TRON" to "复制 TRON 钱包地址", "هش تراکنش (TXID)" to "交易哈希（TXID）",
