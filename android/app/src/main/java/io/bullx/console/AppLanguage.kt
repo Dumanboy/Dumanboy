@@ -244,6 +244,7 @@ object AppLanguage {
 
     private val extraTranslations: Map<String, Map<String, String>> = mapOf(
         "en" to mapOf(
+"اشتراک ماهانه: ۱۰۰ USDT · ۳۰ روز · هر مجوز فقط برای یک دستگاه" to "Monthly subscription: 100 USDT · 30 days · one license per device",
 "خرید و دریافت کد از تلگرام @teltel" to "Buy and get a code via Telegram @teltel",
 "ذخیره و اتصال" to "Save & connect",
 "کد فعال‌سازی" to "Activation code",
@@ -298,6 +299,7 @@ object AppLanguage {
             "این اپ کلید خصوصی یا عبارت بازیابی نمی‌گیرد. اسکن فقط Quote ناخالص است؛ اجرای معامله و Flash Loan هنوز غیرفعال‌اند." to "This app does not collect private keys or recovery phrases. Scans show gross quotes only; trading and flash-loan execution are disabled."
         ),
         "ru" to mapOf(
+"اشتراک ماهانه: ۱۰۰ USDT · ۳۰ روز · هر مجوز فقط برای یک دستگاه" to "Подписка: 100 USDT в месяц · 30 дней · одна лицензия на устройство",
 "خرید و دریافت کد از تلگرام @teltel" to "Купить и получить код в Telegram @teltel",
 "ذخیره و اتصال" to "Сохранить и подключить",
 "کد فعال‌سازی" to "Код активации",
@@ -352,6 +354,7 @@ object AppLanguage {
             "این اپ کلید خصوصی یا عبارت بازیابی نمی‌گیرد. اسکن فقط Quote ناخالص است؛ اجرای معامله و Flash Loan هنوز غیرفعال‌اند." to "Приложение не запрашивает приватный ключ или seed-фразу. Сканирование показывает только валовые котировки; сделки и флеш-займы отключены."
         ),
         "zh" to mapOf(
+"اشتراک ماهانه: ۱۰۰ USDT · ۳۰ روز · هر مجوز فقط برای یک دستگاه" to "月度订阅：100 USDT · 30 天 · 每个设备一个许可证",
 "خرید و دریافت کد از تلگرام @teltel" to "通过 Telegram @teltel 购买并获取代码",
 "ذخیره و اتصال" to "保存并连接",
 "کد فعال‌سازی" to "激活码",
@@ -428,7 +431,7 @@ object AppLanguage {
     }
 
     fun purchaseMessage(deviceId: String): String = when (current) {
-        "ru" -> "Здравствуйте. Хочу купить месячную подписку BULLX на 30 дней за 100 USD и получить одноразовый код активации для одного устройства. ID устройства: $deviceId. Пожалуйста, сообщите способ оплаты."
+        "ru" -> "Здравствуйте. Хочу купить месячную подписку BULLX на 30 дней за 100 USDT и получить одноразовый код активации для одного устройства. ID устройства: $deviceId. Пожалуйста, сообщите способ оплаты."
         "zh" -> "你好，我想购买 BULLX 月度订阅，30 天费用为 100 USDT，并获取仅适用于一台设备的一次性激活码。设备 ID：$deviceId。请告知付款方式。"
         "en" -> "Hello, I would like to buy a BULLX monthly subscription for 30 days at 100 USDT and receive a one-time activation code for one device. Device ID: $deviceId. Please send payment instructions."
         else -> "سلام، برای خرید اشتراک ماهانه BULLX به‌مدت ۳۰ روز با هزینهٔ ۱۰۰ USDT و دریافت یک کد فعال‌سازی یک‌بارمصرف مخصوص یک دستگاه درخواست دارم. شناسه دستگاه: $deviceId لطفاً روش پرداخت را ارسال کنید."
