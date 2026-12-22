@@ -1163,12 +1163,12 @@ private fun SettingsScreen(
                 Text(AppLanguage.t("۱) دقیقاً ۱۰۰ تتر TRC20 به آدرس زیر بفرست. ۲) هش تراکنش را وارد کن. ۳) دکمه تأیید خودکار را بزن؛ پس از تأیید شبکه، کد همان دستگاه ساخته و فعال می‌شود."), color = TextMuted, fontSize = 10.sp)
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                        OutlinedTextField(value = "TTSUzPQ5z17KPk9pPHrWUHFu4cJTo62W1m", onValueChange = {}, readOnly = true, singleLine = true, modifier = Modifier.weight(1f), label = { Text("USDT · TRON wallet") })
+                        OutlinedTextField(value = "TTSUzPQ5z17KPk9pPHrWUHFu4cJTo62W1m", onValueChange = {}, readOnly = true, singleLine = true, modifier = Modifier.weight(1f), label = { Text(AppLanguage.t("کیف پول USDT روی شبکه TRON")) })
                     }
                     OutlinedButton(onClick = onCopyPaymentWallet) { Text(AppLanguage.t("کپی آدرس")) }
                 }
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                    OutlinedTextField(value = paymentTxHash, onValueChange = { value -> onPaymentTxHash(value.filter { it in 'a'..'f' || it in 'A'..'F' || it in '0'..'9' }.take(64)) }, modifier = Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, autoCorrect = false), placeholder = { Text("64-character TRON TXID") }, label = { Text(AppLanguage.t("هش تراکنش پرداخت")) })
+                    OutlinedTextField(value = paymentTxHash, onValueChange = { value -> onPaymentTxHash(value.filter { it in 'a'..'f' || it in 'A'..'F' || it in '0'..'9' }.take(64)) }, modifier = Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, autoCorrect = false), placeholder = { Text(AppLanguage.t("هش ۶۴ رقمی تراکنش TRON")) }, label = { Text(AppLanguage.t("هش تراکنش پرداخت")) })
                 }
                 Button(onClick = onVerifyPayment, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Mint)) {
                     Text(AppLanguage.t("تأیید خودکار پرداخت و فعال‌سازی"), color = Night, fontWeight = FontWeight.Bold)
