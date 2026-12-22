@@ -28,7 +28,7 @@ The same files are attached to a public GitHub Release after a successful build 
 ## Configure the app
 
 1. Deploy the BULLX website/API to an HTTPS host that serves `/api/health`, `/api/status`, and `/api/ai`.
-2. Bind Workers AI as `AI` and the D1 database `bullx-license-store` as `DB`; configure the server-only secret `BULLX_ADMIN_SECRET`.
+2. Bind Workers AI as `AI` and the D1 database `bullx-license-store` as `DB`; store the SHA-256 hash of the operator-only bearer key in the private D1 `admin_access` table. The plaintext admin key is not a Worker binding or public file.
 3. Buyers contact [@teltel on Telegram](https://t.me/teltel), agree the price and payment method with the operator, then receive a personal `BX1_...` activation code.
 4. Enter the code in Settings. The server validates it and binds it to the installation's device ID; codes can expire, be revoked, and be reset by the operator.
 5. The app encrypts the buyer code locally with Android Keystore. The admin credential and database are never included in the APK.
