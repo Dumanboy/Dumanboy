@@ -547,11 +547,81 @@ async function getSparkFlashAssets(key,c){
  const assets=(data.assets||[]).filter(item=>item.eligible).map(item=>({...item,source:"SPARK_LEND",borrowType:"FLASH_LOAN"}));
  return {protocol:"SparkLend",status:assets.length?"AVAILABLE":"NO_LIQUIDITY",contract:market.pool,blockNumber:data.blockNumber,feePercent:((data.flashLoanPremiumBps||0)/100).toFixed(2),assets,note:"SparkLend Pool reserve list and flash-loan premium are read from Ethereum mainnet."};
 }
+
+async function getDexFlashAssets(key,c){
+ const supported={"uniswap v3":["ethereum","polygon","arbitrum","optimism","base","bsc"],"pancakeswap v3":["ethereum","polygon","arbitrum","base","bsc"]};
+ const dexes=(c.dex||[]).filter(d=>{
+  const name=String(d.name||"").toLowerCase();
+  return Object.keys(supported).some(protocol=>name.startsWith(protocol))&&d.factory&&d.fees?.length;
+ });
+ const block=Number(BigInt(await rpc(c.rpc,"eth_blockNumber")));
+ const tokens=Object.entries(c.tokens||{}).map(([symbol,value])=>({symbol,address:String(value.address||"").toLowerCase()})).filter(t=>/^0x[a-f0-9]{40}$/.test(t.address));
+ if(tokens.length<2||!dexes.length)return {protocol:"Uniswap V3 / PancakeSwap V3",status:"NOT_CONFIGURED",assets:[]};
+ const poolsQuery=[];
+ for(const dex of dexes){
+  for(let i=0;i<tokens.length;i++)for(let j=i+1;j<tokens.length;j++){
+   for(const fee of dex.fees){
+    poolsQuery.push({dex,tokenA:tokens[i],tokenB:tokens[j],fee,data:"0x1698ee82"+addr(tokens[i].address)+addr(tokens[j].address)+word(fee)});
+   }
+  }
+ }
+ const poolRows=[];
+ for(let start=0;start<poolsQuery.length;start+=100){
+  const batch=poolsQuery.slice(start,start+100);
+  const response=decodeAggregate3(await call(c.rpc,MULTICALL3,encodeAggregate3(batch.map(x=>({to:x.dex.factory,data:x.data}))),block));
+  batch.forEach((entry,index)=>{
+   const item=response[index];
+   if(!item?.success)return;
+   try{const pool=get(item.data,0).toLowerCase();if(!/^0x[0-9a-f]{40}$/.test(pool)||/^0x0{40}$/.test(pool))return;poolRows.push({...entry,pool})}catch{}
+  });
+ }
+ const unique=new Map();
+ for(const item of poolRows)unique.set(item.dex.name+"|"+item.pool,item);
+ const found=[...unique.values()];
+ const assets=[];
+ for(let start=0;start<found.length;start+=40){
+  const batch=found.slice(start,start+40),calls=[];
+  for(const item of batch){
+   calls.push({to:item.pool,data:"0x0dfe1681"});
+   calls.push({to:item.pool,data:"0xd21220a7"});
+   calls.push({to:item.pool,data:"0x1a686502"});
+   calls.push({to:item.pool,data:"0xddca3f43"});
+   calls.push({to:item.tokenA.address,data:"0x70a08231"+addr(item.pool)});
+   calls.push({to:item.tokenB.address,data:"0x70a08231"+addr(item.pool)});
+  }
+  const response=decodeAggregate3(await call(c.rpc,MULTICALL3,encodeAggregate3(calls),block));
+  const meta=new Map(tokens.map(t=>[t.address,t.symbol]));
+  for(let i=0;i<batch.length;i++){
+   try{
+    const row=batch[i],base=i*6;
+    if(!response.slice(base,base+6).every(x=>x?.success))continue;
+    const token0=get(response[base].data).toLowerCase();
+    const token1=get(response[base+1].data).toLowerCase();
+    const liquidity=num(response[base+2].data,0);
+    const fee=Number(num(response[base+3].data,0));
+    const balance0=num(response[base+4].data,0);
+    const balance1=num(response[base+5].data,0);
+    if(liquidity<=0n||balance0<=0n&&balance1<=0n)continue;
+    const symbol0=meta.get(token0)||"TOKEN";
+    const symbol1=meta.get(token1)||"TOKEN";
+    const feePercent=(fee/10000).toFixed(4);
+    for(const side of [{address:token0,symbol:symbol0,amount:balance0},{address:token1,symbol:symbol1,amount:balance1}]){
+     if(side.amount<=0n)continue;
+     assets.push({protocol:row.dex.name,symbol:side.symbol,address:side.address,availableLiquidityRaw:side.amount.toString(),availableLiquidity:side.amount.toString(),maxLoanAmount:side.amount.toString(),decimals:null,pool:row.pool,pair:symbol0+"/"+symbol1,poolFee:fee,feePercent,feeModel:"POOL_FLASH_FEE",source:"UNISWAP_V3_FLASH",borrowType:"AMM_FLASH_SWAP",activeLiquidity:liquidity.toString(),blockNumber:block});
+    }
+   }catch{}
+  }
+ }
+ const grouped=new Map();
+ for(const asset of assets){const key=asset.protocol;const list=grouped.get(key)||[];list.push(asset);grouped.set(key,list)}
+ return {mode:"READ_ONLY",chain:key,blockNumber:block,providers:[...grouped].map(([protocol,items])=>({protocol,status:"AVAILABLE",feeModel:"POOL_FLASH_FEE",feeNote:"Fee follows the V3 pool fee tier and is calculated on the borrowed amount.",assets:items,checkedPools:items.length,scope:"Pools discovered from token pairs configured in BULLX. Raw on-chain balances shown; decimals are not applied here."})).concat(dexes.filter(d=>![...grouped.keys()].includes(d.name)).map(d=>({protocol:d.name,status:"NO_CONFIGURED_POOL_LIQUIDITY",assets:[],feeModel:"POOL_FLASH_FEE"})))};
+}
 async function getAdditionalFlashLoanProviders(key){
  const c=C[key];if(!c)throw Object.assign(Error("Unsupported chain"),{status:400});
- const checks=await Promise.allSettled([getMorphoFlashAssets(key,c),getDodoFlashAssets(key),getSparkFlashAssets(key)]);
- const names=["Morpho Blue","DODO V2","SparkLend"];
- return {mode:"READ_ONLY",chain:key,chainId:c.chainId,checkedAt:new Date().toISOString(),providers:checks.map((result,index)=>result.status==="fulfilled"?result.value:{protocol:names[index],status:"READ_ERROR",assets:[],error:String(result.reason?.message||result.reason).slice(0,180)}),note:"Only same-transaction flash-loan sources are listed here. Ordinary collateralized borrowing is excluded. Token availability is provider- and chain-specific."};
+ const checks=await Promise.allSettled([getMorphoFlashAssets(key,c),getDodoFlashAssets(key),getSparkFlashAssets(key,c),getDexFlashAssets(key,c)]);
+ const names=["Morpho Blue","DODO V2","SparkLend","Uniswap V3 / PancakeSwap V3"];
+ const providers=checks.flatMap((result,index)=>result.status==="fulfilled"?(Array.isArray(result.value.providers)?result.value.providers:[result.value]):[{protocol:names[index],status:"READ_ERROR",assets:[],error:String(result.reason?.message||result.reason).slice(0,180)}]);
+ return {mode:"READ_ONLY",chain:key,chainId:c.chainId,checkedAt:new Date().toISOString(),providers,note:"Includes indexed native flash lenders and configured V3 pool flash swaps. Ordinary collateralized borrowing is excluded. This is not a universal registry of every permissionless ERC-3156 lender."};
 }
 
 const DEXSCREENER_CHAIN_IDS={56:"bsc",1:"ethereum",137:"polygon",42161:"arbitrum",10:"optimism",8453:"base"};
