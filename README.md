@@ -1,11 +1,11 @@
 # BULLX Android Console
 
-A native multilingual Android companion for the BULLX multichain read-only monitoring stack.
+A native multilingual Android console for BULLX multichain market analysis and user-confirmed EVM spot swaps.
 
 ## Android app
 
 - Application ID: `io.bullx.console.v18` (side-by-side install; the older package is preserved)
-- Version: `1.8.2` (versionCode 17)
+- Version: `1.9.0` (versionCode 18)
 - Minimum Android version: Android 8.0 / API 26
 - Compile SDK: Android 37.1 (minor API 1); target SDK: Android 36
 - UI: Kotlin + Jetpack Compose
@@ -14,7 +14,7 @@ A native multilingual Android companion for the BULLX multichain read-only monit
 - Activation: one-time activation code per device; first redemption binds the license to that device for 30 days
 - Network transport: HTTPS only; redirects are not followed for API calls
 
-The app provides a multichain health dashboard, RPC status details, local JSON scan-report import, and a cloud AI chat client for the existing BULLX website API.
+The app provides a multichain health dashboard, live V3 quotes, local JSON scan-report import, cloud AI analysis, and user-confirmed ERC-20 spot swaps signed locally on the Android device.
 
 ## Build APK with GitHub Actions
 
@@ -37,21 +37,23 @@ To provision or rotate the signing key, use the trusted-device scripts under `sc
 
 This public repository contains no private key, seed phrase, wallet access token, or personal profit-recipient address. Do not commit secrets here.
 
-The Android app reads health and service status and can send a limited report summary to the configured AI API. It can encrypt and retain an optional EVM wallet key locally with Android Keystore, but this release does **not** sign transactions, submit swaps, withdraw assets, execute flash loans, or run the Node scanner remotely. Blockchain consensus makes on-chain state independently verifiable; it does not by itself guarantee the security of the app, website, wallet or smart contracts.
+The Android app can sign and submit exact-input ERC-20 spot swaps through the officially deployed Uniswap V3 SwapRouter02 contracts on the six configured EVM networks. Quotes are fetched again immediately before execution, the exact swap is simulated, slippage is bounded by a user-selected minimum output, and token approval is limited to the exact input amount. Signing uses the optional EVM key from Android Keystore-backed local storage; the key is never sent to the Worker. Each swap requires a separate explicit confirmation. The app does **not** execute flash loans or automated arbitrage: those require a separate deployed and audited Flash Loan Receiver/Executor. It also does not withdraw or forward profits automatically. Blockchain consensus makes on-chain state independently verifiable; it does not by itself guarantee the security of the app, website, wallet or smart contracts.
 
 
 ## Activation and first-use guidance (Android 1.8.2)
 
 - The saved license is revalidated with the Worker when the app opens. The active settings page then shows only the Telegram support address and website address.
-- The first launch displays a full overview of BULLX, flash loans, the read-only capability boundary and the security model. Each tab also has a one-time explanatory dialog with an **I understand** confirmation.
+- The first launch displays a full overview of BULLX, flash loans, the spot-trading workflow, flash-loan limits and security model. Each tab also has a one-time explanatory dialog with an **I understand** confirmation.
 - The app keeps the same application ID and uses the persistent release signing key configured through the OIDC-protected Worker endpoint. Proper in-place updates therefore retain SharedPreferences, Android Keystore entries and the device ID.
 - Earlier APKs were built with runner-generated debug certificates. Android cannot install the first persistent-key release over an APK signed by a different certificate. This is a one-time signing transition: an existing installation may need removal before installing the first persistent-key APK. Since uninstalling removes local encrypted preferences and the install ID, an affected device-bound license may need a support reset through `@teltel`. After this transition, future releases must keep the same `.p12` key.
 
-## Finance and wallet (Android 1.8.2)
+## Finance, wallet and spot trading (Android 1.9.0)
 
 - Aave V3 flash-loan capacity is read live from reserve configuration and the aToken's available underlying balance; the planner enforces a USD 100 minimum and shows the current maximum per eligible asset.
 - EVM private keys are validated and encrypted locally with a dedicated Android Keystore AES-GCM key. The key is never sent to the Worker or GitHub. The derived address is displayed and native gas balance is read from public RPC endpoints.
-- This release does not submit a flash loan or transaction. A dedicated, audited Flash Loan Receiver contract and deployed executor integration are still required before funds can be borrowed or profit can be automatically forwarded.
+- Direct spot swaps support the configured token list on BNB Chain, Ethereum, Polygon, Arbitrum, Optimism and Base. The app requests Uniswap V3 Quoter V2 quotes, applies 0.1–3.0% slippage bounds, simulates calldata, uses exact-amount approvals and waits for transaction receipts.
+- A quote is not a guarantee of execution or profit. Gas costs, price movement, pool liquidity, token behavior, RPC quality and MEV can change the outcome. The user must verify token addresses and review every transaction confirmation.
+- Flash Loan execution and automated cross-DEX arbitrage remain unavailable until a dedicated Receiver/Executor is implemented, independently audited, deployed and verified on each target network. This limitation does not disable the separate user-confirmed spot-swap feature.
 
 
 ## Paid access operations
