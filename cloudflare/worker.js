@@ -200,14 +200,88 @@ async function verifyPayment(req,env){
 
 function origin(req){const o=req.headers.get('origin');if(!o)return true;try{return new URL(o).origin===new URL(req.url).origin}catch{return false}}
 async function body(req,max=2048){if(Number(req.headers.get('content-length')||0)>max)throw 413;const rd=req.body?.getReader();if(!rd)throw 400;let n=0,parts=[];while(true){const{done,value}=await rd.read();if(done)break;n+=value.length;if(n>max){await rd.cancel();throw 413}parts.push(value)}const b=new Uint8Array(n);let o=0;for(const p of parts){b.set(p,o);o+=p.length}try{return JSON.parse(new TextDecoder().decode(b))}catch{throw 400}}
+
+function fmtSigned(n,d){const negative=n<0n;return(negative?"-":"")+fmt(negative?-n:n,d)}
+function usdCentsFromToken(raw,decimals,priceRaw,baseUnit){return raw*priceRaw*100n/(10n**BigInt(decimals)*baseUnit)}
+function formatUsdCents(cents){return fmtSigned(cents,2)}
+async function scanCostContext(c,key,tokenA,tokenB,block){
+ const market=AAVE[key];
+ if(!market)return{ok:false,reason:"Aave market is not configured for this chain."};
+ try{
+  const wrapped=c.tokens.WBNB||c.tokens.WETH||c.tokens.WPOL;
+  if(!wrapped)return{ok:false,reason:"Wrapped native-token price source is not configured."};
+  const [baseData,premiumData,priceAData,priceBData,nativePriceData,gasPriceHex]=await Promise.all([
+   call(c.rpc,market.oracle,"0x8c89b64f",block),call(c.rpc,market.pool,"0x074b2e43",block),
+   call(c.rpc,market.oracle,"0xb3596f07"+addr(tokenA),block),call(c.rpc,market.oracle,"0xb3596f07"+addr(tokenB),block),
+   call(c.rpc,market.oracle,"0xb3596f07"+addr(wrapped.address),block),rpc(c.rpc,"eth_gasPrice")
+  ]);
+  const baseUnit=num(baseData,0),premiumBps=num(premiumData,0),priceA=num(priceAData,0),priceB=num(priceBData,0),nativePriceRaw=num(nativePriceData,0),gasPriceWei=BigInt(gasPriceHex);
+  if(baseUnit<=0n||priceA<=0n||priceB<=0n||nativePriceRaw<=0n||gasPriceWei<=0n)return{ok:false,reason:"Aave oracle or gas-price data is unavailable for one of the selected assets."};
+  return{ok:true,baseUnit,premiumBps,gasPriceWei,nativePriceRaw,nativeSymbol:c.native,prices:{[tokenA.toLowerCase()]:priceA,[tokenB.toLowerCase()]:priceB}};
+ }catch(e){return{ok:false,reason:"Cost model unavailable: "+String(e?.message||e).slice(0,140)}}
+}
+
 async function quote(c,dex,ti,to,amount,fee,block){const data=SELECT.quote+addr(ti)+addr(to)+word(amount)+word(fee)+word(0);const r=await call(c.rpc,dex.quoter,data,block);return{out:num(r,0),gas:num(r,3)}}
-async function scan(key,payload){const c=C[key];if(!c)throw Object.assign(Error('Unsupported chain'),{status:400});const a=String(payload.tokenIn||c.pair[0]).toUpperCase(),b=String(payload.tokenOut||c.pair[1]).toUpperCase(),amount=String(payload.amount||c.amount),ta=c.tokens[a],tb=c.tokens[b];if(a===b||!ta||!tb)throw Object.assign(Error('Unsupported token pair'),{status:400});if(!ta.amounts.includes(amount))throw Object.assign(Error('Amount is not in the allowlist'),{status:400});
-const [chainHex,blockHex]=await Promise.all([rpc(c.rpc,'eth_chainId'),rpc(c.rpc,'eth_blockNumber')]);const chainId=Number(BigInt(chainHex)),block=Number(BigInt(blockHex));if(chainId!==c.chainId)throw Error('RPC chain ID mismatch');await Promise.all([code(c.rpc,ta.address,block),code(c.rpc,tb.address,block)]);
-const [da,db]=await Promise.all([rpc(c.rpc,'eth_call',[{to:ta.address,data:SELECT.decimals},'0x'+block.toString(16)]),rpc(c.rpc,'eth_call',[{to:tb.address,data:SELECT.decimals},'0x'+block.toString(16)])]);const ad=Number(num(da)),bd=Number(num(db));if(ad>36||bd>36)throw Error('Token decimals invalid');const size=units(amount,ad);const fees=(a==='USDT'&&b==='USDC'||a==='USDC'&&b==='USDT')?[100,500]:[100,500,3000,10000];const candidates=c.dex.flatMap(d=>fees.filter(f=>d.fees.includes(f)).map(f=>({...d,fee:f})));const pools=[];
-for(const d of candidates){try{await Promise.all([code(c.rpc,d.factory,block),code(c.rpc,d.quoter,block)]);const linked=get(await call(c.rpc,d.quoter,SELECT.factory,block));if(linked.toLowerCase()!==d.factory.toLowerCase())continue;const pa=get(await call(c.rpc,d.factory,SELECT.pool+addr(ta.address)+addr(tb.address)+word(d.fee),block));if(pa.toLowerCase()==='0x'+'0'.repeat(40))continue;await code(c.rpc,pa,block);const [t0,t1,pf,liq]=await Promise.all([call(c.rpc,pa,SELECT.token0,block),call(c.rpc,pa,SELECT.token1,block),call(c.rpc,pa,SELECT.fee,block),call(c.rpc,pa,SELECT.liquidity,block)]);const want=[ta.address.toLowerCase(),tb.address.toLowerCase()].sort(),got=[get(t0).toLowerCase(),get(t1).toLowerCase()].sort();if(got[0]!==want[0]||got[1]!==want[1]||Number(num(pf))!==d.fee||num(liq)===0n)continue;pools.push({...d,pool:pa})}catch{}}
-if(pools.length<2)return{mode:'READ_ONLY',profitability:'GROSS_ONLY',chain:key,chainLabel:c.label,chainId,blockNumber:block,pair:a+'/'+b,amountIn:amount,scannedPools:pools.length,opportunityCount:0,opportunities:[],note:'At least two live V3 pools are required; no result does not prove no opportunity exists.'};
-const routes=[];for(const [ins,outs,ia,oa,id,od,sz] of [[a,b,ta.address,tb.address,ad,bd,size],[b,a,tb.address,ta.address,bd,ad,units(c.tokens[b].amounts[0],bd)]]){const first=(await Promise.all(pools.map(async p=>{try{return{p,...await quote(c,p,ia,oa,sz,p.fee,block)}}catch{return null}}))).filter(Boolean);for(const buy of first){const sells=await Promise.all(first.filter(x=>x.p.pool!==buy.p.pool).map(async sell=>{try{const q=await quote(c,sell.p,oa,ia,buy.out,sell.p.fee,block),gross=q.out-sz;return gross>0n?{pair:ins+'→'+outs+'→'+ins,inputToken:ins,outputToken:outs,inputAmount:fmt(sz,id),buy:{dex:buy.p.name,fee:buy.p.fee,pool:buy.p.pool,quoteOut:fmt(buy.out,od)},sell:{dex:sell.p.name,fee:sell.p.fee,pool:sell.p.pool,quoteOut:fmt(q.out,id)},grossProfit:fmt(gross,id),grossProfitPercent:pct(gross,sz),gasEstimate:(buy.gas+q.gas).toString()}:null}catch{return null}}));routes.push(...sells.filter(Boolean))}}
-routes.sort((x,y)=>Number(y.grossProfitPercent)-Number(x.grossProfitPercent));const opportunities=routes.slice(0,8);return{mode:'READ_ONLY',profitability:'GROSS_ONLY',chain:key,chainLabel:c.label,chainId,blockNumber:block,observedAt:new Date().toISOString(),pair:a+'/'+b,amountIn:amount,scannedPools:pools.length,opportunityCount:opportunities.length,opportunities,note:'Gross V3 quote only. Gas, L1 fees, slippage, flash-loan fee, MEV and execution risks are not deducted. No transaction is created, signed or sent.'}}
+async function scan(key,payload){
+ const c=C[key];if(!c)throw Object.assign(Error("Unsupported chain"),{status:400});
+ const a=String(payload.tokenIn||c.pair[0]).toUpperCase(),b=String(payload.tokenOut||c.pair[1]).toUpperCase(),amount=String(payload.amount||c.amount),ta=c.tokens[a],tb=c.tokens[b];
+ if(a===b||!ta||!tb)throw Object.assign(Error("Unsupported token pair"),{status:400});
+ if(!ta.amounts.includes(amount))throw Object.assign(Error("Amount is not in the allowlist"),{status:400});
+ const [chainHex,blockHex]=await Promise.all([rpc(c.rpc,"eth_chainId"),rpc(c.rpc,"eth_blockNumber")]);
+ const chainId=Number(BigInt(chainHex)),block=Number(BigInt(blockHex));if(chainId!==c.chainId)throw Error("RPC chain ID mismatch");
+ await Promise.all([code(c.rpc,ta.address,block),code(c.rpc,tb.address,block)]);
+ const [da,db]=await Promise.all([rpc(c.rpc,"eth_call",[{to:ta.address,data:SELECT.decimals},"0x"+block.toString(16)]),rpc(c.rpc,"eth_call",[{to:tb.address,data:SELECT.decimals},"0x"+block.toString(16)])]);
+ const ad=Number(num(da)),bd=Number(num(db));if(!Number.isInteger(ad)||!Number.isInteger(bd)||ad<0||bd<0||ad>36||bd>36)throw Error("Token decimals invalid");
+ const costContext=await scanCostContext(c,key,ta.address,tb.address,block);
+ const l2FeeMissing=[10,42161,8453].includes(chainId);
+ const size=units(amount,ad),fees=(a==="USDT"&&b==="USDC"||a==="USDC"&&b==="USDT")?[100,500]:[100,500,3000,10000];
+ const candidates=c.dex.flatMap(d=>fees.filter(f=>d.fees.includes(f)).map(f=>({...d,fee:f}))),pools=[];
+ for(const d of candidates){
+  try{
+   await Promise.all([code(c.rpc,d.factory,block),code(c.rpc,d.quoter,block)]);
+   const linked=get(await call(c.rpc,d.quoter,SELECT.factory,block));if(linked.toLowerCase()!==d.factory.toLowerCase())continue;
+   const pa=get(await call(c.rpc,d.factory,SELECT.pool+addr(ta.address)+addr(tb.address)+word(d.fee),block));if(pa.toLowerCase()==="0x"+"0".repeat(40))continue;
+   await code(c.rpc,pa,block);
+   const [t0,t1,pf,liq]=await Promise.all([call(c.rpc,pa,SELECT.token0,block),call(c.rpc,pa,SELECT.token1,block),call(c.rpc,pa,SELECT.fee,block),call(c.rpc,pa,SELECT.liquidity,block)]);
+   const want=[ta.address.toLowerCase(),tb.address.toLowerCase()].sort(),got=[get(t0).toLowerCase(),get(t1).toLowerCase()].sort();
+   if(got[0]!==want[0]||got[1]!==want[1]||Number(num(pf))!==d.fee||num(liq)===0n)continue;
+   pools.push({...d,pool:pa});
+  }catch{}
+ }
+ const model={type:"ESTIMATE_ONLY",gasSafetyBps:13000,executorOverheadGas:"150000",slippageBufferBps:75,mevBufferBps:25,flashLoanFeeSource:"Aave V3 Pool.getFlashLoanPremiumTotal",gasPriceSource:"eth_gasPrice",tokenPriceSource:"Aave V3 Oracle",l1DataFeeIncluded:!l2FeeMissing,l1DataFeeNote:l2FeeMissing?"Arbitrum, Optimism and Base L1/data fees are not included; net profit is not asserted on these networks.":null};
+ if(pools.length<2)return{mode:"READ_ONLY",profitability:"NOT_EVALUABLE",chain:key,chainLabel:c.label,chainId,blockNumber:block,pair:a+"/"+b,amountIn:amount,scannedPools:pools.length,routeCount:0,opportunityCount:0,opportunities:[],costModel:model,costModelStatus:costContext.ok?"READY":"UNAVAILABLE",costModelReason:costContext.reason||null,note:"Fewer than two verified live V3 pools were found. No profitability conclusion can be made."};
+ const routes=[],directions=[[a,b,ta.address,tb.address,ad,bd,size],[b,a,tb.address,ta.address,bd,ad,units(c.tokens[b].amounts[0],bd)]];
+ for(const [ins,outs,ia,oa,id,od,sz] of directions){
+  const first=(await Promise.all(pools.map(async p=>{try{return{p,...await quote(c,p,ia,oa,sz,p.fee,block)}}catch{return null}}))).filter(Boolean);
+  for(const buy of first){
+   const sells=await Promise.all(first.filter(x=>x.p.pool!==buy.p.pool).map(async sell=>{
+    try{
+     const q=await quote(c,sell.p,oa,ia,buy.out,sell.p.fee,block),gross=q.out-sz,routeGas=buy.gas+q.gas;
+     const rawGas=routeGas+150000n,gasLimit=(rawGas*13000n+9999n)/10000n;
+     let gasCostWei=null,gasCostInputRaw=null,gasCostUsd=null,flashFeeRaw=null,flashFeeUsd=null,slippageRaw=null,mevRaw=null,totalCostsRaw=null,totalCostsUsd=null,netRaw=null,netUsd=null,netPercent=null,profitability="NOT_EVALUABLE",reason=null;
+     const inputPriceRaw=costContext.ok?costContext.prices[ia.toLowerCase()]:null;
+     const grossUsd=costContext.ok&&inputPriceRaw?formatUsdCents(usdCentsFromToken(gross,id,inputPriceRaw,costContext.baseUnit)):null;
+     if(costContext.ok&&inputPriceRaw){
+      gasCostWei=gasLimit*costContext.gasPriceWei;
+      gasCostInputRaw=gasCostWei*costContext.nativePriceRaw*(10n**BigInt(id))/(10n**18n*inputPriceRaw);
+      flashFeeRaw=sz*costContext.premiumBps/10000n;slippageRaw=sz*75n/10000n;mevRaw=sz*25n/10000n;
+      totalCostsRaw=gasCostInputRaw+flashFeeRaw+slippageRaw+mevRaw;
+      gasCostUsd=formatUsdCents(usdCentsFromToken(gasCostInputRaw,id,inputPriceRaw,costContext.baseUnit));
+      flashFeeUsd=formatUsdCents(usdCentsFromToken(flashFeeRaw,id,inputPriceRaw,costContext.baseUnit));
+      totalCostsUsd=formatUsdCents(usdCentsFromToken(totalCostsRaw,id,inputPriceRaw,costContext.baseUnit));
+      if(l2FeeMissing)reason="L1/data fee is not included in this estimate for this L2 network.";
+      else{netRaw=gross-totalCostsRaw;netUsd=formatUsdCents(usdCentsFromToken(netRaw,id,inputPriceRaw,costContext.baseUnit));netPercent=pct(netRaw,sz);profitability=netRaw>0n?"ESTIMATED_NET_PROFIT":netRaw<0n?"ESTIMATED_NET_LOSS":"BREAK_EVEN_ESTIMATE"}
+     }else reason=costContext.reason||"Oracle USD price is not available for the input token.";
+     return{pair:ins+"→"+outs+"→"+ins,inputToken:ins,outputToken:outs,inputAmount:fmt(sz,id),buy:{dex:buy.p.name,fee:buy.p.fee,pool:buy.p.pool,quoteOut:fmt(buy.out,od)},sell:{dex:sell.p.name,fee:sell.p.fee,pool:sell.p.pool,quoteOut:fmt(q.out,id)},grossProfit:fmtSigned(gross,id),grossProfitPercent:pct(gross,sz),grossProfitUsd:grossUsd,gasEstimate:routeGas.toString(),gasLimitEstimate:gasLimit.toString(),gasCostNative:gasCostWei===null?null:fmt(gasCostWei,18),gasCostUsd,flashLoanFee:flashFeeRaw===null?null:fmt(flashFeeRaw,id),flashLoanFeeUsd,slippageBuffer:slippageRaw===null?null:fmt(slippageRaw,id),mevBuffer:mevRaw===null?null:fmt(mevRaw,id),totalCosts:totalCostsRaw===null?null:fmt(totalCostsRaw,id),totalCostsUsd,netProfit:netRaw===null?null:fmtSigned(netRaw,id),netProfitUsd:netUsd,netProfitPercent:netPercent,profitability,notEvaluableReason:reason,priceSource:costContext.ok?"AAVE_ORACLE":"UNAVAILABLE",gasNativeSymbol:c.native,positiveNet:netRaw!==null&&netRaw>0n,_sortNet:netRaw===null?null:netRaw.toString(),_sortGross:gross.toString()};
+    }catch{return null}
+   }));
+   routes.push(...sells.filter(Boolean));
+  }
+ }
+ routes.sort((x,y)=>{if(x._sortNet!==null&&y._sortNet!==null){const ax=BigInt(x._sortNet),ay=BigInt(y._sortNet);return ax===ay?0:ax>ay?-1:1}if(x._sortNet!==null)return-1;if(y._sortNet!==null)return 1;const gx=BigInt(x._sortGross),gy=BigInt(y._sortGross);return gx===gy?0:gx>gy?-1:1});
+ const opportunities=routes.slice(0,8).map(({_sortNet,_sortGross,...item})=>item),profitableCount=routes.filter(x=>x.positiveNet).length;
+ return{mode:"READ_ONLY",profitability:l2FeeMissing?"PARTIAL_ESTIMATE_L1_FEE_MISSING":costContext.ok?"NET_ESTIMATE_WITH_BUFFERS":"GROSS_ONLY_NOT_EVALUABLE",chain:key,chainLabel:c.label,chainId,blockNumber:block,observedAt:new Date().toISOString(),pair:a+"/"+b,amountIn:amount,scannedPools:pools.length,routeCount:routes.length,opportunityCount:profitableCount,opportunities,costModel:model,costModelStatus:costContext.ok?"READY":"UNAVAILABLE",costModelReason:costContext.reason||null,note:"Net figures are estimates, not execution simulations or guarantees. The model adds 150,000 gas executor overhead and a 30% gas safety margin, assumes the full input is flash-borrowed from Aave, applies the current Aave flash premium, a 0.75% slippage reserve and a 0.25% MEV reserve. Gas is valued with eth_gasPrice and the Aave oracle. For Arbitrum, Optimism and Base the L1/data fee is not included, so net profit is deliberately left unevaluated. No transaction is created, signed or sent."};
+}
 
 function decodeAbiString(d){
  try{
@@ -268,6 +342,28 @@ async function getFlashLoanLiquidity(key){
   try{return await getFlashLoanLiquidityOnRpc({...c,rpc:rpcUrl},key,market)}catch(e){last=e}
  }
  throw last||Error("Aave RPC unavailable");
+}
+
+const DEXSCREENER_CHAIN_IDS={56:"bsc",1:"ethereum",137:"polygon",42161:"arbitrum",10:"optimism",8453:"base"};
+async function resolveDexScreenerSymbol(chain,symbol){
+ const dexChain=DEXSCREENER_CHAIN_IDS[chain.chainId];
+ if(!dexChain)return [];
+ const payload=await externalJson("https://api.dexscreener.com/latest/dex/search?q="+encodeURIComponent(symbol),10000);
+ const found=new Map();
+ for(const pair of Array.isArray(payload.pairs)?payload.pairs:[]){
+  if(String(pair.chainId||"").toLowerCase()!==dexChain)continue;
+  for(const side of ["baseToken","quoteToken"]){
+   const token=pair[side];
+   if(!token||String(token.symbol||"").trim().toUpperCase()!==symbol.toUpperCase())continue;
+   const address=String(token.address||"").toLowerCase();
+   if(!/^0x[a-f0-9]{40}$/.test(address))continue;
+   const liquidity=Number(pair.liquidity?.usd||0);
+   const item=found.get(address)||{address,symbol:String(token.symbol||symbol).slice(0,32),name:String(token.name||"").slice(0,80),chainId:chain.chainId,chain:dexChain,liquidityUsd:Number.isFinite(liquidity)?liquidity:0,pairAddress:String(pair.pairAddress||""),dexId:String(pair.dexId||""),source:"DEXSCREENER"};
+   if(liquidity>item.liquidityUsd){item.liquidityUsd=liquidity;item.pairAddress=String(pair.pairAddress||"");item.dexId=String(pair.dexId||"")}
+   found.set(address,item);
+  }
+ }
+ return [...found.values()].sort((a,b)=>b.liquidityUsd-a.liquidityUsd).slice(0,8);
 }
 
 const MORPHO_CHAIN_IDS=new Set([1,42161,8453,10,137]);
@@ -406,31 +502,31 @@ async function checkBorrowability(key,tokenInput,env){
  const c=C[key];if(!c)throw Object.assign(Error("Unsupported chain"),{status:400});
  const raw=String(tokenInput||"").trim();if(!raw||raw.length>100)throw Object.assign(Error("Token symbol or contract address is required"),{status:400});
  let tokenAddress=/^0x[a-fA-F0-9]{40}$/.test(raw)?raw.toLowerCase():null;
+ let resolvedFrom=tokenAddress?"ADDRESS":"SYMBOL";
  if(!tokenAddress){
   const symbol=raw.toUpperCase();
   const configured=[...new Set(Object.entries(c.tokens||{}).filter(([name])=>name.toUpperCase()===symbol).map(([,value])=>String(value.address||"").toLowerCase()).filter(x=>/^0x[a-f0-9]{40}$/.test(x)))];
-  if(configured.length===1)tokenAddress=configured[0];
-  else if(configured.length>1)throw Object.assign(Error("Token symbol is ambiguous on this network; enter its contract address"),{status:400});
+  if(configured.length===1){tokenAddress=configured[0];resolvedFrom="CONFIGURED"}
+  else if(configured.length>1)return{mode:"READ_ONLY",resolutionStatus:"AMBIGUOUS_TOKEN",chain:key,chainId:c.chainId,query:symbol,candidates:configured.map(address=>({address,symbol,source:"CONFIGURED"})),note:"Several configured contracts use this symbol. Select the exact address and check again."};
   else{
-   try{tokenAddress=await resolveEulerSymbolAddress(c.chainId,symbol)}catch{}
-   if(!tokenAddress)throw Object.assign(Error("Token symbol is not in this chain's configured/Euler registry. Enter its chain-specific contract address for cross-protocol discovery."),{status:400});
+   let candidates=[];
+   try{candidates=await resolveDexScreenerSymbol(c,symbol)}catch{}
+   if(candidates.length>1)return{mode:"READ_ONLY",resolutionStatus:"AMBIGUOUS_TOKEN",chain:key,chainId:c.chainId,query:symbol,candidates,note:"The symbol matches multiple contracts on this network. Select the exact address and check again."};
+   if(candidates.length===1){tokenAddress=candidates[0].address;resolvedFrom="DEXSCREENER"}
+   else{
+    try{tokenAddress=await resolveEulerSymbolAddress(c.chainId,symbol);if(tokenAddress)resolvedFrom="EULER"}catch{}
+   }
+   if(!tokenAddress)return{mode:"READ_ONLY",resolutionStatus:"TOKEN_NOT_FOUND",chain:key,chainId:c.chainId,query:symbol,error:"No exact token match was found on the selected network. Check the network or enter the token contract address.",note:"A ticker is not globally unique. BULLX does not guess contract addresses."};
   }
  }
- const blockHex=await rpc(c.rpc,"eth_blockNumber");
- const block=Number(BigInt(blockHex));
- const [meta,aaveResult]=await Promise.all([
-  erc20Metadata(c,tokenAddress,block),
-  aaveAssetCapability(key,c,tokenAddress,block)
- ]);
+ const blockHex=await rpc(c.rpc,"eth_blockNumber"),block=Number(BigInt(blockHex));
+ await code(c.rpc,tokenAddress,block);
+ const [meta,aaveResult]=await Promise.all([erc20Metadata(c,tokenAddress,block),aaveAssetCapability(key,c,tokenAddress,block)]);
  const providers=[aaveResult];
- const tasks=await Promise.allSettled([
-  morphoCapabilities(c,tokenAddress,block,meta),
-  eulerCapabilities(c.chainId,tokenAddress),
-  compoundCapabilities(key,c,tokenAddress,block,env)
- ]);
+ const tasks=await Promise.allSettled([morphoCapabilities(c,tokenAddress,block,meta),eulerCapabilities(c.chainId,tokenAddress),compoundCapabilities(key,c,tokenAddress,block,env)]);
  const labels=["Morpho Blue","Euler V2","Compound III"];
  tasks.forEach((result,index)=>providers.push(result.status==="fulfilled"?result.value:{protocol:labels[index],status:"READ_ERROR",borrowable:false,error:String(result.reason?.message||result.reason).slice(0,160)}));
- return {mode:"READ_ONLY",chain:key,chainId:c.chainId,token:meta,checkedAt:new Date().toISOString(),blockNumber:block,providers,summary:{borrowableOn:providers.filter(x=>x.borrowable).map(x=>x.protocol),collateralOn:providers.filter(x=>x.collateralEligible).map(x=>x.protocol),flashLoanOn:providers.filter(x=>x.flashLoan).map(x=>x.protocol)},note:"Market capability and available liquidity only. A borrow normally requires collateral, account health, oracle checks, borrow caps and gas. This check never borrows, signs or sends transactions. Coverage is limited to configured/indexed markets, not every crypto token or every protocol worldwide."};
+ return{mode:"READ_ONLY",resolutionStatus:"RESOLVED",resolvedFrom,chain:key,chainId:c.chainId,token:meta,checkedAt:new Date().toISOString(),blockNumber:block,providers,summary:{borrowableOn:providers.filter(x=>x.borrowable).map(x=>x.protocol),collateralOn:providers.filter(x=>x.collateralEligible).map(x=>x.protocol),flashLoanOn:providers.filter(x=>x.flashLoan).map(x=>x.protocol)},note:"These are market-level capabilities and available liquidity, not a wallet-specific borrowing limit. Actual borrowing also depends on collateral, LTV, account health, borrow caps, oracle status, fees and gas. This check never borrows, signs or sends transactions. Coverage is limited to supported chains and indexed/configured markets, not every token or every DeFi market worldwide."};
 }
 async function getFlashLoanLiquidityOnRpc(c,key,market){
  const [chainHex,blockHex]=await Promise.all([rpc(c.rpc,"eth_chainId"),rpc(c.rpc,"eth_blockNumber")]);
