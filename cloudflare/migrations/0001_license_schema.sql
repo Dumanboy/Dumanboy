@@ -12,3 +12,9 @@ CREATE TABLE IF NOT EXISTS licenses (
 );
 CREATE INDEX IF NOT EXISTS idx_licenses_status_expiry ON licenses(status, expires_at);
 CREATE INDEX IF NOT EXISTS idx_licenses_created ON licenses(created_at);
+
+CREATE TABLE IF NOT EXISTS admin_access (
+  id TEXT PRIMARY KEY,
+  secret_hash TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
