@@ -520,6 +520,16 @@ private fun BullxApp() {
                             val telegram = "https://t.me/teltel?text=" + Uri.encode(message)
                             runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(telegram))) }
                         },
+                        onPaymentActivated = { key ->
+                            val validated = BullxApi.validateBaseUrl(draftUrl)
+                            SecurePrefs.saveSettings(context, validated, key)
+                            serverUrl = validated
+                            draftUrl = validated
+                            accessCode = key
+                            draftCode = ""
+                            toastText = AppLanguage.t("پرداخت تأیید شد و اشتراک این دستگاه فعال شد.")
+                            refresh()
+                        },
                         onOpenWebsite = {
                             runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(serverUrl))) }
                         }
@@ -1054,10 +1064,18 @@ private fun SettingsScreen(
     onSave: () -> Unit,
     onClearCode: () -> Unit,
     onRequestActivation: () -> Unit,
+    onPaymentActivated: (String) -> Unit,
     onOpenWebsite: () -> Unit
 ) {
+    val context = LocalContext.current
+    val paymentScope = rememberCoroutineScope()
     var languageExpanded by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    var paymentOrderId by remember { mutableStateOf("") }
+    var paymentWallet by remember { mutableStateOf("TTSUzPQ5z17KPk9pPHrWUHFu4cJTo62W1m") }
+    var paymentTxHash by remember { mutableStateOf("") }
+    var paymentStatus by remember { mutableStateOf<String?>(null) }
+    var paymentBusy by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(AppLanguage.t("زبان برنامه"), color = TextMain, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             Box {
