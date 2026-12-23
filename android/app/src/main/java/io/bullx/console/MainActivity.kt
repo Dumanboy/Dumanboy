@@ -61,12 +61,14 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -79,6 +81,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -98,15 +101,17 @@ import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.util.Locale
 
-private val Night = Color(0xFF07111E)
-private val Panel = Color(0xFF101F30)
-private val PanelRaised = Color(0xFF15283B)
-private val Mint = Color(0xFF45E2CF)
-private val TextMain = Color(0xFFE9F2F8)
-private val TextMuted = Color(0xFF91A6B8)
-private val Good = Color(0xFF56D6A0)
-private val Warn = Color(0xFFF2BB62)
-private val Bad = Color(0xFFFF7777)
+private val Night = Color(0xFF070B16)
+private val Panel = Color(0xFF10182A)
+private val PanelRaised = Color(0xFF19243A)
+private val Mint = Color(0xFF42E8F4)
+private val Violet = Color(0xFF9B8CFF)
+private val TextMain = Color(0xFFF3F6FF)
+private val TextMuted = Color(0xFFA0AEC6)
+private val Good = Color(0xFF46D9A6)
+private val Warn = Color(0xFFFFC56E)
+private val Bad = Color(0xFFFF6B8A)
+private val Stroke = Color(0xFF2B3954)
 private const val MAX_IMPORTED_REPORT_BYTES = 2_000_000
 
 private fun readUtf8Bounded(input: InputStream, maxBytes: Int): String {
@@ -129,8 +134,8 @@ private fun readUtf8Bounded(input: InputStream, maxBytes: Int): String {
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = android.graphics.Color.rgb(7, 17, 30)
-        window.navigationBarColor = android.graphics.Color.rgb(7, 17, 30)
+        window.statusBarColor = android.graphics.Color.rgb(7, 11, 22)
+        window.navigationBarColor = android.graphics.Color.rgb(7, 11, 22)
         setContent { BullxTheme { BullxApp() } }
     }
 }
@@ -141,11 +146,17 @@ private fun BullxTheme(content: @Composable () -> Unit) {
         colorScheme = darkColorScheme(
             primary = Mint,
             onPrimary = Night,
-            secondary = Color(0xFF6EAFDE),
+            secondary = Violet,
+            onSecondary = Night,
+            tertiary = Color(0xFF78A9FF),
             background = Night,
             surface = Panel,
+            surfaceVariant = PanelRaised,
             onBackground = TextMain,
             onSurface = TextMain,
+            onSurfaceVariant = TextMuted,
+            outline = Stroke,
+            outlineVariant = Stroke,
             error = Bad
         ),
         content = content
@@ -153,7 +164,7 @@ private fun BullxTheme(content: @Composable () -> Unit) {
 }
 
 private enum class Page(val title: String) {
-    HOME("داشبورد"), NETWORKS("شبکه‌ها"), SCAN("اسکن"), FINANCE("Finance · وام"), REPORTS("گزارش‌ها"), AI("دستیار AI"), SETTINGS("تنظیمات")
+    HOME("داشبورد"), NETWORKS("شبکه‌ها"), SCAN("اسکن"), FINANCE("Finance · وام"), AI("دستیار AI"), SETTINGS("تنظیمات")
 }
 
 private fun pageEducation(page: Page): Pair<String, String> = when (page) {
@@ -161,7 +172,6 @@ private fun pageEducation(page: Page): Pair<String, String> = when (page) {
     Page.NETWORKS -> "راهنمای شبکه‌ها" to "این صفحه پاسخ RPC و ارتفاع بلاک شبکه‌های پیکربندی‌شده را نشان می‌دهد. وضعیت OK به معنی تأیید نقدینگی استخر، امنیت توکن یا فعال بودن بازار وام نیست."
     Page.SCAN -> "راهنمای اسکن" to "شبکه، جفت ارز و مقدار را انتخاب کن تا Quote و برآورد هزینه دریافت شود. برای انجام معامله Spot، از بخش وام و کیف پول وارد پنل معامله مستقیم V3 شو؛ قیمت دوباره بررسی می‌شود و ارسال فقط با تأیید جداگانه تو انجام می‌گیرد. هزینه‌های شبکه‌های لایه دوم ممکن است تغییر کنند."
     Page.FINANCE -> "راهنمای وام و کیف پول" to "در این بخش ظرفیت بازارهای وام و موجودی Gas را می‌بینی و می‌توانی از پنل معامله مستقیم V3 برای Swap توکن‌ها استفاده کنی. هر سفارش قبل از ارسال دوباره قیمت‌گذاری می‌شود، حداقل دریافتی مشخص دارد و فقط پس از تأیید تو امضا می‌شود. کلید خصوصی با Android Keystore روی دستگاه رمزنگاری می‌شود. اجرای خودکار Flash Loan هنوز به قرارداد اجرایی مستقل و ممیزی‌شده نیاز دارد."
-    Page.REPORTS -> "راهنمای گزارش‌ها" to "گزارش JSON تا ۲ مگابایت ابتدا روی خود گوشی خوانده می‌شود. اگر از دکمهٔ تحلیل وارد بخش AI شوی و پیام بفرستی، فقط خلاصهٔ محدود گزارش همراه همان پیام برای سرویس AI ارسال می‌شود."
     Page.AI -> "راهنمای دستیار AI" to "دستیار می‌تواند گزارش‌ها و داده‌های فنی را توضیح دهد، اما ممکن است اشتباه کند و تضمین‌کننده سود یا امنیت نیست. کلید خصوصی، عبارت بازیابی، رمز یا اطلاعات محرمانه را در چت نفرست."
     Page.SETTINGS -> "راهنمای تنظیمات" to "در این بخش زبان و آدرس API را تنظیم و کد فعال‌سازی را ثبت می‌کنی. هر مجوز به یک شناسه دستگاه متصل است. اگر برنامه را حذف یا گوشی را عوض کردی، برای انتقال مجوز با پشتیبانی تماس بگیر."
 }
@@ -384,10 +394,11 @@ private fun BullxApp() {
             containerColor = Night,
             topBar = {
                 CenterAlignedTopAppBar(
+                    colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = Night, titleContentColor = TextMain, actionIconContentColor = Mint),
                     title = {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text("BULLX", fontWeight = FontWeight.Black, letterSpacing = 2.sp, color = TextMain)
-                            Text("MULTICHAIN CONSOLE · 1.10.2", fontSize = 9.sp, color = TextMuted, letterSpacing = 1.2.sp)
+                            Text("WEB3 INTELLIGENCE · 1.10.3", fontSize = 9.sp, color = TextMuted, letterSpacing = 1.4.sp)
                         }
                     },
                     actions = {
@@ -402,14 +413,13 @@ private fun BullxApp() {
                 )
             },
             bottomBar = {
-                NavigationBar(containerColor = Panel) {
+                NavigationBar(containerColor = Panel, contentColor = TextMain, tonalElevation = 10.dp) {
                     Page.entries.forEach { item ->
                         val icon = when (item) {
                             Page.HOME -> Icons.Filled.Dashboard
                             Page.NETWORKS -> Icons.Filled.Lan
                             Page.SCAN -> Icons.Filled.Search
                             Page.FINANCE -> Icons.Filled.AccountBalanceWallet
-                            Page.REPORTS -> Icons.Filled.Description
                             Page.AI -> Icons.Filled.SmartToy
                             Page.SETTINGS -> Icons.Filled.Settings
                         }
@@ -417,8 +427,15 @@ private fun BullxApp() {
                             selected = page == item,
                             onClick = { page = item },
                             icon = { Icon(icon, contentDescription = AppLanguage.t(item.title)) },
-                            label = { Text(AppLanguage.t(item.title), fontSize = 10.sp) },
-                            alwaysShowLabel = true
+                            label = { Text(AppLanguage.t(item.title), fontSize = 10.sp, fontWeight = if (page == item) FontWeight.Bold else FontWeight.Medium) },
+                            alwaysShowLabel = true,
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = Night,
+                                selectedTextColor = Mint,
+                                indicatorColor = Mint,
+                                unselectedIconColor = TextMuted,
+                                unselectedTextColor = TextMuted
+                            )
                         )
                     }
                 }
@@ -497,7 +514,6 @@ private fun BullxApp() {
                             toastText = AppLanguage.t("کلید خصوصی از حافظهٔ رمزنگاری‌شدهٔ اپ پاک شد.")
                         }
                     )
-                    Page.REPORTS -> ReportsScreen(report, onImport = { reportPicker.launch(arrayOf("application/json", "text/json", "text/plain")) }, onAnalyze = { page = Page.AI })
                     Page.AI -> AiScreen(
                         messages = messages,
                         input = chatInput,
@@ -746,12 +762,22 @@ private fun HomeScreen(
     Column(Modifier.fillMaxSize().background(Night).padding(horizontal = 16.dp, vertical = 10.dp)) {
         LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 20.dp)) {
             item {
-                Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(24.dp)) {
-                    Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = Panel),
+                    shape = RoundedCornerShape(24.dp),
+                    border = BorderStroke(1.dp, Color(0xFF344A6A))
+                ) {
+                    Column(
+                        Modifier.fillMaxWidth()
+                            .background(Brush.linearGradient(listOf(Color(0xFF1A2C4A), Color(0xFF142D42), Color(0xFF12343A))), shape = RoundedCornerShape(24.dp))
+                            .padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(AppLanguage.t("مرکز فرمان چندزنجیره‌ای"), fontSize = 19.sp, fontWeight = FontWeight.Bold, color = TextMain)
-                                Text(AppLanguage.t("پایش شبکه · گزارش اسکن · دستیار تحلیلی"), color = TextMuted, fontSize = 11.sp)
+                                Text(AppLanguage.t("پایش بازار · اسکن هوشمند · دستیار تحلیلی"), color = TextMuted, fontSize = 11.sp)
                             }
                             Surface(color = Color(0xFF12352F), shape = CircleShape) {
                                 Text("SPOT TRADING", color = Mint, fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
@@ -791,12 +817,11 @@ private fun HomeScreen(
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     QuickAction(AppLanguage.t("وضعیت شبکه‌ها"), AppLanguage.t("۶ شبکه EVM"), Icons.Filled.Lan, Modifier.weight(1f)) { onGo(Page.NETWORKS) }
-                    QuickAction(AppLanguage.t("گزارش اسکن"), if (report != null) "${report.opportunityCount} مسیر" else AppLanguage.t("ورود JSON"), Icons.Filled.UploadFile, Modifier.weight(1f)) { onGo(Page.REPORTS) }
+                    QuickAction(AppLanguage.t("اسکن ابری"), AppLanguage.t("V3 · Quote زنده"), Icons.Filled.Search, Modifier.weight(1f)) { onGo(Page.SCAN) }
                 }
             }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    QuickAction(AppLanguage.t("اسکن ابری"), AppLanguage.t("V3 · Quote زنده"), Icons.Filled.Search, Modifier.weight(1f)) { onGo(Page.SCAN) }
                     QuickAction(AppLanguage.t("دستیار هوشمند"), AppLanguage.t("تحلیل ریسک"), Icons.Filled.AutoAwesome, Modifier.weight(1f)) { onGo(Page.AI) }
                     QuickAction(AppLanguage.t("وب‌سایت پروژه"), AppLanguage.t("باز کردن داشبورد"), Icons.Filled.Language, Modifier.weight(1f), onOpenWebsite)
                 }
@@ -1529,7 +1554,7 @@ private fun SettingsScreen(
 
 @Composable
 private fun MetricTile(title: String, value: String, accent: Color, modifier: Modifier = Modifier) {
-    Card(modifier, colors = CardDefaults.cardColors(containerColor = PanelRaised), shape = RoundedCornerShape(14.dp)) {
+    Card(modifier, colors = CardDefaults.cardColors(containerColor = PanelRaised), shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, Stroke)) {
         Column(Modifier.padding(horizontal = 9.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(title, color = TextMuted, fontSize = 9.sp)
             Text(value, color = accent, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
@@ -1539,15 +1564,18 @@ private fun MetricTile(title: String, value: String, accent: Color, modifier: Mo
 
 @Composable
 private fun SectionTitle(title: String, subtitle: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Text(title, color = TextMain, fontWeight = FontWeight.Bold, fontSize = 19.sp)
-        Text(subtitle, color = TextMuted, fontSize = 10.sp, lineHeight = 15.sp)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Box(Modifier.width(3.dp).height(36.dp).background(Brush.verticalGradient(listOf(Mint, Violet)), RoundedCornerShape(3.dp)))
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(title, color = TextMain, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            Text(subtitle, color = TextMuted, fontSize = 10.sp, lineHeight = 15.sp)
+        }
     }
 }
 
 @Composable
 private fun QuickAction(title: String, subtitle: String, icon: androidx.compose.ui.graphics.vector.ImageVector, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Card(onClick = onClick, modifier = modifier, colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp)) {
+    Card(onClick = onClick, modifier = modifier, colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp), border = BorderStroke(1.dp, Stroke)) {
         Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Icon(icon, contentDescription = null, tint = Mint, modifier = Modifier.size(22.dp))
             Text(title, color = TextMain, fontWeight = FontWeight.Bold, fontSize = 12.sp)
@@ -1575,7 +1603,7 @@ private fun NetworkCard(network: NetworkItem) {
         "CHAIN_ID_MISMATCH" -> Warn
         else -> Bad
     }
-    Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(17.dp)) {
+    Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp), border = BorderStroke(1.dp, Stroke)) {
         Row(Modifier.fillMaxWidth().padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
             Surface(color = PanelRaised, shape = RoundedCornerShape(10.dp), modifier = Modifier.size(42.dp)) {
                 Box(contentAlignment = Alignment.Center) {
