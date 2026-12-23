@@ -1553,7 +1553,7 @@ private fun MarketScreen(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
                                     Text("$name · $symbol", color = TextMain, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                                    Text("$exchange · \${platform.uppercase(Locale.ROOT)}", color = Violet, fontSize = 9.sp)
+                                    Text("$exchange · ${platform.uppercase(Locale.ROOT)}", color = Violet, fontSize = 9.sp)
                                 }
                                 Text(if (liquidity.isFinite()) "$" + compactUsd(liquidity) else "—", color = Mint, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                             }
