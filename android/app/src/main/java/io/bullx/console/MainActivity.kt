@@ -1450,7 +1450,14 @@ private fun MarketScreen(
                 Text(AppLanguage.t("تعداد دارایی‌های دریافتی: ") + coins.length(), color = Mint, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 for (index in 0 until coins.length()) {
                     val coin = coins.optJSONObject(index) ?: continue
-                    val quote = coin.optJSONObject("quote")?.optJSONObject("USD")
+                    val quote = when (val quoteValue = coin.opt("quote")) {
+                        is JSONArray -> (0 until quoteValue.length())
+                            .mapNotNull { quoteValue.optJSONObject(it) }
+                            .firstOrNull { it.optString("symbol") == "USD" }
+                            ?: quoteValue.optJSONObject(0)
+                        is JSONObject -> quoteValue.optJSONObject("USD") ?: quoteValue
+                        else -> null
+                    }
                     val symbol = coin.optString("symbol", "—")
                     val name = coin.optString("name", symbol)
                     val rank = coin.optInt("cmc_rank", index + 1)
