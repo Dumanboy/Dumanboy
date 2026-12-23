@@ -847,6 +847,7 @@ async function coinMarketCapJson(path,cacheKey,ttlMs=45000,timeoutMs=12000){
    const data=await response.json();
    if(data?.status?.error_code)throw Error(String(data.status.error_message||("CoinMarketCap error "+data.status.error_code)).slice(0,180));
    cmcCache.set(cacheKey,{at:now,data});
+   if(cmcCache.size>120)cmcCache.delete(cmcCache.keys().next().value);
    return data;
   }catch(error){last=error;if(attempt===1)break;}
  }
@@ -866,7 +867,7 @@ async function coinMarketCapDexSearch(query,platform,limit){
  return coinMarketCapJson("/v1/dex/search?"+params.toString(),"dex-search:"+q.toLowerCase()+":"+platform+":"+size,25000);
 }
 async function coinMarketCapDexPools(platform,address,size){
- const chains=new Set(["ethereum","bsc","base","arbitrum","polygon","optimism","solana"]);
+ const chains=new Set(["ethereum","bsc","base","arbitrum","polygon","optimism"]);
  const token=String(address||"").trim();
  if(!chains.has(platform))throw Object.assign(Error("Unsupported DEX platform"),{status:400});
  if(!/^0x[a-fA-F0-9]{40}$/.test(token))throw Object.assign(Error("A valid EVM token contract address is required"),{status:400});
