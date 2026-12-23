@@ -735,6 +735,10 @@ object AppLanguage {
     private val marketTranslations: Map<String, Map<String, String>> = mapOf(
         "en" to mapOf(
             "بازار" to "Markets",
+            "DEX Explorer" to "DEX Explorer",
+            "صرافی: " to "Exchange: ",
+            "راهنمای بازار و DEX" to "Markets and DEX guide",
+            "CMC DEX index" to "CMC DEX index",
             "معامله مستقیم DEX · Uniswap / PancakeSwap" to "Direct DEX trading · Uniswap / PancakeSwap",
             "صرافی غیرمتمرکز" to "Decentralized exchange",
             "انتخاب صرافی‌های مورد بررسی" to "Select DEX sources to scan",
@@ -775,6 +779,10 @@ object AppLanguage {
         ),
         "ru" to mapOf(
             "بازار" to "Рынки",
+            "DEX Explorer" to "Обозреватель DEX",
+            "صرافی: " to "Биржа: ",
+            "راهنمای بازار و DEX" to "Справка по рынкам и DEX",
+            "CMC DEX index" to "Индекс DEX CoinMarketCap",
             "معامله مستقیم DEX · Uniswap / PancakeSwap" to "Прямая торговля DEX · Uniswap / PancakeSwap",
             "صرافی غیرمتمرکز" to "Децентрализованная биржа",
             "انتخاب صرافی‌های مورد بررسی" to "Выберите DEX для сканирования",
@@ -815,6 +823,10 @@ object AppLanguage {
         ),
         "zh" to mapOf(
             "بازار" to "市场",
+            "DEX Explorer" to "DEX 浏览器",
+            "صرافی: " to "交易所：",
+            "راهنمای بازار و DEX" to "市场与 DEX 说明",
+            "CMC DEX index" to "CMC DEX 索引",
             "معامله مستقیم DEX · Uniswap / PancakeSwap" to "DEX 直接交易 · Uniswap / PancakeSwap",
             "صرافی غیرمتمرکز" to "去中心化交易所",
             "انتخاب صرافی‌های مورد بررسی" to "选择要扫描的 DEX",
