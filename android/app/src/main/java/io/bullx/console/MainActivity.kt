@@ -327,6 +327,7 @@ private fun BullxApp() {
             scope.launch {
                 dexSearchLoading = true
                 dexSearchError = null
+                dexSearchData = null
                 dexPoolsData = null
                 val result = withContext(Dispatchers.IO) {
                     runCatching { BullxApi.searchCoinMarketCapDex(serverUrl, accessCode, deviceId, dexSearchQuery, dexPlatform) }
@@ -342,6 +343,7 @@ private fun BullxApp() {
         if (!dexPoolsLoading) scope.launch {
             dexPoolsLoading = true
             dexPoolsError = null
+            dexPoolsData = null
             val result = withContext(Dispatchers.IO) {
                 runCatching { BullxApi.fetchCoinMarketCapDexPools(serverUrl, accessCode, deviceId, platform, address) }
             }
