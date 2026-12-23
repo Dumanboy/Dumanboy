@@ -920,6 +920,8 @@ private fun ScanScreen(
     tokenIn: String,
     tokenOut: String,
     amount: String,
+    selectedDexes: Set<String>,
+    onDexes: (Set<String>) -> Unit,
     loading: Boolean,
     onChain: (String) -> Unit,
     onTokenIn: (String) -> Unit,
@@ -936,14 +938,43 @@ private fun ScanScreen(
                 add("${c.optString("id")} — ${c.optString("label")}")
             }
         }
+        val activeChain = if (chains == null) null else (0 until chains.length())
+            .mapNotNull { chains.optJSONObject(it) }
+            .firstOrNull { it.optString("id").equals(chain.trim(), true) }
+        val dexArray = activeChain?.optJSONArray("dexes")
+        val dexOptions = buildList {
+            if (dexArray != null) for (i in 0 until dexArray.length()) {
+                val name = dexArray.optJSONObject(i)?.optString("name").orEmpty()
+                val key = when {
+                    name.contains("pancake", true) -> "pancakeswap"
+                    name.contains("uniswap", true) -> "uniswap"
+                    else -> ""
+                }
+                if (key.isNotBlank()) add(key to name)
+            }
+        }
         Text(if (options == null) AppLanguage.t("ابتدا آدرس سرور و کد دسترسی را در تنظیمات ذخیره کن.") else AppLanguage.t("شبکه‌های فعال: ") + available.joinToString(" · "), color = TextMuted, fontSize = 10.sp)
         OutlinedTextField(value = chain, onValueChange = onChain, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text(AppLanguage.t("شناسه شبکه (bsc / ethereum / polygon / arbitrum / optimism / base)")) })
+        Text(AppLanguage.t("انتخاب صرافی‌های مورد بررسی"), color = TextMain, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            dexOptions.forEach { (key, name) ->
+                if (selectedDexes.contains(key)) {
+                    Button(onClick = { onDexes(selectedDexes - key) }, colors = ButtonDefaults.buttonColors(containerColor = Mint), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 7.dp)) {
+                        Text(name, color = Night, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    }
+                } else {
+                    OutlinedButton(onClick = { onDexes(selectedDexes + key) }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 7.dp)) {
+                        Text(name, color = TextMuted, fontSize = 10.sp)
+                    }
+                }
+            }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(value = tokenIn, onValueChange = onTokenIn, modifier = Modifier.weight(1f), singleLine = true, label = { Text(AppLanguage.t("توکن ورودی")) })
             OutlinedTextField(value = tokenOut, onValueChange = onTokenOut, modifier = Modifier.weight(1f), singleLine = true, label = { Text(AppLanguage.t("توکن خروجی")) })
         }
         OutlinedTextField(value = amount, onValueChange = onAmount, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text(AppLanguage.t("مقدار ورودی")) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
-        Button(onClick = onScan, modifier = Modifier.fillMaxWidth(), enabled = !loading && options != null, colors = ButtonDefaults.buttonColors(containerColor = Mint)) {
+        Button(onClick = onScan, modifier = Modifier.fillMaxWidth(), enabled = !loading && options != null && selectedDexes.isNotEmpty() && dexOptions.any { selectedDexes.contains(it.first) }, colors = ButtonDefaults.buttonColors(containerColor = Mint)) {
             if (loading) CircularProgressIndicator(Modifier.size(17.dp), color = Night, strokeWidth = 2.dp)
             else Icon(Icons.Filled.Search, contentDescription = null)
             Spacer(Modifier.width(8.dp))
@@ -973,6 +1004,9 @@ private fun ScanScreen(
                     Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(14.dp)) {
                         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                             Text(route.optString("pair", "Route"), color = TextMain, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            val buyDex = route.optJSONObject("buy")?.optString("dex").orEmpty()
+                            val sellDex = route.optJSONObject("sell")?.optString("dex").orEmpty()
+                            Text(AppLanguage.t("مسیر DEX: ") + buyDex + " → " + sellDex, color = Color(0xFF42E8F4), fontSize = 9.sp)
                             Text(statusText, color = statusColor, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                             Text(AppLanguage.t("سود ناخالص: ") + route.optString("grossProfit") + " " + route.optString("inputToken") +
                                 " · " + AppLanguage.t("معادل دلاری: ") + route.optString("grossProfitUsd", "—") + " USD",
