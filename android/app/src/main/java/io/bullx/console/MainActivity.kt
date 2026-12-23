@@ -455,7 +455,7 @@ private fun BullxApp() {
                             selected = page == item,
                             onClick = { page = item },
                             icon = { Icon(icon, contentDescription = AppLanguage.t(item.title)) },
-                            label = { Text(AppLanguage.t(item.title), fontSize = 10.sp, fontWeight = if (page == item) FontWeight.Bold else FontWeight.Medium) },
+                            label = { Text(AppLanguage.t(item.title), fontSize = 9.sp, fontWeight = if (page == item) FontWeight.Bold else FontWeight.Medium, maxLines = 1) },
                             alwaysShowLabel = true,
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = Night,
@@ -1510,7 +1510,7 @@ private fun MarketScreen(
                 onValueChange = onDexPlatform,
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
-                label = { Text(AppLanguage.t("شبکه · ethereum / bsc / base / arbitrum")) },
+                label = { Text(AppLanguage.t("شبکه · ethereum / bsc / polygon / arbitrum / optimism / base")) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii)
             )
             Button(
