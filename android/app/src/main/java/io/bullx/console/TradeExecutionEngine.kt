@@ -249,16 +249,16 @@ object TradeExecutionEngine {
         }
         require(balanceOf(net, quote.tokenIn, owner) >= quote.amountInRaw) { "موجودی توکن مبدأ برای این معامله کافی نیست." }
 
-        val currentAllowance = allowance(net, quote.tokenIn, owner, net.router)
+        val currentAllowance = allowance(net, quote.tokenIn, owner, dex.router)
         var approvalHash: String? = null
         if (currentAllowance != quote.amountInRaw) {
             // ERC-20 tokens such as USDT may require setting an existing allowance to zero first.
             if (currentAllowance > BigInteger.ZERO) {
-                val resetData = "0x095ea7b3" + wordAddress(net.router) + word(BigInteger.ZERO)
+                val resetData = "0x095ea7b3" + wordAddress(dex.router) + word(BigInteger.ZERO)
                 simulate(net, quote.tokenIn, owner, resetData)
                 approvalHash = submitAndWait(net, credentials, owner, quote.tokenIn, resetData)
             }
-            val approveData = "0x095ea7b3" + wordAddress(net.router) + word(quote.amountInRaw)
+            val approveData = "0x095ea7b3" + wordAddress(dex.router) + word(quote.amountInRaw)
             simulate(net, quote.tokenIn, owner, approveData)
             approvalHash = submitAndWait(net, credentials, owner, quote.tokenIn, approveData)
         }
@@ -273,8 +273,8 @@ object TradeExecutionEngine {
             word(BigInteger.ZERO)
 
         // Simulate the exact calldata before signing or broadcasting.
-        simulate(net, net.router, owner, swapData)
-        val swapHash = submitAndWait(net, credentials, owner, net.router, swapData)
+        simulate(net, dex.router, owner, swapData)
+        val swapHash = submitAndWait(net, credentials, owner, dex.router, swapData)
         // The router receives only an exact-amount allowance, never an unlimited approval.
         return TradeExecutionResult(
             approvalHash,
@@ -499,6 +499,8 @@ fun TradeExecutionPanel(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val tokens = remember(chain) { TradeExecutionEngine.supportedTokens(chain) }
+    val dexes = remember(chain) { TradeExecutionEngine.supportedDexes(chain) }
+    var selectedDex by remember(chain) { mutableStateOf(dexes.firstOrNull().orEmpty()) }
     var tokenIn by remember(chain) { mutableStateOf(tokens.getOrNull(0).orEmpty()) }
     var tokenOut by remember(chain) { mutableStateOf(tokens.getOrNull(1).orEmpty()) }
     var amount by remember(chain) { mutableStateOf("10") }
@@ -532,7 +534,7 @@ fun TradeExecutionPanel(
             Modifier.fillMaxWidth().padding(15.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text(AppLanguage.t("معامله مستقیم V3"), color = Color(0xFF45E2CF), fontWeight = FontWeight.Bold)
+            Text(AppLanguage.t("معامله مستقیم DEX · Uniswap / PancakeSwap"), color = Color(0xFF45E2CF), fontWeight = FontWeight.Bold)
             Text(
                 AppLanguage.t("خرید و فروش لحظه‌ای توکن با امضای محلی و تأیید جداگانه قبل از ارسال"),
                 color = Color(0xFF91A6B8),
@@ -541,6 +543,12 @@ fun TradeExecutionPanel(
             if (tokens.size < 2) {
                 Text(AppLanguage.t("این شبکه برای معامله مستقیم پیکربندی نشده است."), color = Color(0xFFFF7777))
             } else {
+                TokenPicker(
+                    label = AppLanguage.t("صرافی غیرمتمرکز"),
+                    selected = selectedDex,
+                    options = dexes,
+                    onSelected = { selectedDex = it; clearPreview() }
+                )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TokenPicker(
                         label = AppLanguage.t("پرداخت"),
@@ -586,7 +594,7 @@ fun TradeExecutionPanel(
                                 val bps = slip.multiply(BigDecimal("100"))
                                     .setScale(0, RoundingMode.HALF_UP).toInt()
                                 quote = withContext(Dispatchers.IO) {
-                                    TradeExecutionEngine.quote(chain, tokenIn, tokenOut, amount, bps)
+                                    TradeExecutionEngine.quote(chain, selectedDex, tokenIn, tokenOut, amount, bps)
                                 }
                             } catch (e: Exception) {
                                 quote = null
@@ -607,6 +615,7 @@ fun TradeExecutionPanel(
                 quote?.let { q ->
                     Divider(color = Color(0xFF293C4F))
                     Text(AppLanguage.t("پیش‌نمایش معامله"), color = Color(0xFFE9F2F8), fontWeight = FontWeight.Bold)
+                    Text(AppLanguage.t("صرافی: ") + q.dexName, color = Color(0xFF45E2CF), fontWeight = FontWeight.Bold)
                     Text(AppLanguage.t("پرداخت: ") + q.amountIn + " " + q.tokenInSymbol, color = Color(0xFFE9F2F8))
                     Text(AppLanguage.t("دریافت تخمینی: ") + q.expectedOut + " " + q.tokenOutSymbol, color = Color(0xFFE9F2F8))
                     Text(AppLanguage.t("حداقل دریافتی پس از لغزش: ") + q.minimumOut + " " + q.tokenOutSymbol, color = Color(0xFF45E2CF), fontWeight = FontWeight.Bold)
@@ -665,6 +674,7 @@ fun TradeExecutionPanel(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(AppLanguage.t("از کیف پول: ") + walletAddress, color = Color(0xFFE9F2F8), fontSize = 10.sp)
+                    Text(AppLanguage.t("صرافی: ") + q.dexName, color = Color(0xFF45E2CF), fontWeight = FontWeight.Bold)
                     Text(AppLanguage.t("پرداخت: ") + q.amountIn + " " + q.tokenInSymbol, color = Color(0xFFE9F2F8))
                     Text(AppLanguage.t("حداقل دریافتی: ") + q.minimumOut + " " + q.tokenOutSymbol, color = Color(0xFFE9F2F8))
                     Text(AppLanguage.t("لغزش مجاز: ") + q.slippageBps + " bps", color = Color(0xFFE9F2F8))
