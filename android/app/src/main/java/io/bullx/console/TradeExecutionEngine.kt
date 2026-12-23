@@ -31,13 +31,14 @@ import java.net.URL
 import java.util.Locale
 
 /**
- * User-confirmed ERC-20 exact-input swaps through the official Uniswap V3 SwapRouter02.
+ * User-confirmed ERC-20 exact-input swaps through configured Uniswap V3 and PancakeSwap V3 routers.
  * The private key is supplied by the caller from Android Keystore-backed local storage,
  * is used only in this process, and is never included in an RPC request.
  */
 data class TradeQuote(
     val network: String,
     val chainId: Long,
+    val dexName: String,
     val tokenInSymbol: String,
     val tokenOutSymbol: String,
     val tokenIn: String,
@@ -68,12 +69,12 @@ data class TradeExecutionResult(
 
 object TradeExecutionEngine {
     private data class Token(val symbol: String, val address: String)
+    private data class Dex(val name: String, val quoter: String, val router: String)
     private data class Network(
         val key: String,
         val chainId: Long,
         val rpc: List<String>,
-        val quoter: String,
-        val router: String,
+        val dexes: List<Dex>,
         val explorer: String,
         val tokens: List<Token>
     )
@@ -84,8 +85,10 @@ object TradeExecutionEngine {
         Network(
             "bsc", 56,
             listOf("https://bsc-dataseed.binance.org/", "https://bsc-rpc.publicnode.com"),
-            "0x78D78E420Da98ad378D7799bE8f4AF69033EB077",
-            "0xB971eF87ede563556b2ED4b1C0b0019111Dd85d2",
+            listOf(
+                Dex("Uniswap V3", "0x78D78E420Da98ad378D7799bE8f4AF69033EB077", "0xB971eF87ede563556b2ED4b1C0b0019111Dd85d2"),
+                Dex("PancakeSwap V3", "0xB048Bbc1Ee6b733FFfCFb9e9CeF7375518e25997", "0x1b81D678ffb9C0263b24A97847620C99d213eB14")
+            ),
             "https://bscscan.com/tx/",
             listOf(
                 Token("USDT", "0x55d398326f99059fF775485246999027B3197955"),
@@ -98,8 +101,10 @@ object TradeExecutionEngine {
         Network(
             "ethereum", 1,
             listOf("https://ethereum-rpc.publicnode.com", "https://cloudflare-eth.com"),
-            "0x61fFE014bA17989E743c5F6cB21bF9697530B21e",
-            "0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45",
+            listOf(
+                Dex("Uniswap V3", "0x61fFE014bA17989E743c5F6cB21bF9697530B21e", "0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45"),
+                Dex("PancakeSwap V3", "0xB048Bbc1Ee6b733FFfCFb9e9CeF7375518e25997", "0x1b81D678ffb9C0263b24A97847620C99d213eB14")
+            ),
             "https://etherscan.io/tx/",
             listOf(
                 Token("USDC", "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48"),
@@ -109,8 +114,7 @@ object TradeExecutionEngine {
         Network(
             "polygon", 137,
             listOf("https://polygon-bor-rpc.publicnode.com", "https://polygon-rpc.com"),
-            "0x61fFE014bA17989E743c5F6cB21bF9697530B21e",
-            "0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45",
+            listOf(Dex("Uniswap V3", "0x61fFE014bA17989E743c5F6cB21bF9697530B21e", "0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45")),
             "https://polygonscan.com/tx/",
             listOf(
                 Token("USDC", "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359"),
@@ -120,8 +124,10 @@ object TradeExecutionEngine {
         Network(
             "arbitrum", 42161,
             listOf("https://arbitrum-one-rpc.publicnode.com", "https://arb1.arbitrum.io/rpc"),
-            "0x61fFE014bA17989E743c5F6cB21bF9697530B21e",
-            "0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45",
+            listOf(
+                Dex("Uniswap V3", "0x61fFE014bA17989E743c5F6cB21bF9697530B21e", "0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45"),
+                Dex("PancakeSwap V3", "0xB048Bbc1Ee6b733FFfCFb9e9CeF7375518e25997", "0x1b81D678ffb9C0263b24A97847620C99d213eB14")
+            ),
             "https://arbiscan.io/tx/",
             listOf(
                 Token("USDC", "0xaf88d065e77c8cC2239327C5EDb3A432268e5831"),
@@ -131,8 +137,7 @@ object TradeExecutionEngine {
         Network(
             "optimism", 10,
             listOf("https://optimism-rpc.publicnode.com", "https://mainnet.optimism.io"),
-            "0x61fFE014bA17989E743c5F6cB21bF9697530B21e",
-            "0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45",
+            listOf(Dex("Uniswap V3", "0x61fFE014bA17989E743c5F6cB21bF9697530B21e", "0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45")),
             "https://optimistic.etherscan.io/tx/",
             listOf(
                 Token("USDC", "0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85"),
@@ -142,8 +147,10 @@ object TradeExecutionEngine {
         Network(
             "base", 8453,
             listOf("https://base-rpc.publicnode.com", "https://mainnet.base.org"),
-            "0x3d4e44Eb1374240CE5F1B871ab261CD16335B76a",
-            "0x2626664c2603336E57B271c5C0b26F421741e481",
+            listOf(
+                Dex("Uniswap V3", "0x3d4e44Eb1374240CE5F1B871ab261CD16335B76a", "0x2626664c2603336E57B271c5C0b26F421741e481"),
+                Dex("PancakeSwap V3", "0xB048Bbc1Ee6b733FFfCFb9e9CeF7375518e25997", "0x1b81D678ffb9C0263b24A97847620C99d213eB14")
+            ),
             "https://basescan.org/tx/",
             listOf(
                 Token("USDC", "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"),
@@ -155,8 +162,12 @@ object TradeExecutionEngine {
     fun supportedTokens(chain: String): List<String> =
         networks.firstOrNull { it.key == chain.lowercase(Locale.ROOT) }?.tokens?.map { it.symbol }.orEmpty()
 
+    fun supportedDexes(chain: String): List<String> =
+        networks.firstOrNull { it.key == chain.lowercase(Locale.ROOT) }?.dexes?.map { it.name }.orEmpty()
+
     fun quote(
         chain: String,
+        dexName: String,
         tokenInSymbol: String,
         tokenOutSymbol: String,
         amount: String,
@@ -164,6 +175,8 @@ object TradeExecutionEngine {
     ): TradeQuote {
         require(slippageBps in 10..300) { "لغزش مجاز باید بین ۰٫۱٪ تا ۳٪ باشد." }
         val net = network(chain)
+        val dex = net.dexes.firstOrNull { it.name == dexName }
+            ?: throw IllegalArgumentException("این DEX روی شبکه انتخابی پشتیبانی نمی‌شود.")
         val tokenIn = token(net, tokenInSymbol)
         val tokenOut = token(net, tokenOutSymbol)
         require(tokenIn.address != tokenOut.address) { "ارز مبدأ و مقصد باید متفاوت باشند." }
@@ -171,13 +184,13 @@ object TradeExecutionEngine {
         require(chainId == BigInteger.valueOf(net.chainId)) { "شناسه شبکه RPC با شبکه انتخاب‌شده مطابقت ندارد." }
         val block = parseHex(rpc(net, "eth_blockNumber", JSONArray())).toLong()
         require(hasCode(net, tokenIn.address) && hasCode(net, tokenOut.address)) { "قرارداد یکی از توکن‌ها روی این شبکه در دسترس نیست." }
-        require(hasCode(net, net.quoter) && hasCode(net, net.router)) { "قرارداد مسیریاب یا Quoter روی این شبکه در دسترس نیست." }
+        require(hasCode(net, dex.quoter) && hasCode(net, dex.router)) { "قرارداد مسیریاب یا Quoter این DEX روی شبکه در دسترس نیست." }
         val decimalsIn = tokenDecimals(net, tokenIn.address)
         val decimalsOut = tokenDecimals(net, tokenOut.address)
         val amountIn = parseUnits(amount, decimalsIn)
         require(amountIn > BigInteger.ZERO) { "مقدار معامله باید بزرگ‌تر از صفر باشد." }
 
-        val validFees = listOf(100, 500, 3000, 10000)
+        val validFees = listOf(100, 500, 2500, 3000, 10000)
         val candidates = validFees.mapNotNull { fee ->
             runCatching {
                 val data = "0xc6a5026a" +
@@ -186,7 +199,7 @@ object TradeExecutionEngine {
                     word(amountIn) +
                     word(BigInteger.valueOf(fee.toLong())) +
                     word(BigInteger.ZERO)
-                val response = ethCall(net, net.quoter, data)
+                val response = ethCall(net, dex.quoter, data)
                 require(response.length >= 2 + 64) { "پاسخ Quoter ناقص است." }
                 val out = BigInteger(response.substring(2, 66), 16)
                 require(out > BigInteger.ZERO) { "حاصل Quote صفر است." }
@@ -194,14 +207,14 @@ object TradeExecutionEngine {
             }.getOrNull()
         }
         val best = candidates.maxByOrNull { it.second }
-            ?: throw IllegalStateException("برای این جفت‌ارز در Uniswap V3 نقدینگی قابل قیمت‌گذاری پیدا نشد.")
+            ?: throw IllegalStateException("برای این جفت‌ارز در ${dex.name} نقدینگی قابل قیمت‌گذاری پیدا نشد.")
         val minimumOut = best.second.multiply(BigInteger.valueOf((10_000 - slippageBps).toLong()))
             .divide(BigInteger.valueOf(10_000))
         require(minimumOut > BigInteger.ZERO) { "حداقل دریافتی محاسبه‌شده معتبر نیست." }
         return TradeQuote(
-            net.key, net.chainId, tokenIn.symbol, tokenOut.symbol, tokenIn.address, tokenOut.address,
+            net.key, net.chainId, dex.name, tokenIn.symbol, tokenOut.symbol, tokenIn.address, tokenOut.address,
             decimalsIn, decimalsOut, amountIn, best.second, minimumOut, best.first, slippageBps,
-            net.router, block, System.currentTimeMillis()
+            dex.router, block, System.currentTimeMillis()
         )
     }
 
@@ -214,7 +227,9 @@ object TradeExecutionEngine {
             "Quote منقضی شده است؛ ابتدا دوباره قیمت بگیر."
         }
         val net = network(quote.network)
-        require(net.chainId == quote.chainId && net.router.equals(quote.router, true)) {
+        val dex = net.dexes.firstOrNull { it.name == quote.dexName }
+            ?: throw IllegalStateException("DEX ذخیره‌شده در Quote دیگر پشتیبانی نمی‌شود.")
+        require(net.chainId == quote.chainId && dex.router.equals(quote.router, true)) {
             "شبکه یا قرارداد مسیریاب Quote معتبر نیست."
         }
         val credentials = Credentials.create(LocalWallet.normalizePrivateKey(privateKey))
@@ -228,7 +243,7 @@ object TradeExecutionEngine {
         require(decimalsIn == quote.tokenInDecimals && decimalsOut == quote.tokenOutDecimals) {
             "مشخصات توکن نسبت به Quote تغییر کرده است؛ دوباره قیمت بگیر."
         }
-        val freshQuote = quoteAtFee(net, quote.tokenIn, quote.tokenOut, quote.amountInRaw, quote.fee)
+        val freshQuote = quoteAtFee(net, dex, quote.tokenIn, quote.tokenOut, quote.amountInRaw, quote.fee)
         require(freshQuote >= quote.minimumOutRaw) {
             "قیمت تغییر کرده و حداقل دریافتی دیگر تأمین نمی‌شود؛ معامله لغو شد."
         }
@@ -272,6 +287,7 @@ object TradeExecutionEngine {
 
     private fun quoteAtFee(
         net: Network,
+        dex: Dex,
         tokenIn: String,
         tokenOut: String,
         amountIn: BigInteger,
@@ -283,7 +299,7 @@ object TradeExecutionEngine {
             word(amountIn) +
             word(BigInteger.valueOf(fee.toLong())) +
             word(BigInteger.ZERO)
-        val result = ethCall(net, net.quoter, data)
+        val result = ethCall(net, dex.quoter, data)
         require(result.length >= 66) { "پاسخ Quoter ناقص است." }
         return BigInteger(result.substring(2, 66), 16)
     }
