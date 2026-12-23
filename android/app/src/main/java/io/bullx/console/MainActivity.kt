@@ -41,6 +41,7 @@ import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SmartToy
+import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -139,13 +140,14 @@ private fun BullxTheme(content: @Composable () -> Unit) {
 }
 
 private enum class Page(val title: String) {
-    HOME("داشبورد"), NETWORKS("شبکه‌ها"), SCAN("اسکن"), FINANCE("Finance · وام"), AI("دستیار AI"), SETTINGS("تنظیمات")
+    HOME("داشبورد"), NETWORKS("شبکه‌ها"), SCAN("اسکن"), MARKET("بازار"), FINANCE("Finance · وام"), AI("دستیار AI"), SETTINGS("تنظیمات")
 }
 
 private fun pageEducation(page: Page): Pair<String, String> = when (page) {
     Page.HOME -> "راهنمای داشبورد" to "در داشبورد وضعیت سرویس و دسترسی سریع به شبکه‌ها، اسکن، وام و هوش مصنوعی را می‌بینی. اعداد شبکه فقط وضعیت RPC و آخرین داده‌های دریافت‌شده را نشان می‌دهند."
     Page.NETWORKS -> "راهنمای شبکه‌ها" to "این صفحه پاسخ RPC و ارتفاع بلاک شبکه‌های پیکربندی‌شده را نشان می‌دهد. وضعیت OK به معنی تأیید نقدینگی استخر، امنیت توکن یا فعال بودن بازار وام نیست."
     Page.SCAN -> "راهنمای اسکن" to "شبکه، جفت ارز و مقدار را انتخاب کن تا Quote و برآورد هزینه دریافت شود. برای انجام معامله Spot، از بخش وام و کیف پول وارد پنل معامله مستقیم V3 شو؛ قیمت دوباره بررسی می‌شود و ارسال فقط با تأیید جداگانه تو انجام می‌گیرد. هزینه‌های شبکه‌های لایه دوم ممکن است تغییر کنند."
+    Page.MARKET -> "راهنمای بازار و DEX" to "در این بخش رتبه‌بندی CoinMarketCap و جست‌وجوی توکن و استخرهای صرافی‌های غیرمتمرکز را می‌بینی. داده‌های قیمت و نقدینگی لحظه‌ای‌اند و پیش از هر معامله باید دوباره از منبع بررسی شوند."
     Page.FINANCE -> "راهنمای وام و کیف پول" to "در این بخش ظرفیت بازارهای وام و موجودی Gas را می‌بینی و می‌توانی از پنل معامله مستقیم V3 برای Swap توکن‌ها استفاده کنی. هر سفارش قبل از ارسال دوباره قیمت‌گذاری می‌شود، حداقل دریافتی مشخص دارد و فقط پس از تأیید تو امضا می‌شود. کلید خصوصی با Android Keystore روی دستگاه رمزنگاری می‌شود. اجرای خودکار Flash Loan هنوز به قرارداد اجرایی مستقل و ممیزی‌شده نیاز دارد."
     Page.AI -> "راهنمای دستیار AI" to "دستیار می‌تواند داده‌های بازار و وضعیت فنی را توضیح دهد، اما ممکن است اشتباه کند و تضمین‌کننده سود یا امنیت نیست. کلید خصوصی، عبارت بازیابی، رمز یا اطلاعات محرمانه را در چت نفرست."
     Page.SETTINGS -> "راهنمای تنظیمات" to "در این بخش زبان و آدرس API را تنظیم و کد فعال‌سازی را ثبت می‌کنی. هر مجوز به یک شناسه دستگاه متصل است. اگر برنامه را حذف یا گوشی را عوض کردی، برای انتقال مجوز با پشتیبانی تماس بگیر."
@@ -178,7 +180,19 @@ private fun BullxApp() {
     var scanTokenIn by remember { mutableStateOf("USDT") }
     var scanTokenOut by remember { mutableStateOf("USDC") }
     var scanAmount by remember { mutableStateOf("100") }
+    var scanDexes by remember { mutableStateOf(setOf("uniswap", "pancakeswap")) }
     var scanning by remember { mutableStateOf(false) }
+    var marketData by remember { mutableStateOf<JSONObject?>(null) }
+    var marketLoading by remember { mutableStateOf(false) }
+    var marketError by remember { mutableStateOf<String?>(null) }
+    var dexSearchQuery by remember { mutableStateOf("") }
+    var dexPlatform by remember { mutableStateOf("ethereum") }
+    var dexSearchData by remember { mutableStateOf<JSONObject?>(null) }
+    var dexSearchLoading by remember { mutableStateOf(false) }
+    var dexSearchError by remember { mutableStateOf<String?>(null) }
+    var dexPoolsData by remember { mutableStateOf<JSONObject?>(null) }
+    var dexPoolsLoading by remember { mutableStateOf(false) }
+    var dexPoolsError by remember { mutableStateOf<String?>(null) }
     var loanChain by remember { mutableStateOf("bsc") }
     var loanData by remember { mutableStateOf<JSONObject?>(null) }
     var loanLoading by remember { mutableStateOf(false) }
@@ -285,6 +299,61 @@ private fun BullxApp() {
         }
     }
 
+    val refreshCoinMarketCap: () -> Unit = {
+        if (accessCode.length < 24) {
+            marketError = AppLanguage.t("برای دریافت داده بازار، ابتدا کد دسترسی را در تنظیمات ثبت کن.")
+            page = Page.SETTINGS
+        } else if (!marketLoading) {
+            scope.launch {
+                marketLoading = true
+                marketError = null
+                val result = withContext(Dispatchers.IO) {
+                    runCatching { BullxApi.fetchCoinMarketCapListings(serverUrl, accessCode, deviceId, 100) }
+                }
+                result.onSuccess { marketData = it }
+                    .onFailure { marketError = it.message ?: AppLanguage.t("داده CoinMarketCap دریافت نشد.") }
+                marketLoading = false
+            }
+        }
+    }
+
+    val searchDexMarket: () -> Unit = {
+        if (accessCode.length < 24) {
+            dexSearchError = AppLanguage.t("برای جست‌وجوی DEX ابتدا کد دسترسی را در تنظیمات ثبت کن.")
+            page = Page.SETTINGS
+        } else if (dexSearchQuery.trim().length < 2) {
+            dexSearchError = AppLanguage.t("حداقل دو نویسه برای جست‌وجوی توکن وارد کن.")
+        } else if (!dexSearchLoading) {
+            scope.launch {
+                dexSearchLoading = true
+                dexSearchError = null
+                dexPoolsData = null
+                val result = withContext(Dispatchers.IO) {
+                    runCatching { BullxApi.searchCoinMarketCapDex(serverUrl, accessCode, deviceId, dexSearchQuery, dexPlatform) }
+                }
+                result.onSuccess { dexSearchData = it }
+                    .onFailure { dexSearchError = it.message ?: AppLanguage.t("جست‌وجوی صرافی‌های DEX ناموفق بود.") }
+                dexSearchLoading = false
+            }
+        }
+    }
+
+    val loadDexPools: (String, String) -> Unit = { platform, address ->
+        if (!dexPoolsLoading) scope.launch {
+            dexPoolsLoading = true
+            dexPoolsError = null
+            val result = withContext(Dispatchers.IO) {
+                runCatching { BullxApi.fetchCoinMarketCapDexPools(serverUrl, accessCode, deviceId, platform, address) }
+            }
+            result.onSuccess { dexPoolsData = it }
+                .onFailure { dexPoolsError = it.message ?: AppLanguage.t("استخرهای توکن دریافت نشدند.") }
+            dexPoolsLoading = false
+        }
+    }
+
+    LaunchedEffect(page, serverUrl, accessCode) {
+        if (page == Page.MARKET && marketData == null && !marketLoading) refreshCoinMarketCap()
+    }
     LaunchedEffect(page, serverUrl, loanChain, walletAddress) {
         if (page == Page.FINANCE) refreshFinance()
     }
@@ -354,7 +423,7 @@ private fun BullxApp() {
                     title = {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text("BULLX", fontWeight = FontWeight.Black, letterSpacing = 2.sp, color = TextMain)
-                            Text("WEB3 INTELLIGENCE · 1.10.3", fontSize = 9.sp, color = TextMuted, letterSpacing = 1.4.sp)
+                            Text("WEB3 INTELLIGENCE · 1.10.4", fontSize = 9.sp, color = TextMuted, letterSpacing = 1.4.sp)
                         }
                     },
                     actions = {
@@ -375,6 +444,7 @@ private fun BullxApp() {
                             Page.HOME -> Icons.Filled.Dashboard
                             Page.NETWORKS -> Icons.Filled.Lan
                             Page.SCAN -> Icons.Filled.Search
+                            Page.MARKET -> Icons.Filled.TrendingUp
                             Page.FINANCE -> Icons.Filled.AccountBalanceWallet
                             Page.AI -> Icons.Filled.SmartToy
                             Page.SETTINGS -> Icons.Filled.Settings
@@ -413,6 +483,8 @@ private fun BullxApp() {
                     Page.SCAN -> ScanScreen(
                         options = scanOptions, result = scanResult, chain = scanChain,
                         tokenIn = scanTokenIn, tokenOut = scanTokenOut, amount = scanAmount,
+                        selectedDexes = scanDexes,
+                        onDexes = { scanDexes = it },
                         loading = scanning,
                         onChain = { scanChain = it }, onTokenIn = { scanTokenIn = it },
                         onTokenOut = { scanTokenOut = it }, onAmount = { scanAmount = it },
@@ -422,12 +494,30 @@ private fun BullxApp() {
                                 scanning = true; scanResult = null
                                 try {
                                     scanResult = withContext(Dispatchers.IO) {
-                                        BullxApi.runCloudScan(serverUrl, accessCode, scanChain, scanTokenIn, scanTokenOut, scanAmount, deviceId)
+                                        BullxApi.runCloudScan(serverUrl, accessCode, scanChain, scanTokenIn, scanTokenOut, scanAmount, scanDexes, deviceId)
                                     }
                                 } catch (error: Exception) { scanResult = JSONObject().put("error", error.message ?: AppLanguage.t("اسکن ناموفق بود")) }
                                 finally { scanning = false }
                             }
                         }
+                    )
+                    Page.MARKET -> MarketScreen(
+                        marketData = marketData,
+                        marketLoading = marketLoading,
+                        marketError = marketError,
+                        dexQuery = dexSearchQuery,
+                        dexPlatform = dexPlatform,
+                        dexSearchData = dexSearchData,
+                        dexSearchLoading = dexSearchLoading,
+                        dexSearchError = dexSearchError,
+                        dexPoolsData = dexPoolsData,
+                        dexPoolsLoading = dexPoolsLoading,
+                        dexPoolsError = dexPoolsError,
+                        onRefreshMarket = refreshCoinMarketCap,
+                        onDexQuery = { dexSearchQuery = it },
+                        onDexPlatform = { dexPlatform = it },
+                        onSearchDex = searchDexMarket,
+                        onLoadPools = loadDexPools
                     )
                     Page.FINANCE -> FinanceScreen(
                         licenseActive = licenseActive,
