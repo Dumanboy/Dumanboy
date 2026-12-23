@@ -425,7 +425,7 @@ private fun BullxApp() {
                     title = {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text("BULLX", fontWeight = FontWeight.Black, letterSpacing = 2.sp, color = TextMain)
-                            Text("WEB3 INTELLIGENCE · 1.10.4", fontSize = 9.sp, color = TextMuted, letterSpacing = 1.4.sp)
+                            Text("WEB3 INTELLIGENCE · 1.10.5", fontSize = 9.sp, color = TextMuted, letterSpacing = 1.4.sp)
                         }
                     },
                     actions = {
