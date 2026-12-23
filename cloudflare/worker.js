@@ -862,6 +862,8 @@ async function coinMarketCapDexSearch(query,platform,limit){
  const q=String(query||"").trim().slice(0,80);
  if(q.length<2)throw Object.assign(Error("Enter at least two characters to search DEX tokens"),{status:400});
  const size=Math.max(1,Math.min(20,Number(limit)||10));
+ const supportedPlatforms=new Set(["ethereum","bsc","base","arbitrum","polygon","optimism"]);
+ if(platform&&!supportedPlatforms.has(platform))throw Object.assign(Error("Unsupported DEX platform"),{status:400});
  const params=new URLSearchParams({q,limit:String(size)});
  if(platform)params.set("platform",platform);
  return coinMarketCapJson("/v1/dex/search?"+params.toString(),"dex-search:"+q.toLowerCase()+":"+platform+":"+size,25000);
