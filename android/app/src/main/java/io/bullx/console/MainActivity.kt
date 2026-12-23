@@ -397,7 +397,7 @@ private fun BullxApp() {
                 }
             }
         ) { padding ->
-            Box(Modifier.fillMaxSize().padding(padding)) {
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Night, Color(0xFF0B1324), Night))).padding(padding)) {
                 when (page) {
                     Page.HOME -> HomeScreen(
                         dashboard = dashboard,
@@ -712,7 +712,7 @@ private fun HomeScreen(
 ) {
     val online = dashboard?.networks?.count { it.status == "OK" } ?: 0
     val total = dashboard?.networks?.size ?: 9
-    Column(Modifier.fillMaxSize().background(Night).padding(horizontal = 16.dp, vertical = 10.dp)) {
+    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Night, Color(0xFF0A1426), Night))).padding(horizontal = 16.dp, vertical = 10.dp)) {
         LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 20.dp)) {
             item {
                 Card(
@@ -732,7 +732,7 @@ private fun HomeScreen(
                                 Text(AppLanguage.t("مرکز فرمان چندزنجیره‌ای"), fontSize = 19.sp, fontWeight = FontWeight.Bold, color = TextMain)
                                 Text(AppLanguage.t("پایش بازار · اسکن هوشمند · دستیار تحلیلی"), color = TextMuted, fontSize = 11.sp)
                             }
-                            Surface(color = Color(0xFF12352F), shape = CircleShape) {
+                            Surface(color = Color(0xFF163B43), shape = CircleShape) {
                                 Text("SPOT TRADING", color = Mint, fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
                             }
                         }
@@ -751,7 +751,7 @@ private fun HomeScreen(
                         Button(
                             onClick = { onGo(Page.FINANCE) },
                             modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF17483F))
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF153D4A))
                         ) {
                             Icon(Icons.Filled.AccountBalanceWallet, contentDescription = null, tint = Mint, modifier = Modifier.size(19.dp))
                             Spacer(Modifier.width(8.dp))
