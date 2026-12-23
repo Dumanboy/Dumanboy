@@ -5,9 +5,7 @@ import android.content.ClipData
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -36,7 +34,6 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.Dashboard
-import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Lan
 import androidx.compose.material.icons.filled.Refresh
@@ -44,7 +41,6 @@ import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SmartToy
-import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -97,8 +93,6 @@ import org.json.JSONObject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.ByteArrayOutputStream
-import java.io.InputStream
 import java.util.Locale
 
 private val Night = Color(0xFF070B16)
@@ -112,25 +106,6 @@ private val Good = Color(0xFF46D9A6)
 private val Warn = Color(0xFFFFC56E)
 private val Bad = Color(0xFFFF6B8A)
 private val Stroke = Color(0xFF2B3954)
-private const val MAX_IMPORTED_REPORT_BYTES = 2_000_000
-
-private fun readUtf8Bounded(input: InputStream, maxBytes: Int): String {
-    require(maxBytes > 0) { AppLanguage.t("حداکثر حجم فایل نامعتبر است.") }
-    val output = ByteArrayOutputStream(minOf(maxBytes, 8_192))
-    val buffer = ByteArray(8_192)
-    var total = 0L
-    input.use { stream ->
-        while (true) {
-            val count = stream.read(buffer)
-            if (count < 0) break
-            total += count.toLong()
-            require(total <= maxBytes.toLong()) { AppLanguage.t("حداکثر حجم گزارش ۲ مگابایت است.") }
-            output.write(buffer, 0, count)
-        }
-    }
-    return String(output.toByteArray(), Charsets.UTF_8)
-}
-
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -168,11 +143,11 @@ private enum class Page(val title: String) {
 }
 
 private fun pageEducation(page: Page): Pair<String, String> = when (page) {
-    Page.HOME -> "راهنمای داشبورد" to "در داشبورد وضعیت سرویس و دسترسی سریع به شبکه‌ها، اسکن، گزارش‌ها، وام و هوش مصنوعی را می‌بینی. اعداد شبکه فقط وضعیت RPC و آخرین داده‌های دریافت‌شده را نشان می‌دهند."
+    Page.HOME -> "راهنمای داشبورد" to "در داشبورد وضعیت سرویس و دسترسی سریع به شبکه‌ها، اسکن، وام و هوش مصنوعی را می‌بینی. اعداد شبکه فقط وضعیت RPC و آخرین داده‌های دریافت‌شده را نشان می‌دهند."
     Page.NETWORKS -> "راهنمای شبکه‌ها" to "این صفحه پاسخ RPC و ارتفاع بلاک شبکه‌های پیکربندی‌شده را نشان می‌دهد. وضعیت OK به معنی تأیید نقدینگی استخر، امنیت توکن یا فعال بودن بازار وام نیست."
     Page.SCAN -> "راهنمای اسکن" to "شبکه، جفت ارز و مقدار را انتخاب کن تا Quote و برآورد هزینه دریافت شود. برای انجام معامله Spot، از بخش وام و کیف پول وارد پنل معامله مستقیم V3 شو؛ قیمت دوباره بررسی می‌شود و ارسال فقط با تأیید جداگانه تو انجام می‌گیرد. هزینه‌های شبکه‌های لایه دوم ممکن است تغییر کنند."
     Page.FINANCE -> "راهنمای وام و کیف پول" to "در این بخش ظرفیت بازارهای وام و موجودی Gas را می‌بینی و می‌توانی از پنل معامله مستقیم V3 برای Swap توکن‌ها استفاده کنی. هر سفارش قبل از ارسال دوباره قیمت‌گذاری می‌شود، حداقل دریافتی مشخص دارد و فقط پس از تأیید تو امضا می‌شود. کلید خصوصی با Android Keystore روی دستگاه رمزنگاری می‌شود. اجرای خودکار Flash Loan هنوز به قرارداد اجرایی مستقل و ممیزی‌شده نیاز دارد."
-    Page.AI -> "راهنمای دستیار AI" to "دستیار می‌تواند گزارش‌ها و داده‌های فنی را توضیح دهد، اما ممکن است اشتباه کند و تضمین‌کننده سود یا امنیت نیست. کلید خصوصی، عبارت بازیابی، رمز یا اطلاعات محرمانه را در چت نفرست."
+    Page.AI -> "راهنمای دستیار AI" to "دستیار می‌تواند داده‌های بازار و وضعیت فنی را توضیح دهد، اما ممکن است اشتباه کند و تضمین‌کننده سود یا امنیت نیست. کلید خصوصی، عبارت بازیابی، رمز یا اطلاعات محرمانه را در چت نفرست."
     Page.SETTINGS -> "راهنمای تنظیمات" to "در این بخش زبان و آدرس API را تنظیم و کد فعال‌سازی را ثبت می‌کنی. هر مجوز به یک شناسه دستگاه متصل است. اگر برنامه را حذف یا گوشی را عوض کردی، برای انتقال مجوز با پشتیبانی تماس بگیر."
 }
 
@@ -197,7 +172,6 @@ private fun BullxApp() {
     var loading by remember { mutableStateOf(false) }
     var refreshing by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
-    var report by remember { mutableStateOf<ImportedReport?>(null) }
     var scanOptions by remember { mutableStateOf<JSONObject?>(null) }
     var scanResult by remember { mutableStateOf<JSONObject?>(null) }
     var scanChain by remember { mutableStateOf("bsc") }
@@ -243,24 +217,6 @@ private fun BullxApp() {
                 }.onFailure { errorMessage = it.message ?: AppLanguage.t("اتصال به سرور ناموفق بود.") }
                 loading = false
                 refreshing = false
-            }
-        }
-    }
-
-    val reportPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
-        if (uri != null) {
-            scope.launch {
-                try {
-                    val raw = withContext(Dispatchers.IO) {
-                        val stream = context.contentResolver.openInputStream(uri)
-                            ?: throw IllegalStateException(AppLanguage.t("فایل قابل خواندن نیست."))
-                        readUtf8Bounded(stream, MAX_IMPORTED_REPORT_BYTES)
-                    }
-                    report = BullxApi.parseReport(uri.lastPathSegment?.substringAfterLast('/') ?: "scan-report.json", raw)
-                    toastText = AppLanguage.t("گزارش با موفقیت وارد شد.")
-                } catch (error: Exception) {
-                    toastText = error.message ?: AppLanguage.t("خواندن گزارش ناموفق بود.")
-                }
             }
         }
     }
@@ -447,7 +403,6 @@ private fun BullxApp() {
                         dashboard = dashboard,
                         loading = refreshing,
                         error = errorMessage,
-                        report = report,
                         onRefresh = refresh,
                         onOpenWebsite = {
                             runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(serverUrl))) }
@@ -520,7 +475,6 @@ private fun BullxApp() {
                         sending = sending,
                         hasCode = accessCode.isNotBlank(),
                         aiAvailable = dashboard?.service?.aiAvailable == true,
-                        report = report,
                         onInput = { chatInput = it },
                         onSend = {
                             val prompt = chatInput.trim()
@@ -537,7 +491,7 @@ private fun BullxApp() {
                                     scope.launch {
                                         try {
                                             val answer = withContext(Dispatchers.IO) {
-                                                BullxApi.askAi(serverUrl, accessCode, messages.toList(), report?.context, deviceId)
+                                                BullxApi.askAi(serverUrl, accessCode, messages.toList(), deviceId)
                                             }
                                             messages.add(ChatMessage("assistant", answer))
                                             while (messages.size > 8) messages.removeAt(0)
@@ -681,11 +635,11 @@ private fun BullxApp() {
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 Text(AppLanguage.t("BULLX چیست؟"), color = TextMain, fontWeight = FontWeight.Bold)
-                                Text(AppLanguage.t("BULLX یک کنسول چندزنجیره‌ای برای بررسی بازارها و Quoteهای DEX، انجام معاملات مستقیم Spot با تأیید کاربر، بررسی ظرفیت وام، واردکردن گزارش‌ها و استفاده از دستیار AI است."), color = TextMuted, fontSize = 12.sp, lineHeight = 18.sp)
+                                Text(AppLanguage.t("BULLX یک کنسول چندزنجیره‌ای برای بررسی بازارها و Quoteهای DEX، انجام معاملات مستقیم Spot با تأیید کاربر، بررسی ظرفیت وام و استفاده از دستیار AI است."), color = TextMuted, fontSize = 12.sp, lineHeight = 18.sp)
                                 Divider(color = Color(0xFF293C4F))
                                 Divider(color = Color(0xFF293C4F))
                                 Text(AppLanguage.t("توان عملی و سنجش عملکرد"), color = TextMain, fontWeight = FontWeight.Bold)
-                                Text(AppLanguage.t("قدرت BULLX بر پایه داده‌های قابل‌بررسی است: وضعیت پاسخ RPC شبکه‌های پیکربندی‌شده، Quote از استخرهای V3، ظرفیت فعلی Aave V3، بررسی بازارهای چند پروتکل و تحلیل گزارش JSON. برای سنجش عملکرد، تازه‌سازی را اجرا و وضعیت پاسخ، شماره بلاک و خطاهای نمایش‌داده‌شده را بررسی کن. این داده‌ها سلامت مسیر دریافت اطلاعات را نشان می‌دهند؛ نه تضمین نقدینگی، امنیت قرارداد، اجرای معامله یا سود. سرعت و تازگی داده به RPC، DEX و وضعیت شبکه وابسته است."), color = TextMuted, fontSize = 12.sp, lineHeight = 18.sp)
+                                Text(AppLanguage.t("قدرت BULLX بر پایه داده‌های قابل‌بررسی است: وضعیت پاسخ RPC شبکه‌های پیکربندی‌شده، Quote از استخرهای V3، ظرفیت بازارهای Flash Loan و بررسی چند پروتکل. این داده‌ها سلامت مسیر دریافت اطلاعات را نشان می‌دهند؛ نه تضمین نقدینگی، امنیت قرارداد، اجرای معامله یا سود. سرعت و تازگی داده به RPC، DEX و وضعیت شبکه وابسته است."), color = TextMuted, fontSize = 12.sp, lineHeight = 18.sp)
                                 Text(AppLanguage.t("Flash Loan چیست؟"), color = TextMain, fontWeight = FontWeight.Bold)
                                 Text(AppLanguage.t("Flash Loan وامی بدون وثیقهٔ اولیه است که باید در همان تراکنش بلاک‌چینی همراه کارمزد بازپرداخت شود؛ اگر بازپرداخت کامل انجام نشود، تراکنش بازگردانده می‌شود. این قابلیت وام رایگان یا سود تضمینی نیست."), color = TextMuted, fontSize = 12.sp, lineHeight = 18.sp)
                                 Divider(color = Color(0xFF293C4F))
@@ -752,7 +706,6 @@ private fun HomeScreen(
     dashboard: DashboardData?,
     loading: Boolean,
     error: String?,
-    report: ImportedReport?,
     onRefresh: () -> Unit,
     onOpenWebsite: () -> Unit,
     onGo: (Page) -> Unit
@@ -1311,51 +1264,12 @@ private fun FinanceScreen(
 }
 
 @Composable
-private fun ReportsScreen(report: ImportedReport?, onImport: () -> Unit, onAnalyze: () -> Unit) {
-    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SectionTitle(AppLanguage.t("گزارش‌های اسکن"), AppLanguage.t("فایل‌های scan-all-latest.json یا scan-[chain]-latest.json"))
-        Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(20.dp)) {
-            Column(Modifier.fillMaxWidth().padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Icon(Icons.Filled.UploadFile, contentDescription = null, tint = Mint, modifier = Modifier.size(42.dp))
-                Text(AppLanguage.t("گزارش JSON را از حافظه انتخاب کن"), fontWeight = FontWeight.Bold, color = TextMain)
-                Text(AppLanguage.t("تا ۲ مگابایت · پردازش محلی در دستگاه"), fontSize = 11.sp, color = TextMuted)
-                Button(onClick = onImport, colors = ButtonDefaults.buttonColors(containerColor = Mint)) {
-                    Text(AppLanguage.t("انتخاب فایل"), color = Night, fontWeight = FontWeight.Bold)
-                }
-            }
-        }
-        if (report == null) {
-            EmptyState(AppLanguage.t("گزارشی بارگذاری نشده"), AppLanguage.t("پس از اجرای اسکنر در محیط Node، فایل JSON خروجی را اینجا انتخاب کن."))
-        } else {
-            Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(20.dp)) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                    Text(report.name, fontWeight = FontWeight.Bold, color = Mint)
-                    Text(report.chain, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = TextMain)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        MetricTile(AppLanguage.t("مسیر ثبت‌شده"), report.opportunityCount.toString(), Mint, Modifier.weight(1f))
-                        MetricTile(AppLanguage.t("حالت"), report.mode, Warn, Modifier.weight(1f))
-                    }
-                    Text(report.detail, color = TextMuted, fontSize = 12.sp)
-                    Button(onClick = onAnalyze, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Mint)) {
-                        Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = Night)
-                        Spacer(Modifier.width(8.dp))
-                        Text(AppLanguage.t("تحلیل با BULLX AI"), color = Night, fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
-        }
-        InfoBanner(AppLanguage.t("گزارش در این نسخه به‌صورت محلی خوانده می‌شود و فقط خلاصهٔ محدودشده برای تحلیل AI ارسال خواهد شد. فایل خام یا کلید کیف پول ارسال نمی‌شود."), TextMuted)
-    }
-}
-
-@Composable
 private fun AiScreen(
     messages: List<ChatMessage>,
     input: String,
     sending: Boolean,
     hasCode: Boolean,
     aiAvailable: Boolean,
-    report: ImportedReport?,
     onInput: (String) -> Unit,
     onSend: () -> Unit,
     onSettings: () -> Unit
@@ -1375,12 +1289,9 @@ private fun AiScreen(
             InfoBanner(if (!hasCode) AppLanguage.t("برای گفت‌وگو، کد دسترسی خصوصی AI را در تنظیمات ثبت کن.") else AppLanguage.t("سرویس AI در سرور آماده نیست؛ Binding و Secret را بررسی کن."), Warn)
             TextButton(onClick = onSettings) { Text(AppLanguage.t("رفتن به تنظیمات")) }
         }
-        if (report != null) {
-            Text(AppLanguage.t("گزارش فعال: ${report.chain} · ${report.opportunityCount} مسیر"), color = Mint, fontSize = 10.sp, modifier = Modifier.padding(vertical = 5.dp))
-        }
         Card(Modifier.weight(1f).fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
             if (messages.isEmpty()) {
-                EmptyState(AppLanguage.t("سلام، من BULLX AI هستم"), AppLanguage.t("دربارهٔ گزارش اسکن، گس، اسلیپیج، MEV، سلامت RPC یا ریسک قرارداد سؤال بپرس."))
+                EmptyState(AppLanguage.t("سلام، من BULLX AI هستم"), AppLanguage.t("دربارهٔ بازارها، Flash Loan، گس، اسلیپیج، MEV، سلامت RPC یا ریسک قرارداد سؤال بپرس."))
             } else {
                 LazyColumn(Modifier.fillMaxSize().padding(12.dp), reverseLayout = false, verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     items(messages) { message ->
