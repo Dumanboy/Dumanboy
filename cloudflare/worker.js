@@ -327,7 +327,7 @@ async function scan(key,payload){
  const ad=Number(num(da)),bd=Number(num(db));if(!Number.isInteger(ad)||!Number.isInteger(bd)||ad<0||bd<0||ad>36||bd>36)throw Error("Token decimals invalid");
  const costContext=await scanCostContext(c,key,ta.address,tb.address,block);
  const l2FeeMissing=[10,42161,8453].includes(chainId);
- const size=units(amount,ad),fees=(a==="USDT"&&b==="USDC"||a==="USDC"&&b==="USDT")?[100,500]:[100,500,3000,10000];
+ const size=units(amount,ad),fees=(a==="USDT"&&b==="USDC"||a==="USDC"&&b==="USDT")?[100,500,2500]:[100,500,2500,3000,10000];
  const requestedDexes=Array.isArray(payload.dexes)?payload.dexes.map(x=>String(x).toLowerCase()).filter(x=>["uniswap","pancakeswap"].includes(x)):[],selectedDexes=requestedDexes.length?c.dex.filter(d=>requestedDexes.some(x=>d.name.toLowerCase().includes(x))):c.dex;
   const candidates=selectedDexes.flatMap(d=>fees.filter(f=>d.fees.includes(f)).map(f=>({...d,fee:f}))),pools=[];
  for(const d of candidates){
