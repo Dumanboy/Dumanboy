@@ -1472,7 +1472,7 @@ private fun MarketScreen(
                                     Text(name, color = TextMain, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                                     Text(symbol, color = TextMuted, fontSize = 10.sp)
                                 }
-                                Text(if (price.isFinite()) "$" + String.format(Locale.US, "%,.6f", price) else "—", color = Mint, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                Text(if (price.isFinite()) "$" + String.format(Locale.US, "%,.8f", price) else "—", color = Mint, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Column(Modifier.weight(1f)) {
@@ -1575,7 +1575,9 @@ private fun MarketScreen(
                 SectionTitle(AppLanguage.t("استخرهای نقدینگی توکن"), AppLanguage.t("داده‌های CoinMarketCap DEX"))
                 for (index in 0 until pools.length()) {
                     val pool = pools.optJSONObject(index) ?: continue
-                    val pair = pool.optString("pair", pool.optString("t0", "TOKEN")) + " / " + pool.optString("t1", "")
+                    val token0 = pool.optJSONObject("t0")?.optString("s") ?: pool.optString("t0", "TOKEN")
+                    val token1 = pool.optJSONObject("t1")?.optString("s") ?: pool.optString("t1", "")
+                    val pair = pool.optString("pair", "$token0 / $token1")
                     val exchange = pool.optString("exn", pool.optString("exchange", "DEX"))
                     val address = pool.optString("addr", pool.optString("address", ""))
                     val liquidity = pool.optDouble("liqUsd", pool.optDouble("liquidityUsd", Double.NaN))
