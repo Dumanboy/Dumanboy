@@ -150,6 +150,7 @@ object BullxApi {
         tokenIn: String,
         tokenOut: String,
         amount: String,
+        dexes: Set<String>,
         deviceId: String
     ): JSONObject {
         require(accessCode.length >= 24) { "ابتدا کد دسترسی را ذخیره کن." }
@@ -158,6 +159,7 @@ object BullxApi {
             put("tokenIn", tokenIn.trim().uppercase())
             put("tokenOut", tokenOut.trim().uppercase())
             put("amount", amount.trim())
+            put("dexes", JSONArray().apply { dexes.forEach { put(it.lowercase()) } })
         }
         return requestJson(
             baseUrl, "/api/scan", method = "POST", body = body.toString(),
@@ -165,6 +167,56 @@ object BullxApi {
         )
     }
 
+
+    fun fetchCoinMarketCapListings(baseUrl: String, accessCode: String, deviceId: String, limit: Int = 100): JSONObject {
+        require(accessCode.length >= 24) { "ابتدا کد دسترسی را ذخیره کن." }
+        val count = limit.coerceIn(10, 100)
+        return requestJson(
+            baseUrl,
+            "/api/market/coinmarketcap?limit=$count",
+            extraHeaders = mapOf("x-bullx-access-code" to accessCode, "x-bullx-device-id" to deviceId),
+            readTimeoutOverride = 45_000
+        )
+    }
+
+    fun searchCoinMarketCapDex(
+        baseUrl: String,
+        accessCode: String,
+        deviceId: String,
+        query: String,
+        platform: String = ""
+    ): JSONObject {
+        require(accessCode.length >= 24) { "ابتدا کد دسترسی را ذخیره کن." }
+        require(query.trim().length >= 2) { "برای جست‌وجو حداقل دو نویسه وارد کن." }
+        val params = buildString {
+            append("q=").append(java.net.URLEncoder.encode(query.trim(), "UTF-8"))
+            append("&limit=10")
+            if (platform.isNotBlank()) append("&platform=").append(java.net.URLEncoder.encode(platform.trim(), "UTF-8"))
+        }
+        return requestJson(
+            baseUrl, "/api/market/dex-search?$params",
+            extraHeaders = mapOf("x-bullx-access-code" to accessCode, "x-bullx-device-id" to deviceId),
+            readTimeoutOverride = 45_000
+        )
+    }
+
+    fun fetchCoinMarketCapDexPools(
+        baseUrl: String,
+        accessCode: String,
+        deviceId: String,
+        platform: String,
+        address: String
+    ): JSONObject {
+        require(accessCode.length >= 24) { "ابتدا کد دسترسی را ذخیره کن." }
+        require(address.matches(Regex("^0x[a-fA-F0-9]{40}$"))) { "آدرس قرارداد توکن معتبر نیست." }
+        val params = "platform=" + java.net.URLEncoder.encode(platform.trim().lowercase(), "UTF-8") +
+            "&address=" + java.net.URLEncoder.encode(address.trim(), "UTF-8") + "&size=10"
+        return requestJson(
+            baseUrl, "/api/market/dex-pools?$params",
+            extraHeaders = mapOf("x-bullx-access-code" to accessCode, "x-bullx-device-id" to deviceId),
+            readTimeoutOverride = 45_000
+        )
+    }
 
     fun fetchFlashLoanLiquidity(baseUrl: String, chain: String): JSONObject {
         val key = chain.trim().lowercase()
