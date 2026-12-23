@@ -839,17 +839,17 @@ async function coinMarketCapJson(path,cacheKey,ttlMs=45000,timeoutMs=12000){
  if(cached&&now-cached.at<ttlMs)return cached.data;
  const url="https://pro-api.coinmarketcap.com/public-api"+path;
  let last;
- for(let attempt=0;attempt<2;attempt++){
+ for(let attempt=0;attempt<3;attempt++){
   try{
    const response=await fetch(url,{headers:{accept:"application/json"},signal:AbortSignal.timeout(timeoutMs)});
-   if(response.status===429&&attempt===0){await new Promise(resolve=>setTimeout(resolve,450));continue;}
+   if(response.status===429&&attempt<2){await new Promise(resolve=>setTimeout(resolve,350*(2**attempt)));continue;}
    if(!response.ok)throw Error("CoinMarketCap HTTP "+response.status);
    const data=await response.json();
    if(data?.status?.error_code)throw Error(String(data.status.error_message||("CoinMarketCap error "+data.status.error_code)).slice(0,180));
    cmcCache.set(cacheKey,{at:now,data});
    if(cmcCache.size>120)cmcCache.delete(cmcCache.keys().next().value);
    return data;
-  }catch(error){last=error;if(attempt===1)break;}
+  }catch(error){last=error;if(attempt===2)break;}
  }
  throw Error(String(last?.message||"CoinMarketCap unavailable").slice(0,180));
 }
