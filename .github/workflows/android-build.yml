@@ -87,7 +87,7 @@ jobs:
           set -euo pipefail
           APK=android/app/build/outputs/apk/debug/app-debug.apk
           test -s "$APK"
-          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -F "package: name='io.bullx.console.v18' versionCode='22' versionName='1.10.3'"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -F "package: name='io.bullx.console.v18' versionCode='23' versionName='1.10.4'"
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$APK"
 
       - name: Build with persistent BULLX release signing identity
@@ -141,7 +141,7 @@ jobs:
 
           APK=android/app/build/outputs/apk/release/app-release.apk
           test -s "$APK"
-          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -F "package: name='io.bullx.console.v18' versionCode='22' versionName='1.10.3'"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -F "package: name='io.bullx.console.v18' versionCode='23' versionName='1.10.4'"
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$APK"
           sha256sum "$APK" | tee "$APK.sha256"
 
@@ -149,7 +149,7 @@ jobs:
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@v4
         with:
-          name: BULLX-Console-Android-v1.10.3
+          name: BULLX-Console-Android-v1.10.4
           path: |
             android/app/build/outputs/apk/release/app-release.apk
             android/app/build/outputs/apk/release/app-release.apk.sha256
@@ -160,8 +160,8 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: android-v1.10.3-build-${{ github.run_number }}
-          name: BULLX Android v1.10.3 (build ${{ github.run_number }})
+          tag_name: android-v1.10.4-build-${{ github.run_number }}
+          name: BULLX Android v1.10.4 (build ${{ github.run_number }})
           draft: false
           prerelease: false
           make_latest: true
