@@ -1472,7 +1472,7 @@ private fun MarketScreen(
                                     Text(name, color = TextMain, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                                     Text(symbol, color = TextMuted, fontSize = 10.sp)
                                 }
-                                Text(if (price.isFinite()) "$" + String.format(Locale.US, "%,.8f", price) else "—", color = Mint, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                Text(if (price.isFinite()) "$" + formatMarketPrice(price) else "—", color = Mint, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Column(Modifier.weight(1f)) {
@@ -1533,8 +1533,12 @@ private fun MarketScreen(
                     val symbol = token.optString("s", token.optString("symbol", "—"))
                     val name = token.optString("n", token.optString("name", symbol))
                     val address = token.optString("addr", token.optString("address", ""))
-                    val platform = token.optString("plt", dexPlatform).lowercase(Locale.ROOT)
-                    val exchange = token.optString("pdex", token.optString("dex", "DEX"))
+                    val rawPlatform = token.optString("plt", dexPlatform).trim().lowercase(Locale.ROOT)
+                    val platform = when (rawPlatform) {
+                        "bnb chain", "bnb smart chain", "binance smart chain" -> "bsc"
+                        else -> rawPlatform
+                    }
+                    val exchange = token.optString("pdex", token.optString("dex", "CMC DEX index"))
                     val liquidity = token.optDouble("liq", token.optDouble("liquidityUsd", Double.NaN))
                     val volume = token.optDouble("v24h", token.optDouble("volume24h", Double.NaN))
                     Card(
@@ -1604,6 +1608,14 @@ private fun compactUsd(value: Double): String = when {
     value >= 1_000_000 -> String.format(Locale.US, "%.2fM", value / 1_000_000)
     value >= 1_000 -> String.format(Locale.US, "%.2fK", value / 1_000)
     else -> String.format(Locale.US, "%.2f", value)
+}
+
+private fun formatMarketPrice(value: Double): String = when {
+    !value.isFinite() -> "—"
+    value >= 1 -> String.format(Locale.US, "%,.4f", value)
+    value >= 0.01 -> String.format(Locale.US, "%.6f", value)
+    value >= 0.0001 -> String.format(Locale.US, "%.8f", value)
+    else -> String.format(Locale.US, "%.4e", value)
 }
 
 @Composable
