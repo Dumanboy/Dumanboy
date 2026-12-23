@@ -15,8 +15,8 @@ android {
         applicationId = "io.bullx.console.v18"
         minSdk = 26
         targetSdk = 36
-        versionCode = 21
-        versionName = "1.10.2"
+        versionCode = 22
+        versionName = "1.10.3"
     }
 
     signingConfigs {

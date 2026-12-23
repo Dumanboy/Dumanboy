@@ -36,15 +36,6 @@ data class DashboardData(
 
 data class ChatMessage(val role: String, val content: String)
 
-data class ImportedReport(
-    val name: String,
-    val chain: String,
-    val mode: String,
-    val opportunityCount: Int,
-    val detail: String,
-    val context: JSONObject
-)
-
 object BullxApi {
     // Customer activation keys are validated by the BULLX API service.
     private const val CONNECT_TIMEOUT = 12_000
@@ -281,7 +272,6 @@ object BullxApi {
         baseUrl: String,
         accessCode: String,
         messages: List<ChatMessage>,
-        reportContext: JSONObject?,
         deviceId: String
     ): String {
         require(accessCode.length >= 24) { "کد دسترسی باید حداقل ۲۴ نویسه داشته باشد." }
@@ -291,7 +281,6 @@ object BullxApi {
                     put(JSONObject().put("role", message.role).put("content", message.content.take(1_600)))
                 }
             })
-            if (reportContext != null) put("context", reportContext)
         }
         val response = requestJson(
             baseUrl,
@@ -354,58 +343,6 @@ object BullxApi {
         } finally {
             connection.disconnect()
         }
-    }
-
-    fun parseReport(name: String, text: String): ImportedReport {
-        require(text.toByteArray(Charsets.UTF_8).size <= 2_000_000) { "حداکثر حجم گزارش ۲ مگابایت است." }
-        val json = JSONObject(text)
-        val results = json.optJSONArray("results")
-        val opportunities = json.optJSONArray("opportunities")
-        val chainsCount = results?.length() ?: 0
-        val count = when {
-            json.has("opportunityCount") -> json.optInt("opportunityCount", opportunities?.length() ?: 0)
-            opportunities != null -> opportunities.length()
-            else -> 0
-        }
-        val chain = json.optString("chain", json.optString("chainKey", if (chainsCount > 0) "Multi-chain" else name))
-        val mode = json.optString("mode", "UNKNOWN")
-        val detail = when {
-            chainsCount > 0 -> buildString {
-                append("$chainsCount وضعیت زنجیره در گزارش ثبت شده است. ")
-                for (index in 0 until minOf(chainsCount, 9)) {
-                    val item = results?.optJSONObject(index) ?: continue
-                    if (isNotEmpty()) append(" · ")
-                    append(item.optString("chain", item.optString("label", "Chain")))
-                    append(": ")
-                    append(item.optString("status", "UNKNOWN"))
-                }
-            }
-            opportunities != null -> "$count مسیر در گزارش این زنجیره یافت شد."
-            else -> "فایل JSON معتبر است، اما الگوی شناخته‌شدهٔ گزارش BullX را ندارد."
-        }
-        val safeContext = JSONObject().apply {
-            put("fileName", name.take(100))
-            put("chain", chain.take(60))
-            put("mode", mode.take(30))
-            put("opportunityCount", count.coerceAtLeast(0))
-            put("summary", detail.take(1_000))
-            if (opportunities != null) {
-                val safe = JSONArray()
-                for (index in 0 until minOf(opportunities.length(), 12)) {
-                    val item = opportunities.optJSONObject(index) ?: continue
-                    safe.put(JSONObject().apply {
-                        put("pair", item.optString("pair").take(60))
-                        put("netProfit", item.optString("netProfit").take(40))
-                        put("netProfitPercent", item.optString("netProfitPercent").take(25))
-                        put("grossProfitPercent", item.optString("grossProfitPercent").take(25))
-                        put("profitability", item.optString("profitability").take(25))
-                        put("gasConfidence", item.optString("gasConfidence").take(30))
-                    })
-                }
-                put("opportunities", safe)
-            }
-        }
-        return ImportedReport(name, chain, mode, count.coerceAtLeast(0), detail, safeContext)
     }
 
     private fun JSONObject.optLongOrNull(key: String): Long? =
