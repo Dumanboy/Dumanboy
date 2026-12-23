@@ -1388,6 +1388,223 @@ private fun FinanceScreen(
 }
 
 @Composable
+private fun MarketScreen(
+    marketData: JSONObject?,
+    marketLoading: Boolean,
+    marketError: String?,
+    dexQuery: String,
+    dexPlatform: String,
+    dexSearchData: JSONObject?,
+    dexSearchLoading: Boolean,
+    dexSearchError: String?,
+    dexPoolsData: JSONObject?,
+    dexPoolsLoading: Boolean,
+    dexPoolsError: String?,
+    onRefreshMarket: () -> Unit,
+    onDexQuery: (String) -> Unit,
+    onDexPlatform: (String) -> Unit,
+    onSearchDex: () -> Unit,
+    onLoadPools: (String, String) -> Unit
+) {
+    var selectedTab by remember { mutableStateOf("cmc") }
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        SectionTitle(AppLanguage.t("بازار ارزهای دیجیتال"), AppLanguage.t("CoinMarketCap · رتبه‌بندی بازار و جست‌وجوی DEX"))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(
+                onClick = { selectedTab = "cmc" },
+                colors = ButtonDefaults.buttonColors(containerColor = if (selectedTab == "cmc") Mint else PanelRaised),
+                modifier = Modifier.weight(1f)
+            ) { Text(AppLanguage.t("CoinMarketCap · Top 100"), color = if (selectedTab == "cmc") Night else TextMain, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+            Button(
+                onClick = { selectedTab = "dex" },
+                colors = ButtonDefaults.buttonColors(containerColor = if (selectedTab == "dex") Mint else PanelRaised),
+                modifier = Modifier.weight(1f)
+            ) { Text(AppLanguage.t("DEX Explorer"), color = if (selectedTab == "dex") Night else TextMain, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+        }
+        if (selectedTab == "cmc") {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(AppLanguage.t("رتبه‌بندی CoinMarketCap"), color = TextMain, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Text(AppLanguage.t("۱۰۰ رمزارز برتر بر اساس ارزش بازار · USD"), color = TextMuted, fontSize = 10.sp)
+                }
+                IconButton(onClick = onRefreshMarket, enabled = !marketLoading) {
+                    if (marketLoading) CircularProgressIndicator(Modifier.size(18.dp), color = Mint, strokeWidth = 2.dp)
+                    else Icon(Icons.Filled.Refresh, contentDescription = AppLanguage.t("به‌روزرسانی بازار"), tint = Mint)
+                }
+            }
+            if (marketError != null) InfoBanner(marketError, Warn)
+            val coins = marketData?.optJSONArray("data")
+                ?: marketData?.optJSONObject("data")?.optJSONArray("data")
+            if (coins == null && marketLoading) {
+                Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(color = Mint)
+                }
+            } else if (coins == null) {
+                EmptyState(AppLanguage.t("داده بازار دریافت نشده"), AppLanguage.t("برای دریافت رتبه‌بندی CoinMarketCap دکمه به‌روزرسانی را بزن."))
+            } else {
+                Text(AppLanguage.t("تعداد دارایی‌های دریافتی: ") + coins.length(), color = Mint, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                for (index in 0 until coins.length()) {
+                    val coin = coins.optJSONObject(index) ?: continue
+                    val quote = coin.optJSONObject("quote")?.optJSONObject("USD")
+                    val symbol = coin.optString("symbol", "—")
+                    val name = coin.optString("name", symbol)
+                    val rank = coin.optInt("cmc_rank", index + 1)
+                    val price = quote?.optDouble("price", Double.NaN) ?: Double.NaN
+                    val marketCap = quote?.optDouble("market_cap", Double.NaN) ?: Double.NaN
+                    val volume = quote?.optDouble("volume_24h", Double.NaN) ?: Double.NaN
+                    val change = quote?.optDouble("percent_change_24h", Double.NaN) ?: Double.NaN
+                    val changeColor = if (change >= 0.0) Good else Bad
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = Panel),
+                        shape = RoundedCornerShape(15.dp),
+                        border = BorderStroke(1.dp, Stroke)
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Surface(color = PanelRaised, shape = RoundedCornerShape(9.dp)) {
+                                    Text("#$rank", color = Violet, fontWeight = FontWeight.Bold, fontSize = 10.sp, modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp))
+                                }
+                                Spacer(Modifier.width(9.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(name, color = TextMain, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                    Text(symbol, color = TextMuted, fontSize = 10.sp)
+                                }
+                                Text(if (price.isFinite()) "$" + String.format(Locale.US, "%,.6f", price) else "—", color = Mint, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(AppLanguage.t("ارزش بازار"), color = TextMuted, fontSize = 9.sp)
+                                    Text(if (marketCap.isFinite()) "$" + compactUsd(marketCap) else "—", color = TextMain, fontSize = 10.sp)
+                                }
+                                Column(Modifier.weight(1f)) {
+                                    Text(AppLanguage.t("حجم ۲۴ساعته"), color = TextMuted, fontSize = 9.sp)
+                                    Text(if (volume.isFinite()) "$" + compactUsd(volume) else "—", color = TextMain, fontSize = 10.sp)
+                                }
+                                Column(Modifier.weight(1f)) {
+                                    Text(AppLanguage.t("تغییر ۲۴ساعته"), color = TextMuted, fontSize = 9.sp)
+                                    Text(if (change.isFinite()) String.format(Locale.US, "%+.2f%%", change) else "—", color = changeColor, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            Text(AppLanguage.t("داده‌ها از CoinMarketCap دریافت می‌شوند؛ قیمت و رتبه لحظه‌ای‌اند و توصیه سرمایه‌گذاری نیستند."), color = Warn, fontSize = 9.sp)
+        } else {
+            SectionTitle(AppLanguage.t("جست‌وجوی توکن و استخرهای DEX"), AppLanguage.t("Uniswap · PancakeSwap · و دیگر DEXهای فهرست‌شده در CoinMarketCap"))
+            OutlinedTextField(
+                value = dexQuery,
+                onValueChange = onDexQuery,
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                label = { Text(AppLanguage.t("نام یا نماد توکن؛ مثل ETH یا PEPE")) },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii)
+            )
+            OutlinedTextField(
+                value = dexPlatform,
+                onValueChange = onDexPlatform,
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                label = { Text(AppLanguage.t("شبکه · ethereum / bsc / base / arbitrum")) },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii)
+            )
+            Button(
+                onClick = onSearchDex,
+                enabled = !dexSearchLoading && dexQuery.trim().length >= 2,
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(containerColor = Mint)
+            ) {
+                if (dexSearchLoading) CircularProgressIndicator(Modifier.size(16.dp), color = Night, strokeWidth = 2.dp)
+                else Icon(Icons.Filled.Search, contentDescription = null, tint = Night)
+                Spacer(Modifier.width(8.dp))
+                Text(AppLanguage.t("جست‌وجو در صرافی‌های غیرمتمرکز"), color = Night, fontWeight = FontWeight.Bold)
+            }
+            if (dexSearchError != null) InfoBanner(dexSearchError, Warn)
+            val tokenRows = dexSearchData?.optJSONObject("data")?.optJSONArray("tks")
+                ?: dexSearchData?.optJSONArray("tks")
+                ?: dexSearchData?.optJSONArray("data")
+            if (tokenRows != null) {
+                Text(AppLanguage.t("نتایج توکن: ") + tokenRows.length(), color = Mint, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                for (index in 0 until tokenRows.length()) {
+                    val token = tokenRows.optJSONObject(index) ?: continue
+                    val symbol = token.optString("s", token.optString("symbol", "—"))
+                    val name = token.optString("n", token.optString("name", symbol))
+                    val address = token.optString("addr", token.optString("address", ""))
+                    val platform = token.optString("plt", dexPlatform).lowercase(Locale.ROOT)
+                    val exchange = token.optString("pdex", token.optString("dex", "DEX"))
+                    val liquidity = token.optDouble("liq", token.optDouble("liquidityUsd", Double.NaN))
+                    val volume = token.optDouble("v24h", token.optDouble("volume24h", Double.NaN))
+                    Card(
+                        onClick = { if (address.matches(Regex("^0x[a-fA-F0-9]{40}$"))) onLoadPools(platform, address) },
+                        colors = CardDefaults.cardColors(containerColor = Panel),
+                        shape = RoundedCornerShape(15.dp),
+                        border = BorderStroke(1.dp, Stroke)
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text("$name · $symbol", color = TextMain, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                    Text("$exchange · \${platform.uppercase(Locale.ROOT)}", color = Violet, fontSize = 9.sp)
+                                }
+                                Text(if (liquidity.isFinite()) "$" + compactUsd(liquidity) else "—", color = Mint, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                            }
+                            Text(address, color = TextMuted, fontSize = 8.sp)
+                            if (volume.isFinite()) Text(AppLanguage.t("حجم ۲۴ساعته: ") + "$" + compactUsd(volume), color = TextMuted, fontSize = 9.sp)
+                            Text(AppLanguage.t("برای مشاهده استخرها انتخاب کن"), color = Mint, fontSize = 9.sp)
+                        }
+                    }
+                }
+            } else if (!dexSearchLoading) {
+                EmptyState(AppLanguage.t("جست‌وجوی DEX آماده است"), AppLanguage.t("نماد یا نام توکن را وارد کن تا جفت‌ارزها و نقدینگی در صرافی‌های غیرمتمرکز نمایش داده شوند."))
+            }
+            if (dexPoolsError != null) InfoBanner(dexPoolsError, Warn)
+            if (dexPoolsLoading) Row(verticalAlignment = Alignment.CenterVertically) {
+                CircularProgressIndicator(Modifier.size(17.dp), color = Mint)
+                Text(AppLanguage.t("در حال دریافت استخرهای توکن..."), color = TextMuted, fontSize = 10.sp)
+            }
+            val poolData = dexPoolsData?.opt("data")
+            val pools = when (poolData) {
+                is JSONArray -> poolData
+                is JSONObject -> poolData.optJSONArray("pls") ?: poolData.optJSONArray("pools") ?: JSONArray()
+                else -> dexPoolsData?.optJSONArray("pools") ?: JSONArray()
+            }
+            if (pools.length() > 0) {
+                SectionTitle(AppLanguage.t("استخرهای نقدینگی توکن"), AppLanguage.t("داده‌های CoinMarketCap DEX"))
+                for (index in 0 until pools.length()) {
+                    val pool = pools.optJSONObject(index) ?: continue
+                    val pair = pool.optString("pair", pool.optString("t0", "TOKEN")) + " / " + pool.optString("t1", "")
+                    val exchange = pool.optString("exn", pool.optString("exchange", "DEX"))
+                    val address = pool.optString("addr", pool.optString("address", ""))
+                    val liquidity = pool.optDouble("liqUsd", pool.optDouble("liquidityUsd", Double.NaN))
+                    val volume = pool.optDouble("v24", pool.optDouble("volume24h", Double.NaN))
+                    Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, Stroke)) {
+                        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(exchange, color = Mint, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                            Text(pair, color = TextMain, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            Text(AppLanguage.t("نقدینگی: ") + if (liquidity.isFinite()) "$" + compactUsd(liquidity) else "—", color = TextMuted, fontSize = 10.sp)
+                            Text(AppLanguage.t("حجم ۲۴ساعته: ") + if (volume.isFinite()) "$" + compactUsd(volume) else "—", color = TextMuted, fontSize = 10.sp)
+                            if (address.isNotBlank()) Text(address, color = TextMuted, fontSize = 8.sp)
+                        }
+                    }
+                }
+            }
+            Text(AppLanguage.t("قیمت، حجم و نقدینگی از منبع DEX خوانده می‌شوند؛ استخرهای کم‌عمق، توکن جعلی و تفاوت قراردادها را پیش از معامله بررسی کن."), color = Warn, fontSize = 9.sp)
+        }
+    }
+}
+
+private fun compactUsd(value: Double): String = when {
+    !value.isFinite() -> "—"
+    value >= 1_000_000_000 -> String.format(Locale.US, "%.2fB", value / 1_000_000_000)
+    value >= 1_000_000 -> String.format(Locale.US, "%.2fM", value / 1_000_000)
+    value >= 1_000 -> String.format(Locale.US, "%.2fK", value / 1_000)
+    else -> String.format(Locale.US, "%.2f", value)
+}
+
+@Composable
 private fun AiScreen(
     messages: List<ChatMessage>,
     input: String,
