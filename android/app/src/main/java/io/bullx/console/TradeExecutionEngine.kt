@@ -190,7 +190,7 @@ object TradeExecutionEngine {
         val amountIn = parseUnits(amount, decimalsIn)
         require(amountIn > BigInteger.ZERO) { "مقدار معامله باید بزرگ‌تر از صفر باشد." }
 
-        val validFees = listOf(100, 500, 2500, 3000, 10000)
+        val validFees = if (dex.name.contains("PancakeSwap", true)) listOf(100, 500, 2500, 10000) else listOf(100, 500, 3000, 10000)
         val candidates = validFees.mapNotNull { fee ->
             runCatching {
                 val data = "0xc6a5026a" +
